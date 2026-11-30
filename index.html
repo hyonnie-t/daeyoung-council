@@ -776,7 +776,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <div class="lk-g">담당 학생 주소(비밀번호)</div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🍬</span><a class="lk-tx" href="sangjeom.html" target="_blank" rel="noopener"><b>상점 교환소</b><small>상점 담당 학생</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html" aria-label="상점 교환소 주소 복사">복사</button></div>
       <div class="lk-g">선생님 전용 주소</div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="./?teacher=1" target="_blank" rel="noopener"><b>학생회 앱 선생님 화면</b><small>기억한 기기에선 바로 대시보드 · 홈 화면에 추가해 두기</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/?teacher=1" aria-label="학생회 앱 선생님 화면 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="./?teacher=1" target="_blank" rel="noopener"><b>학생회 앱 선생님 화면</b><small>홈 화면에 추가한 뒤 그 앱에서 비번 한 번 «기억하기» → 다음부터 바로 대시보드</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/?teacher=1" aria-label="학생회 앱 선생님 화면 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
@@ -1561,7 +1561,7 @@ function tLeave(){
 function tBootEntry(){
   const q=new URLSearchParams(location.search);
   let last='';try{last=localStorage.getItem(T_LAST_KEY)||'';}catch(e){}
-  const want=q.get('teacher')?(q.get('tab')||'dash'):(isPwRemembered()&&last?last:'');
+  const want=q.get('teacher')==='1'?(q.get('tab')||'dash'):(isPwRemembered()&&last?last:'');
   if(!want)return false;
   const n=Math.max(0,T_TAB_KEYS.indexOf(want));
   if(!isPwRemembered()){T_PENDING_TAB=n;showPw();return true;}
