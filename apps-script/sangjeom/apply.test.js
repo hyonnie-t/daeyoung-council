@@ -255,6 +255,8 @@ ok('목표 저장(빈칸은 안 정함), 신청 열림 그대로', r.ok && r.tar
 ok('목표: 심사판에 감', A({ action: 'apAdmin' }).targets.g1new.f === 6);
 ok('목표: 열기·닫기만 하면 목표 그대로', A({ action: 'apAdminSet', open: true }).targets.g1new.m === 4);
 
+ok('상태 «최종 선발» 받음', A({ action: 'apAdminMark', id: rows()[1][0], status: '최종 선발' }).ok === true && A({ action: 'apAdmin' }).statuses.includes('최종 선발'));
+ok('심사위원판엔 최종 선발 학생도 그대로', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === rows()[1][0]));
 const fail = results.filter(x => x.startsWith('FAIL'));
 console.log(results.join('\n'));
 console.log(fail.length ? fail.length + ' FAIL' : 'ALL PASS ' + results.length);

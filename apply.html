@@ -610,7 +610,7 @@ async function mockCall(b){
   const MOCK_HISTORY={'20408':[{year:2025,sid:'10408',gender:'남',dept:'자율질서부',result:'탈락',rec:'',demerit:'2',note:''}],'20519':[{year:2025,sid:'10519',gender:'여',dept:'홍보기획부',result:'선발',rec:'',demerit:'',note:''}]};
   const noteOf=s=>d.notes[s]||(d.notes[s]={rec:'',paper:'',ops:[],at:0});
   const today=()=>new Date().toISOString().slice(0,10);
-  if(A==='apAdmin')return {ok:true,now:Date.now(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
+  if(A==='apAdmin')return {ok:true,now:Date.now(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','최종 선발','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
   if(A==='apAdminNote'){
     if(!d.rows.some(x=>x.sid===b.sid))return {ok:false,error:'not_found'};
     if(b.rec!=null&&!['','확인','아님'].includes(b.rec))return {ok:false,error:'bad_input'};
@@ -1069,7 +1069,7 @@ function oCard(r){
     <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}</div>
     ${ops.length?`<ul class="myops">${ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span><span>${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="oDel" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')}</ul>`:''}
     <form class="oform" data-oform="${sid}">
-      <label class="visually-hidden" for="oT-${sid}">${esc(r.name)} 평가</label><select id="oT-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+      <label class="visually-hidden" for="oT-${sid}">${esc(r.name)} 평가</label><select id="oT-${sid}"><option value="">평가 고르기</option>${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
       <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 의견</label><input id="oX-${sid}" maxlength="300" placeholder="한 줄 의견">
       <button class="btn xs line">남기기</button></form>
   </article>`;
@@ -1187,6 +1187,7 @@ function renderBoard(){
       ${tile('선생님 의견 있음',act.filter(r=>noteOf(r).ops.length),false,'선생님 의견 있음')}
       ${tile('선생님 «걱정» 의견',act.filter(worry),false,'선생님 걱정 의견')}
       ${tile('서류 통과',act.filter(r=>r.status==='서류 통과'))}
+      ${tile('최종 선발',act.filter(r=>r.status==='최종 선발'))}
       ${tile('취소',all.filter(r=>r.status==='취소'))}
       ${tile('보관',all.filter(r=>r.status==='보관'))}
     </div>
@@ -1227,7 +1228,7 @@ function apCard(r){
   const ans=Object.keys(r.answers||{}).map(k=>{const v=r.answers[k];return `<dt>${esc(qLabel[k]||k)}</dt><dd>${esc(v===true?'예':v===false?'아니오':v)}</dd>`}).join('');
   return `<article class="ap reveal st-${esc(r.status)}" data-id="${esc(r.id)}">
     <header><div><b>${esc(r.name)}</b> <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.gender)}</span></div>
-      <div class="badges">${r.cand?'<span class="bd cand">회장 후보</span>':''}${isRec(r)?'<span class="bd">교사 추천</span>':''}${recTodo(r)?'<span class="bd dirty">추천? 확인 필요</span>':''}${trackBadge(r)}${r.status==='서류 통과'?'<span class="bd pass">서류 통과</span>':''}${noteBadges(r)}</div></header>
+      <div class="badges">${r.cand?'<span class="bd cand">회장 후보</span>':''}${isRec(r)?'<span class="bd">교사 추천</span>':''}${recTodo(r)?'<span class="bd dirty">추천? 확인 필요</span>':''}${trackBadge(r)}${r.status==='서류 통과'||r.status==='최종 선발'?'<span class="bd pass">'+esc(r.status)+'</span>':''}${noteBadges(r)}</div></header>
     <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}${nowDept(r)} <span class="muted">· ${esc(fmtTime(r.at))}${r.edits?' · 고침 '+r.edits+'번':''}</span></div>
     <div class="ctl"><label class="visually-hidden" for="st-${esc(r.id)}">${esc(r.name)} 심사 상태</label>
       <select id="st-${esc(r.id)}" data-status="${esc(r.id)}">${BOARD.statuses.map(s=>`<option ${s===r.status?'selected':''}>${esc(s)}</option>`).join('')}</select>
@@ -1281,11 +1282,14 @@ function paperSync(){const d=paperDirty(),b=document.getElementById('paperSave')
 /* ── 학년·성별 인원 조정(2026-11-30, 출처: 효니 말 «학년 구분도 들어가면 좋겠어… 1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 +
  *    정말 괜찮은 여자애들만… 기존 학생회 임원은 되도록 그대로 올릴 예정인데 인원 조정 부분에서 고민이 많아») ──
  * 지금 학년 + 구분으로 묶는다. 옛 구분 «부장·차장»은 «지금 임원인가요?» 답으로 기존/신규(고치기 화면과 같은 기준).
- * «뽑힘 쪽»은 심사 상태 «서류 통과». 목표는 서버(apAdminSet targets)에 둬서 어느 기기에서 열어도 같다. */
+ * 남은 자리 = 목표 − 심사 상태 «최종 선발»(«서류 통과» 칸은 서류 통과+최종 선발). 목표는 서버(apAdminSet targets)에 둬서 어느 기기에서 열어도 같다. */
 const GGROUPS=[{k:'g1new',label:'1학년 신규',next:'내년 2학년'},{k:'g1member',label:'1학년 기존 임원',next:'내년 2학년',rare:true},{k:'g2new',label:'2학년 신규',next:'내년 3학년'},{k:'g2member',label:'2학년 기존 임원',next:'내년 3학년'}];
 const isMember=r=>r.track===TRACKS.member.stored||(r.track===TRACKS.lead.stored&&String(r.answers&&r.answers.now_member||'').startsWith('네'));
 const gKey=r=>'g'+r.sid[0]+(isMember(r)?'member':'new');
-const isPass=r=>r.status==='서류 통과';
+// 서류 통과 쪽 = «서류 통과»+«최종 선발», 뽑힘 = «최종 선발»(제미나이 의견: 서류 통과는 보통 뽑을 인원보다 많아 남은 자리를 그걸로 세면 늘 «넘침»)
+const FINAL='최종 선발';
+const isPass=r=>r.status==='서류 통과'||r.status===FINAL;
+const isFinal=r=>r.status===FINAL;
 const tgOf=(g,s)=>{const t=(BOARD.targets||{})[g];return t&&Number.isInteger(t[s])?t[s]:null};
 function gradeSection(act){
   const shown=GGROUPS.filter(g=>!g.rare||act.some(r=>gKey(r)===g.k)||tgOf(g.k,'m')!=null||tgOf(g.k,'f')!=null);
@@ -1293,11 +1297,14 @@ function gradeSection(act){
   const left=(tg,pass)=>{if(tg==null)return '<span class="muted">–</span>';const n=tg-pass;return `<span class="left ${n<0?'over':n===0?'ok':''}">${n<0?'넘침 '+(-n):n===0?'다 참':n+' 남음'}</span>`};
   const sumT=(gs,s)=>{const v=gs.map(g=>tgOf(g.k,s));return v.every(x=>x==null)?null:v.reduce((a,x)=>a+(x||0),0)};
   const line=(cls,label,sub,rows,gs,inputs)=>{
-    const pass=rows.filter(isPass),pm=pass.filter(r=>r.gender==='남').length,pf=pass.filter(r=>r.gender==='여').length;
+    const pass=rows.filter(isPass),fin=rows.filter(isFinal);
     const tm=sumT(gs,'m'),tf=sumT(gs,'f');
+    // 남은 자리는 그 성별 목표를 정한 묶음의 «최종 선발»만 센다(합계 줄에서 목표 안 정한 묶음을 0으로 세던 것, 검토 지적)
+    const picked=s=>fin.filter(r=>r.gender===(s==='m'?'남':'여')&&tgOf(gKey(r),s)!=null).length;
+    const pm=picked('m'),pf=picked('f');
     const tin=inputs?['m','f'].map(s=>{const v=tgOf(gs[0].k,s);return `<td${s==='m'?' class="gsep"':''}><label class="visually-hidden" for="tg-${gs[0].k}-${s}">${esc(label)} 목표 ${s==='m'?'남':'여'}</label><input class="tg" type="number" inputmode="numeric" min="0" max="30" step="1" id="tg-${gs[0].k}-${s}" data-tg="${gs[0].k}" data-s="${s}" value="${v==null?'':v}"></td>`}).join('')
       :`<td class="gsep">${tm==null?'–':tm}</td><td>${tf==null?'–':tf}</td>`;
-    return `<tr class="${cls}"><td class="gl"><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</td>${cells(label+' 신청',rows).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${cells(label+' 서류 통과',pass).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${tin}<td class="gsep">${tm==null&&tf==null?'<span class="muted">–</span>':`남 ${left(tm,pm)}<br>여 ${left(tf,pf)}`}</td></tr>`;
+    return `<tr class="${cls}"><td class="gl"><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</td>${cells(label+' 신청',rows).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${cells(label+' 서류 통과',pass).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${cells(label+' 최종 선발',fin).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${tin}<td class="gsep">${tm==null&&tf==null?'<span class="muted">–</span>':`남 ${left(tm,pm)}<br>여 ${left(tf,pf)}`}</td></tr>`;
   };
   const of=gs=>act.filter(r=>gs.some(g=>g.k===gKey(r)));
   const n2=shown.filter(g=>g.next==='내년 2학년'),n3=shown.filter(g=>g.next==='내년 3학년');
@@ -1306,11 +1313,11 @@ function gradeSection(act){
   const tAll=['m','f'].map(s=>sumT(shown,s)).reduce((a,x)=>a+(x||0),0);
   return `<section class="card" aria-labelledby="hGrade"><h2 id="hGrade">학년·성별 인원 조정 <span class="muted">(숫자를 누르면 명단)</span></h2>
     <div style="overflow-x:auto;position:relative"><table class="dt gt"><thead>
-      <tr><th rowspan="2">묶음</th><th colspan="3" class="gsep">신청</th><th colspan="3" class="gsep">서류 통과</th><th colspan="2" class="gsep">목표</th><th rowspan="2" class="gsep">남은 자리</th></tr>
-      <tr><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th></tr></thead>
+      <tr><th rowspan="2">묶음</th><th colspan="3" class="gsep">신청</th><th colspan="3" class="gsep">서류 통과</th><th colspan="3" class="gsep">최종 선발</th><th colspan="2" class="gsep">목표</th><th rowspan="2" class="gsep">남은 자리</th></tr>
+      <tr><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th></tr></thead>
       <tbody>${body}</tbody></table></div>
     <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tgSave">목표 저장</button><span class="muted">목표 합계 ${tAll}명 · 학생회 전체는 회장단까지 30명 이내(규정 제8조③)</span></p>
-    <p class="muted" style="margin-top:var(--space-2)">학년은 지금 학년이에요(1학년 → 내년 2학년, 2학년 → 내년 3학년). 신청은 취소·보관을 뺀 수, 서류 통과는 심사 상태를 «서류 통과»로 바꾼 학생 수예요. 남은 자리 = 목표 − 서류 통과. 목표는 비워 두면 «안 정함»이고, 어느 기기에서 열어도 같게 저장돼요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">학년은 지금 학년이에요(1학년 → 내년 2학년, 2학년 → 내년 3학년). 신청은 취소·보관을 뺀 수, 서류 통과는 심사 상태가 «서류 통과»나 «최종 선발»인 학생, 최종 선발은 면접 뒤 카드 상태를 «최종 선발»로 바꾼 학생이에요. 남은 자리 = 목표 − 최종 선발(목표를 정한 묶음만 셈). 목표는 비워 두면 «안 정함»이고, 어느 기기에서 열어도 같게 저장돼요.</p>
   </section>`;
 }
 
@@ -1319,8 +1326,8 @@ function gradeSection(act){
 const OPINION_URL=location.origin+location.pathname+'?opinion=1'+(MOCK?'&mock=1':'');
 const scopeText=s=>!s?'지원자 전체':s.length===1?s+'학년 지원자':s[0]+'학년 '+Number(s.slice(1))+'반 지원자';
 // 이름 앞이 «1-3»이면 그 반, «2학년»이면 그 학년, 나머지는 전체
-const scopeGuess=name=>{let m=String(name).match(/^\s*([12])\s*-\s*(\d{1,2})(?!\d)/);if(m&&+m[2]>=1&&+m[2]<=15)return m[1]+String(+m[2]).padStart(2,'0');m=String(name).match(/^\s*([12])\s*학년/);return m?m[1]:''};
-const opCountBy=id=>Object.values((BOARD&&BOARD.notes)||{}).reduce((a,n)=>a+(n.ops||[]).filter(o=>o.tid===id).length,0);
+const scopeGuess=name=>{let m=String(name).match(/^\s*([12])\s*-\s*(\d{1,2})(?!\d)/)||String(name).match(/^\s*([12])\s*학년\s*(\d{1,2})\s*반/);if(m&&+m[2]>=1&&+m[2]<=15)return m[1]+String(+m[2]).padStart(2,'0');m=String(name).match(/^\s*([12])\s*학년/);return m?m[1]:''};
+const opCountBy=id=>{const sids=new Set(live(BOARD.rows).map(r=>r.sid));return Object.keys(BOARD.notes||{}).filter(s=>sids.has(s)).reduce((a,s)=>a+(BOARD.notes[s].ops||[]).filter(o=>o.tid===id).length,0)};
 function opinionSection(){
   const ts=BOARD.teachers||[];
   return `<section class="card" aria-labelledby="hOpin"><h2 id="hOpin">선생님 의견 받기 <span class="muted">(담임·학년부장이 직접 넣어요)</span></h2>
@@ -1328,7 +1335,7 @@ function opinionSection(){
       <span class="row" style="flex:none"><button type="button" class="btn xs ghost" data-act="tReissue" data-id="${esc(t.id)}">번호 새로 만들기</button><button type="button" class="btn xs ghost" data-act="tToggle" data-id="${esc(t.id)}">${t.on?'끄기':'켜기'}</button></span></li>`).join('')||'<li class="empty">아직 없어요. 아래에 선생님을 적어 번호를 만들어 주세요.</li>'}</ul>
     <div class="field" style="margin-top:var(--space-3)"><label for="tAddList">번호 만들 선생님 <span class="muted" style="font-weight:400">(한 줄에 한 분)</span></label>
       <textarea id="tAddList" rows="4" maxlength="1200" placeholder="1-3 담임&#10;2-5 담임&#10;2학년부장"></textarea></div>
-    <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tAdd">번호 만들기</button><span class="muted">이름이 «1-3»으로 시작하면 그 반 지원자만, «2학년»으로 시작하면 그 학년만, 나머지는 전체가 보여요.</span></p>
+    <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tAdd">번호 만들기</button><span class="muted">이름이 «1-3»이나 «1학년 3반»으로 시작하면 그 반 지원자만, «2학년»으로 시작하면 그 학년만, 나머지는 전체가 보여요.</span></p>
     <p class="muted" style="margin-top:var(--space-2)">주소는 <b>apply.html?opinion=1</b>이에요. 선생님은 이름·학번·구분·지망만 보고 의견(좋음/보통/걱정·한 줄)을 남기며, 자기가 쓴 의견만 보이고 지울 수 있어요. 남긴 의견은 이 심사판 카드의 «선생님 기록»에만 보여요 — 심사위원판(회장단)·학생 화면에는 안 보여요.</p>
   </section>`;
 }
@@ -1570,6 +1577,7 @@ document.addEventListener('submit',async e=>{
   // 선생님 의견판에서 남기기(2026-11-30)
   const oo=e.target.closest('form[data-oform]');
   if(oo){e.preventDefault();const sid=oo.dataset.oform,tone=document.getElementById('oT-'+sid).value,text=document.getElementById('oX-'+sid).value.trim();
+    if(!tone){toast('좋음·보통·걱정 중 하나를 골라 주세요.');document.getElementById('oT-'+sid).focus();return}
     if(!text){toast('의견을 한 줄 적어 주세요.');document.getElementById('oX-'+sid).focus();return}
     const btn=oo.querySelector('button');btn.disabled=true;const ok=await oNote(sid,{addOp:{tone,text}},'의견을 남겼어요.');if(!ok)btn.disabled=false;return}
   // 선생님 의견 더하기(2026-11-26)
