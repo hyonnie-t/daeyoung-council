@@ -675,9 +675,52 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 /* 토스트 */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:var(--space-2) var(--space-4);border-radius:20px;font-size:14px;font-weight:500;transition:transform .3s;z-index:9999;white-space:nowrap;box-shadow:var(--sh2)}
 #toast.show{transform:translateX(-50%) translateY(0)}
+/* 표지(첫 화면, 2026-11-30 효니: 역사 포털처럼 표지에서 로그인하고 들어감) */
+#coverView{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:var(--space-6) var(--space-4);background:linear-gradient(160deg,#eef0ff,#f8f9fa 60%)}
+.cv-logo{width:72px;height:72px;border-radius:16px;box-shadow:var(--sh2);margin-bottom:var(--space-3)}
+.cv-head{text-align:center;margin-bottom:var(--space-5)}
+.cv-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-5) var(--space-4);width:100%;max-width:360px;box-shadow:var(--sh2)}
+.cv-box label.cv-lb{display:block;font-size:14px;font-weight:700;color:var(--text2);margin-bottom:var(--space-2)}
+.cv-box select{margin-bottom:var(--space-3)}
+.cv-err{font-size:13px;color:var(--danger);min-height:18px;margin-top:var(--space-2);text-align:center}
+.cv-hint{font-size:12px;color:var(--text3);text-align:center;margin-top:var(--space-2);line-height:1.6}
+.cv-teacher{width:100%;max-width:360px;margin-top:var(--space-4);text-align:center}
+.cv-tlink{font-size:14px;color:var(--text2);background:none;border:none;cursor:pointer;font-family:inherit;padding:var(--space-2) var(--space-3);border-radius:8px}
+.cv-tlink:hover{color:var(--accent);background:var(--surface)}
+#cvGate{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-4);margin-top:var(--space-2);box-shadow:var(--sh)}
+#cvGate.open{display:block}
+#cvPw{text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:var(--space-2)}
+.cv-remember{display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:13px;color:var(--text2);margin-bottom:var(--space-3)}
+#cvPw::placeholder{letter-spacing:0;font-size:15px}
+@media(prefers-reduced-motion:no-preference){#coverView .cv-head,#coverView .cv-box{animation:cvIn .4s cubic-bezier(.2,.8,.2,1) both}#coverView .cv-box{animation-delay:.06s}@keyframes cvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
+
+<!-- 표지(첫 화면). 학생은 이름 골라 들어가기, 선생님은 아래 «선생님 로그인». 한 번 들어가면 기억해서 다음엔 표지를 건너뛴다 -->
+<div id="coverView">
+  <div class="cv-head">
+    <img class="cv-logo" src="icon-192.png" alt="">
+    <div class="logo-t">대영중 학생회</div>
+    <div class="logo-sub">업무를 나누고 같이 끝내요</div>
+  </div>
+  <div class="cv-box">
+    <label class="cv-lb" for="cvName">내 이름</label>
+    <select id="cvName"></select>
+    <button type="button" class="bp" id="cvGo">들어가기</button>
+    <div class="cv-err" id="cvErr"></div>
+    <div class="cv-hint">한 번 들어가면 이 기기에서 기억해요.<br>함께 쓰는 기기면 다 쓴 뒤 «로그아웃»을 눌러 주세요.</div>
+  </div>
+  <div class="cv-teacher">
+    <button type="button" class="cv-tlink" id="cvTBtn">🔑 선생님 로그인</button>
+    <div id="cvGate">
+      <input type="password" id="cvPw" maxlength="6" placeholder="비밀번호" autocomplete="current-password" aria-label="선생님 비밀번호">
+      <label class="cv-remember"><input type="checkbox" id="cvRemember"> 이 기기에서 로그인 유지 (공용 기기에서는 끄세요)</label>
+      <button type="button" class="bp" id="cvTGo">대시보드 열기</button>
+      <div class="cv-err" id="cvPwErr"></div>
+    </div>
+  </div>
+</div>
 
 <!-- 비밀번호 -->
 <div id="pwScreen" style="display:none">
@@ -776,7 +819,6 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <div class="lk-g">담당 학생 주소(비밀번호)</div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🍬</span><a class="lk-tx" href="sangjeom.html" target="_blank" rel="noopener"><b>상점 교환소</b><small>상점 담당 학생</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html" aria-label="상점 교환소 주소 복사">복사</button></div>
       <div class="lk-g">선생님 전용 주소</div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="./?teacher=1" target="_blank" rel="noopener"><b>학생회 앱 선생님 화면</b><small>홈 화면에 추가한 뒤 그 앱에서 비번 한 번 «기억하기» → 다음부터 바로 대시보드</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/?teacher=1" aria-label="학생회 앱 선생님 화면 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
@@ -1568,19 +1610,59 @@ function tBootEntry(){
   enterTeacher(n);return true;
 }
 let T_PENDING_TAB=0; // 비번을 치고 들어갈 때 열 탭(주소 ?tab=)
+// ── 표지(첫 화면, 2026-11-30 효니: 역사 포털처럼 «표지에서 로그인하고 들어가기») ──
+// 처음이거나 로그아웃한 기기는 표지부터. 학생은 이름을 고르고 들어가면 ME_KEY에 기억돼 다음엔 표지를 건너뛰고,
+// 선생님은 «선생님 로그인» → 비번(로그인 유지 체크 시 PW_OK_KEY) → 대시보드. 유지한 기기는 다음에 열면 바로 대시보드(T_LAST_KEY, 위 tBootEntry).
+// 선생님 ←·🔒 잠금, 학생 «로그아웃»은 표지로 돌아온다(학생 이름이 기억된 기기에서 선생님 ←는 학생 화면으로).
+async function pwHashOf(s){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function showCover(){
+  ['sView','tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
+  fillSel('cvName');
+  document.getElementById('cvName').value=loadMe()||'';
+  document.getElementById('cvErr').textContent='';
+  document.getElementById('cvPwErr').textContent='';
+  document.getElementById('cvPw').value='';
+  document.getElementById('cvGate').classList.remove('open');
+  document.getElementById('coverView').style.display='flex';
+  window.scrollTo(0,0);
+}
+function hideCover(){document.getElementById('coverView').style.display='none';}
+function coverGo(){
+  const name=document.getElementById('cvName').value;
+  if(!name){document.getElementById('cvErr').textContent='이름을 골라 주세요';return;}
+  hideCover();
+  document.getElementById('sView').style.display='block';
+  // 학생 화면 이름 칸의 change 처리(기억·목록·내 업무 그리기)를 그대로 탄다
+  const s=document.getElementById('s0Name');s.value=name;s.dispatchEvent(new Event('change',{bubbles:true}));
+  swTab('sTnav',S_PANELS,0,sFns);
+  window.scrollTo(0,0);
+}
+function coverTeacher(){
+  if(isPwRemembered()){hideCover();enterTeacher();return;}
+  const g=document.getElementById('cvGate');g.classList.toggle('open');
+  if(g.classList.contains('open'))setTimeout(()=>document.getElementById('cvPw').focus(),50);
+}
+async function coverCheckPw(){
+  const el=document.getElementById('cvPw');
+  if(await pwHashOf(el.value)===PW_HASH){
+    if(document.getElementById('cvRemember').checked)setPwRemembered(true);
+    hideCover();enterTeacher();
+  }else{
+    document.getElementById('cvPwErr').textContent='비밀번호가 틀렸어요';
+    el.value='';el.focus();
+  }
+}
 function showPw(){
   if(isPwRemembered()){enterTeacher();return;}
   document.getElementById('sView').style.display='none';
+  hideCover();
   document.getElementById('pwScreen').style.display='flex';
   document.getElementById('pwInput').value='';
   document.getElementById('pwErr').textContent='';
   setTimeout(()=>document.getElementById('pwInput').focus(),100);
 }
 async function checkPw(){
-  const input=document.getElementById('pwInput').value;
-  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
-  const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  if(hash===PW_HASH){
+  if(await pwHashOf(document.getElementById('pwInput').value)===PW_HASH){
     if(document.getElementById('pwRemember').checked)setPwRemembered(true);
     document.getElementById('pwScreen').style.display='none';
     const n=T_PENDING_TAB;T_PENDING_TAB=0;
@@ -1604,6 +1686,7 @@ function enterStudent(){
 }
 function enterTeacher(n){
   document.getElementById('sView').style.display='none';
+  hideCover();
   document.getElementById('tView').style.display='block';
   if(typeof n==='number'&&n>0)swTab('tTnav',T_PANELS,n,tFns); // swTab 안에서 주소도 맞춘다
   else tSyncUrl(tTabIdx());
@@ -1615,6 +1698,7 @@ function goHome(){
   ['tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
   tLeave();
   T_PENDING_TAB=0;
+  if(!loadMe()){showCover();return;} // 학생 이름이 기억 안 된 기기(선생님 기기 등)는 표지로
   document.getElementById('sView').style.display='block';
   window.scrollTo(0,0);
   renderAll_s();
@@ -2733,6 +2817,12 @@ function openDones(){
 function bindStatic(){
   document.getElementById('btnT').addEventListener('click',showPw);
   document.getElementById('pwOK').addEventListener('click',checkPw);
+  // 표지
+  document.getElementById('cvGo').addEventListener('click',coverGo);
+  document.getElementById('cvName').addEventListener('keydown',e=>{if(e.key==='Enter')coverGo();});
+  document.getElementById('cvTBtn').addEventListener('click',coverTeacher);
+  document.getElementById('cvTGo').addEventListener('click',coverCheckPw);
+  document.getElementById('cvPw').addEventListener('keydown',e=>{if(e.key==='Enter')coverCheckPw();});
   document.getElementById('pwBack').addEventListener('click',goHome);
   document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw();});
   document.getElementById('tBack').addEventListener('click',goHome);
@@ -2869,7 +2959,7 @@ function bindStatic(){
     buildCWList('');
     swTab('sTnav',S_PANELS,0,sFns);
     renderSDept();
-    window.scrollTo(0,0);
+    showCover();
     toast('로그아웃했어요');
   });
   // 행사 선택 시 행사일 자동 채우기
@@ -3293,7 +3383,7 @@ fillAllSels();
 buildCWList('');
 bindStatic();
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
-tBootEntry();
+if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기억된 학생 이름도 없으면 표지부터
 
 // =================================================================
 // 출석 관리 탭 (격리형 IIFE)
