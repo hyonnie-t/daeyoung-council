@@ -713,22 +713,12 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     </div>
     <!-- 2027 학생회장 선거 안내(election.html, 교사용 길잡이에서 만든 학생 공유본). 선거 끝나면(2027. 1.) 지우기 -->
     <a class="report-card" href="election.html" style="text-decoration:none"><span class="rc-ic">🗳️</span><span class="rc-tx"><b>2027 학생회장 선거 안내</b><small>일정 · 선관위 할 일 · 꼭 지킬 점</small></span><span class="rc-go">›</span></a>
-    <!-- 학생의 날 설문 결과(survey-studentday.html, 2026-11-12 익명 설문, 11-13 259명으로 갱신). 개인정보 없음. 학기 끝나면 지우기 -->
-    <a class="report-card" href="survey-studentday.html" style="text-decoration:none"><span class="rc-ic">🎉</span><span class="rc-tx"><b>학생의 날 설문 결과</b><small>259명 응답 · 선거·인스타·규정 의견</small></span><span class="rc-go">›</span></a>
-    <!-- 상점 교환소(sangjeom.html, 담당 학생용) 카드는 2026-11-17 효니 요청으로 학생 화면에서 뺐다. 주소는 선생님 대시보드 주소 모음에 그대로 있다 -->
-    <!-- 상점 계산대(sangjeom.html?pos, 관리 비밀번호). 2026-11-17 효니 요청으로 학생 화면에서도 들어가게 함 — 비밀번호는 효니가 따로 알려 준다(여기 적지 않기) -->
-    <a class="report-card" href="sangjeom.html?pos" style="text-decoration:none"><span class="rc-ic">🧾</span><span class="rc-tx"><b>상점 계산대</b><small>선생님께 받은 비밀번호로 들어가요</small></span><span class="rc-go">›</span></a>
-    <!-- 학생회 규정집(rules.html, 5.1 개정 시행본). 일정표 위 잘 보이는 자리 -->
+    <!-- 2026-11-30 효니 요청으로 학생 화면에서 뺀 것: 학생의 날 설문 결과·상점 계산대 카드(주소는 상점만 선생님 주소 모음에 남김), 이번 달 일정표.
+         일정표를 다시 넣으려면 여기에 아래 틀을 두고 schedule-YYYY-MM.webp를 올린다(.sched-fold CSS·데스크톱 자동 펼침은 남겨 둠).
+         <details class="fold sched-fold" id="schedFold"><summary>📅 이번 달 일정표 <small>눌러서 펼치기</small></summary>
+           <a href="schedule-YYYY-MM.webp" target="_blank" rel="noopener" style="display:block;margin:var(--space-2) 0 var(--space-3)"><img src="schedule-YYYY-MM.webp" alt="YYYY년 M월 학생회 일정" style="width:100%;border-radius:14px;display:block"></a></details> -->
+    <!-- 학생회 규정집(rules.html, 5.1 개정 시행본) -->
     <!-- 숨김(2026-11-12 효니): <a class="report-card" href="rules.html" style="text-decoration:none"><span class="rc-ic">📘</span><span class="rc-tx"><b>대영중학교 학생회 규정</b><small>5.1. 개정 시행 · 조항별로 보기</small></span><span class="rc-go">›</span></a> -->
-    <!-- 결과보고서 팝업(SHEET_POPUPS.report). 일정표 바로 위 잘 보이는 자리 -->
-    <!-- 숨김(2026-11-12 효니): <button type="button" class="report-card" id="reportCard" data-action="report"><span class="rc-ic">📊</span><span class="rc-tx"><b>10월 행사 결과보고서</b><small>참여율·만족도 결과 보기</small></span><span class="rc-go">›</span></button> -->
-    <!-- 이번 달 일정표. 기존 배너 hero-banner.png는 보관 중(되돌릴 땐 src만 바꾸면 됨). 누르면 원본 크기로 열림 -->
-    <details class="fold sched-fold" id="schedFold">
-      <summary>📅 이번 달 일정표 <small>눌러서 펼치기</small></summary>
-      <a href="schedule-2026-11.webp" target="_blank" rel="noopener" style="display:block;margin:var(--space-2) 0 var(--space-3)">
-        <img src="schedule-2026-11.webp" alt="2026년 11월 학생회 일정" style="width:100%;border-radius:14px;display:block">
-      </a>
-    </details>
    </div>
    <div class="s0-main">
     <div id="unNotice"></div>
@@ -758,7 +748,6 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   <div class="ah">
     <button type="button" class="back-btn" id="tBack">←</button>
     <h2>전체 현황</h2>
-    <button type="button" class="acct-btn" data-action="report">📊 결과보고서</button>
     <button type="button" class="acct-btn" data-action="acct">🔑 계정</button>
     <button type="button" class="lock-btn" id="lockBtn">🔒 잠금</button>
   </div>
@@ -779,19 +768,20 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     <details class="fold" id="linkHub">
       <summary class="stl" style="display:inline-block;margin-bottom:var(--space-2)">🔗 학생회 페이지 주소 모음</summary>
       <div class="lk-g">학생에게 주는 주소</div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📱</span><a class="lk-tx" href="./" target="_blank" rel="noopener"><b>학생회 앱</b><small>임원 모두 · index.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/" aria-label="학생회 앱 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📜</span><a class="lk-tx" href="rules.html" target="_blank" rel="noopener"><b>학생회 규정집</b><small>임원 모두 · rules.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/rules.html" aria-label="학생회 규정집 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🍬</span><a class="lk-tx" href="sangjeom.html" target="_blank" rel="noopener"><b>상점 교환소</b><small>담당 학생(비밀번호) · sangjeom.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html" aria-label="상점 교환소 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📝</span><a class="lk-tx" href="apply.html" target="_blank" rel="noopener"><b>2027 임원 신청서</b><small>지원 학생 · 공고 때 «신청 열기» · apply.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html" aria-label="2027 임원 신청서 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗳️</span><a class="lk-tx" href="election.html" target="_blank" rel="noopener"><b>학생회장 선거 안내(선관위)</b><small>선관위원 · election.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/election.html" aria-label="학생회장 선거 안내(선관위) 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🙋</span><a class="lk-tx" href="candidate.html" target="_blank" rel="noopener"><b>학생회장 후보 안내</b><small>후보(주소·QR로) · candidate.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/candidate.html" aria-label="학생회장 후보 안내 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🎉</span><a class="lk-tx" href="survey-studentday.html" target="_blank" rel="noopener"><b>학생의 날 설문 결과</b><small>전교생 · survey-studentday.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/survey-studentday.html" aria-label="학생의 날 설문 결과 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📱</span><a class="lk-tx" href="./" target="_blank" rel="noopener"><b>학생회 앱</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/" aria-label="학생회 앱 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗳️</span><a class="lk-tx" href="election.html" target="_blank" rel="noopener"><b>학생회장 선거 안내(선관위)</b><small>선관위원</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/election.html" aria-label="학생회장 선거 안내(선관위) 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🙋</span><a class="lk-tx" href="candidate.html" target="_blank" rel="noopener"><b>학생회장 후보 안내</b><small>후보(주소·QR로)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/candidate.html" aria-label="학생회장 후보 안내 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📝</span><a class="lk-tx" href="apply.html" target="_blank" rel="noopener"><b>2027 임원 신청서</b><small>지원 학생 · 공고 때 «신청 열기»</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html" aria-label="2027 임원 신청서 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📜</span><a class="lk-tx" href="rules.html" target="_blank" rel="noopener"><b>학생회 규정집</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/rules.html" aria-label="학생회 규정집 주소 복사">복사</button></div>
+      <div class="lk-g">담당 학생 주소(비밀번호)</div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🍬</span><a class="lk-tx" href="sangjeom.html" target="_blank" rel="noopener"><b>상점 교환소</b><small>상점 담당 학생</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html" aria-label="상점 교환소 주소 복사">복사</button></div>
       <div class="lk-g">선생님 전용 주소</div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호 · sangjeom.html?pos</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호 · sangjeom.html?teacher=1</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호 · apply.html?teacher=1</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍⚖️</span><a class="lk-tx" href="apply.html?judge=1" target="_blank" rel="noopener"><b>임원 심사위원판</b><small>심사위원마다 다른 입장 번호(심사판에서 만듦) · apply.html?judge=1</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?judge=1" aria-label="임원 심사위원판 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗒️</span><a class="lk-tx" href="apply.html?opinion=1" target="_blank" rel="noopener"><b>임원 지원자 선생님 의견</b><small>담임·학년부장 · 선생님마다 입장 번호(심사판에서 만듦) · apply.html?opinion=1</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?opinion=1" aria-label="임원 지원자 선생님 의견 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="./?teacher=1" target="_blank" rel="noopener"><b>학생회 앱 선생님 화면</b><small>홈 화면에 추가한 뒤 그 앱에서 비번 한 번 «기억하기» → 다음부터 바로 대시보드</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/?teacher=1" aria-label="학생회 앱 선생님 화면 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍⚖️</span><a class="lk-tx" href="apply.html?judge=1" target="_blank" rel="noopener"><b>임원 심사위원판</b><small>심사위원마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?judge=1" aria-label="임원 심사위원판 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗒️</span><a class="lk-tx" href="apply.html?opinion=1" target="_blank" rel="noopener"><b>임원 지원자 선생님 의견</b><small>담임·학년부장 · 선생님마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?opinion=1" aria-label="임원 지원자 선생님 의견 주소 복사">복사</button></div>
     </details>
     <div class="stl">🎯 오늘 처리할 것 <span id="todoN" class="todo-n"></span></div>
     <div id="todoArea"></div>
@@ -1078,11 +1068,9 @@ const FB_API_KEY='AIzaSyCtDfzTbaa_Y-G4n-DuUgcSoNnyo6BcmQo';
 })();
 const GAS='https://script.google.com/macros/s/AKfycbzcmOgxrmciJN7Uw6Flq7U6KtlP8vtDiI5bexcDmEzYHw8_y129BAiPGZI_NenJfhcE/exec';
 const ACCOUNT_SHEET_URL='https://docs.google.com/spreadsheets/d/1kuBQRMXVZypsh2hL7Fjrtp39hZgQskD_J3oxDOzSmKc/edit#gid=1570826793';
-// 시트 팝업(#acctMov) 대상. report는 htmlview+single=true라 그 탭 하나만 읽기 전용으로 보이고 아래 탭 줄이 없다
-const REPORT_SHEET_URL='https://docs.google.com/spreadsheets/d/1kuBQRMXVZypsh2hL7Fjrtp39hZgQskD_J3oxDOzSmKc/htmlview?gid=286960274&single=true&headers=false&chrome=false';
+// 시트 팝업(#acctMov) 대상. 10월 행사 결과보고서(report)는 2026-11-30 효니 요청으로 선생님 헤더에서도 뺐다(git 이력에 남음)
 const SHEET_POPUPS={
-  acct:{title:'🔑 학생회 공용 계정',src:ACCOUNT_SHEET_URL.replace('/edit#','/edit?rm=minimal#'),open:ACCOUNT_SHEET_URL},
-  report:{title:'📊 10월 행사 결과보고서',src:REPORT_SHEET_URL,open:REPORT_SHEET_URL}
+  acct:{title:'🔑 학생회 공용 계정',src:ACCOUNT_SHEET_URL.replace('/edit#','/edit?rm=minimal#'),open:ACCOUNT_SHEET_URL}
 };
 const EK='daeyoung_events_v1';   // 행사 로컬 캐시
 const ME_KEY='daeyoung_me';      // 이 폰에서 고른 학생 이름
@@ -1552,6 +1540,34 @@ function updMAssignee(){
 const PW_OK_KEY='daeyoung_t_ok';
 function isPwRemembered(){try{return localStorage.getItem(PW_OK_KEY)===PW_HASH;}catch(e){return false;}}
 function setPwRemembered(on){try{if(on)localStorage.setItem(PW_OK_KEY,PW_HASH);else localStorage.removeItem(PW_OK_KEY);}catch(e){}}
+// 선생님 화면 바로 들어가기(2026-11-30 효니: 역사 포털처럼). 역사 포털의 ?dash=탭 + 이전 접속 기억과 같은 방식.
+// ① 주소 ?teacher=1[&tab=work|cal|att]로 열면 선생님 화면으로(기억 안 한 기기는 비밀번호 화면). 선생님 화면에 있는 동안 주소가 탭에 맞춰 바뀌어 새로고침해도 그대로다.
+// ② 비번을 기억한 기기에서 마지막에 선생님 화면에 있었으면(T_LAST_KEY) 그냥 열어도 그 탭으로 바로 간다 — 홈 화면 앱은 start_url(./index.html)로 열려 주소가 사라지기 때문.
+//    ← 로 학생 화면에 나가거나 🔒 잠금을 누르면 지운다. 학생 기기는 비번을 기억하지 않으니 영향 없음.
+const T_LAST_KEY='daeyoung_t_last';
+const T_TAB_KEYS=['dash','work','cal','att'];
+function tTabIdx(){const a=[...document.querySelectorAll('#tTnav .ti')].findIndex(t=>t.classList.contains('active'));return a<0?0:a;}
+function tSyncUrl(n){
+  if(document.getElementById('tView').style.display==='none')return;
+  const k=T_TAB_KEYS[n]||'dash';
+  try{localStorage.setItem(T_LAST_KEY,k);}catch(e){}
+  try{history.replaceState(null,'',location.pathname+'?teacher=1'+(n>0?'&tab='+k:''));}catch(e){}
+}
+function tLeave(){
+  try{localStorage.removeItem(T_LAST_KEY);}catch(e){}
+  if(/[?&]teacher=/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+}
+// 시작할 때 부른다. 선생님 화면으로 갔으면 true
+function tBootEntry(){
+  const q=new URLSearchParams(location.search);
+  let last='';try{last=localStorage.getItem(T_LAST_KEY)||'';}catch(e){}
+  const want=q.get('teacher')==='1'?(q.get('tab')||'dash'):(isPwRemembered()&&last?last:'');
+  if(!want)return false;
+  const n=Math.max(0,T_TAB_KEYS.indexOf(want));
+  if(!isPwRemembered()){T_PENDING_TAB=n;showPw();return true;}
+  enterTeacher(n);return true;
+}
+let T_PENDING_TAB=0; // 비번을 치고 들어갈 때 열 탭(주소 ?tab=)
 function showPw(){
   if(isPwRemembered()){enterTeacher();return;}
   document.getElementById('sView').style.display='none';
@@ -1567,7 +1583,8 @@ async function checkPw(){
   if(hash===PW_HASH){
     if(document.getElementById('pwRemember').checked)setPwRemembered(true);
     document.getElementById('pwScreen').style.display='none';
-    enterTeacher();
+    const n=T_PENDING_TAB;T_PENDING_TAB=0;
+    enterTeacher(n||undefined);
   } else {
     document.getElementById('pwErr').textContent='비밀번호가 틀렸어요';
     document.getElementById('pwInput').value='';
@@ -1585,15 +1602,19 @@ function enterStudent(){
   renderAll_s();
   Promise.all([fbLoad(),evLoad()]).then(([a,b])=>{if(a||b){fillEvSel('fEv',getEvPick('fEv'));renderAll_s();}});
 }
-function enterTeacher(){
+function enterTeacher(n){
   document.getElementById('sView').style.display='none';
   document.getElementById('tView').style.display='block';
+  if(typeof n==='number'&&n>0)swTab('tTnav',T_PANELS,n,tFns); // swTab 안에서 주소도 맞춘다
+  else tSyncUrl(tTabIdx());
   renderAll_t();
   Promise.all([fbLoad(),evLoad()]).then(([a,b])=>{if(a||b)renderAll_t();});
 }
 // 선생님 화면/비밀번호 화면에서 나가면 학생 화면(기본 화면)으로
 function goHome(){
   ['tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
+  tLeave();
+  T_PENDING_TAB=0;
   document.getElementById('sView').style.display='block';
   window.scrollTo(0,0);
   renderAll_s();
@@ -1609,6 +1630,7 @@ function swTab(navId,panels,n,fns){
   const act=document.querySelector('#'+navId+' .ti.active');if(act){const bar=act.parentElement;bar.scrollLeft=act.offsetLeft-(bar.clientWidth-act.offsetWidth)/2;}
   panels.forEach((p,i)=>{const el=document.getElementById(p);if(el)el.classList.toggle('active',i===n);});
   fns[n]&&fns[n]();
+  if(navId==='tTnav')tSyncUrl(n);
 }
 const S_PANELS=['sP0','sP3','sP4'];
 const T_PANELS=['tP0','tPW','tP1','tP5'];
@@ -2955,7 +2977,7 @@ document.addEventListener('click',function(e){
   if(action==='meDone'){meDone(id);return;}
   if(action==='tDone'){tDone(id,el.dataset.name);return;}
   if(action==='tAll'){setAllDone(id,el.dataset.val==='1');return;}
-  if(action==='acct'||action==='report'){
+  if(Object.prototype.hasOwnProperty.call(SHEET_POPUPS,action)){
     const p=SHEET_POPUPS[action],f=document.getElementById('acctFrame');
     // 같은 시트를 다시 열 땐 다시 로드하지 않음
     if(f.dataset.sheet!==action){f.src=p.src;f.dataset.sheet=action;f.title=p.title.slice(2).trim();}
@@ -3270,7 +3292,8 @@ loadNotice();
 fillAllSels();
 buildCWList('');
 bindStatic();
-enterStudent();
+enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
+tBootEntry();
 
 // =================================================================
 // 출석 관리 탭 (격리형 IIFE)
@@ -3326,6 +3349,8 @@ enterStudent();
 
   function _initAttTabSystem(){
     tFns[3]=_attRenderCore;
+    // 주소 ?tab=att로 바로 들어와 이 탭이 이미 열려 있으면 지금 그린다
+    const p=document.getElementById(T_PANELS[3]);if(p&&p.classList.contains('active'))_attRenderCore();
   }
 
   // 화면/토스트/확인창에 공통으로 쓰는 "구분 · 활동명 (날짜)" 표기
