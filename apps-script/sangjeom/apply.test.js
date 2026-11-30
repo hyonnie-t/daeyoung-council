@@ -209,6 +209,54 @@ ok('심사위원판엔 기록·이력이 안 감', jv.ok && !('notes' in jv) && 
 const mine = POST({ action: 'apMine', sid: '20901', pin: '1234' });
 ok('학생 화면엔 기록이 안 감', mine.ok && !JSON.stringify(mine).includes('성실함') && !('note' in mine.app));
 
+/* 2026-11-30 선생님 의견 직접 넣기(?opinion=1)·학년별 목표 인원 */
+ok('선생님: 비밀번호 없으면 못 만듦', POST({ action: 'apAdminTeacher', op: 'add', list: [{ name: '2-9 담임', scope: '209' }] }).ok === false);
+ok('선생님: 이상한 범위 거부', A({ action: 'apAdminTeacher', op: 'add', list: [{ name: 'x', scope: '3' }] }).error === 'bad_input');
+ok('선생님: 같은 이름 두 번 거부(하나도 안 만듦)', A({ action: 'apAdminTeacher', op: 'add', list: [{ name: '중복', scope: '' }, { name: '중복', scope: '' }] }).error === 'exists' && !props.APPLY_2027_TEACHERS);
+const tc = A({ action: 'apAdminTeacher', op: 'add', list: [{ name: '2-9 담임', scope: '209' }, { name: '1학년부장', scope: '1' }, { name: '전체 선생님', scope: '' }] });
+ok('선생님: 세 명 한 번에, 번호 셋', tc.ok && tc.codes.length === 3 && tc.teachers.length === 3 && tc.codes.every(c => /^[a-z2-9]{4}-[a-z2-9]{4}$/.test(c.code)));
+ok('선생님: 번호 원문 저장 안 됨', !tc.codes.some(c => props.APPLY_2027_TEACHERS.includes(c.code.replace('-', ''))) && !props.APPLY_2027_TEACHERS.includes(tc.codes[0].code));
+ok('선생님: 이미 있는 이름 거부', A({ action: 'apAdminTeacher', op: 'add', list: [{ name: '2-9 담임', scope: '' }] }).error === 'exists');
+const O = (code, b) => POST(Object.assign({ okey: code }, b));
+const c209 = tc.codes[0].code, cg1 = tc.codes[1].code, call_ = tc.codes[2].code;
+ok('선생님: 틀린 번호', O('zzzz-zzzz', { action: 'apOpinion' }).error === 'no_auth');
+ok('선생님: 심사 비밀번호로는 못 들어옴', POST({ action: 'apOpinion', okey: KEY }).error === 'no_auth');
+let ov = O(c209, { action: 'apOpinion' });
+ok('선생님(반): 자기 반만 보임', ov.ok && ov.rows.length >= 1 && ov.rows.every(x => x.sid.startsWith('209')) && ov.teacher.name === '2-9 담임');
+ok('선생님: 심사 상태·메모·답·확인 번호·다른 의견 안 줌', ov.rows.every(x => !('status' in x) && !('memo' in x) && !('answers' in x) && !('pin' in x)) && !JSON.stringify(ov).includes('성실함') && !('notes' in ov));
+ov = O(cg1, { action: 'apOpinion' });
+ok('선생님(학년): 1학년만', ov.ok && ov.rows.length >= 1 && ov.rows.every(x => x.sid[0] === '1'));
+ok('선생님: 범위 밖 학생엔 못 씀', O(cg1, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: 'x' } }).error === 'not_found');
+ok('선생님: 빈 글 거부', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '  ' } }).error === 'bad_input');
+r = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '=반에서 궂은일을 먼저 함', who: '가짜 이름' } });
+ok('선생님: 의견 더하기(이름은 번호 주인으로)', r.ok && r.mine.length === 1 && r.mine[0].who === '2-9 담임' && r.mine[0].text === '=반에서 궂은일을 먼저 함');
+const tOp = r.mine[0].id;
+r = O(call_, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '보통', text: '수업 땐 조용함' } });
+ok('선생님: 다른 선생님 의견은 내 목록에 안 보임', r.ok && r.mine.length === 1 && r.mine[0].who === '전체 선생님');
+ok('선생님: 다른 선생님 의견은 못 지움', O(call_, { action: 'apOpinionNote', sid: '20901', delOp: tOp }).error === 'not_found');
+ok('선생님: 효니가 쓴 의견도 못 지움', O(call_, { action: 'apOpinionNote', sid: '20901', delOp: A({ action: 'apAdmin' }).notes['20901'].ops[0].id }).error === 'not_found');
+let an = A({ action: 'apAdmin' }).notes['20901'];
+ok('심사판엔 모든 의견(효니·선생님 둘)이 보이고 추천·종이 그대로', an.ops.length === 3 && an.ops.some(o => o.who === '2-9 담임' && o.tid) && an.rec === '아님' && !!an.paper);
+r = O(c209, { action: 'apOpinionNote', sid: '20901', delOp: tOp });
+ok('선생님: 내 의견 지우기', r.ok && r.mine.length === 0 && A({ action: 'apAdmin' }).notes['20901'].ops.length === 2);
+ok('선생님 의견도 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('수업 땐 조용함'));
+ok('선생님 의견도 학생 화면엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '20901', pin: '1234' })).includes('수업 땐 조용함'));
+const tid = tc.codes[2].id;
+r = A({ action: 'apAdminTeacher', op: 'toggle', id: tid, on: false });
+ok('선생님 끄면 못 들어옴, 쓴 의견은 남음', r.ok && O(call_, { action: 'apOpinion' }).error === 'no_auth' && A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.who === '전체 선생님'));
+r = A({ action: 'apAdminTeacher', op: 'reissue', id: tc.codes[0].id });
+ok('번호 새로 만들면 옛 번호 막힘', r.ok && r.code && O(c209, { action: 'apOpinion' }).error === 'no_auth' && O(r.code, { action: 'apOpinion' }).ok);
+ok('심사판에 선생님 목록(번호 HMAC 없이)', A({ action: 'apAdmin' }).teachers.length === 3 && !JSON.stringify(A({ action: 'apAdmin' }).teachers).includes('hash'));
+// 목표 인원
+ok('목표: 이상한 묶음 거부', A({ action: 'apAdminSet', targets: { g3new: { m: 1 } } }).error === 'bad_input');
+ok('목표: 음수 거부', A({ action: 'apAdminSet', targets: { g1new: { m: -1 } } }).error === 'bad_input');
+r = A({ action: 'apAdminSet', targets: { g1new: { m: 4, f: 6 }, g2member: { m: '', f: 3 } } });
+ok('목표 저장(빈칸은 안 정함), 신청 열림 그대로', r.ok && r.targets.g1new.m === 4 && r.targets.g2member.f === 3 && !('m' in r.targets.g2member) && r.accepting === true);
+ok('목표: 심사판에 감', A({ action: 'apAdmin' }).targets.g1new.f === 6);
+ok('목표: 열기·닫기만 하면 목표 그대로', A({ action: 'apAdminSet', open: true }).targets.g1new.m === 4);
+
+ok('상태 «최종 선발» 받음', A({ action: 'apAdminMark', id: rows()[1][0], status: '최종 선발' }).ok === true && A({ action: 'apAdmin' }).statuses.includes('최종 선발'));
+ok('심사위원판엔 최종 선발 학생도 그대로', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === rows()[1][0]));
 const fail = results.filter(x => x.startsWith('FAIL'));
 console.log(results.join('\n'));
 console.log(fail.length ? fail.length + ' FAIL' : 'ALL PASS ' + results.length);
