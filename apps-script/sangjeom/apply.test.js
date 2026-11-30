@@ -90,6 +90,12 @@ const id = r.rows[0].id;
 ok('상태 잘못 거부', A({ action: 'apAdminMark', id, status: '합격!' }).error === 'bad_input');
 r = A({ action: 'apAdminMark', id, status: '서류 통과', memo: '+성실' });
 ok('상태·메모', r.ok && r.row.status === '서류 통과' && r.row.memo === "'+성실");
+{ const keep = rows().find(x => x[0] === id);
+  r = A({ action: 'apAdminMark', id, name: ' 김바름 ', gender: '여' });
+  const now = rows().find(x => x[0] === id);
+  ok('선생님이 이름·성별 고치기', r.ok && r.row.name === '김바름' && r.row.gender === '여' && now[4] === '김바름' && now[5] === '여' && now[14] === '서류 통과' && now[3] === keep[3] && now[13] === keep[13]);
+  ok('이름 한 글자·성별 잘못 거부', A({ action: 'apAdminMark', id, name: '김' }).error === 'bad_input' && A({ action: 'apAdminMark', id, gender: '?' }).error === 'bad_input');
+  ok('이름 고치기도 관리 비밀번호 필요', POST({ action: 'apAdminMark', id, name: '몰래바꿈' }).error === 'no_auth' && rows().find(x => x[0] === id)[4] === '김바름'); }
 r = A({ action: 'apAdminMark', id, resetPin: true });
 ok('확인 번호 풀기', r.ok && r.row.pinless === true);
 r = POST(base({ edit: true, pin: '5678', answers: { motive: '새 번호' } }));

@@ -256,10 +256,14 @@ function apAdminSetPost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-/* action=apAdminMark {key, id, status?, memo?, resetPin?} → 심사 상태·메모, 확인 번호 풀기(학생이 잊었을 때. 다음에 고칠 때 넣는 번호가 새 번호) */
+/* action=apAdminMark {key, id, status?, memo?, resetPin?, name?, gender?} → 심사 상태·메모, 확인 번호 풀기(학생이 잊었을 때. 다음에 고칠 때 넣는 번호가 새 번호),
+ * 이름·성별 고치기(2026-11-30 효니 «20724 … 신청서 수정할 수 없어?» — 이름 칸에 학번을 쓴 학생. 학번은 선생님 기록·작년 이력이 학번으로 묶여 있어 여기서 안 바꾼다 → 보관 후 다시 내기) */
 function apAdminMarkPost_(data) {
   const status = data.status == null ? null : (AP_STATUSES.indexOf(data.status) >= 0 ? data.status : '');
-  if (status === '' || (status === null && data.memo == null && data.resetPin !== true)) return sjErr_('bad_input');
+  const name = data.name == null ? null : sjText_(data.name, 20);
+  const gender = data.gender == null ? null : (AP_GENDERS.indexOf(data.gender) >= 0 ? data.gender : '');
+  if (status === '' || (name !== null && name.length < 2) || gender === '') return sjErr_('bad_input');
+  if (status === null && data.memo == null && data.resetPin !== true && name === null && gender === null) return sjErr_('bad_input');
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -274,6 +278,8 @@ function apAdminMarkPost_(data) {
     if (status !== null) t.sh.getRange(i + 2, APC.STATUS + 1).setValue(status);
     if (data.resetPin === true) { t.sh.getRange(i + 2, APC.PIN + 1).setValue(''); t.rows[i][APC.PIN] = ''; CacheService.getScriptCache().remove('ap_wrong_' + String(t.rows[i][APC.SID])); }
     if (data.memo != null) t.sh.getRange(i + 2, APC.MEMO + 1).setValue(sjText_(String(data.memo), 300));
+    if (name !== null) { t.sh.getRange(i + 2, APC.NAME + 1).setValue(name); t.rows[i][APC.NAME] = name; }
+    if (gender !== null) { t.sh.getRange(i + 2, APC.GENDER + 1).setValue(gender); t.rows[i][APC.GENDER] = gender; }
     t.rows[i][APC.STATUS] = status !== null ? status : t.rows[i][APC.STATUS];
     if (data.memo != null) t.rows[i][APC.MEMO] = sjText_(String(data.memo), 300);
     return json_({ ok: true, row: apView_(t.rows[i], true) });
