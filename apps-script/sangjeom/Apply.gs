@@ -208,7 +208,32 @@ function apAdminPost_(data) {
   // 심사위원별 점수 모아 보기(2026-11-24): 심사위원 목록(번호 HMAC는 빼고)과 모든 점수
   const judges = apJudges_().map(apJudgePublic_);
   const scores = apScoreRows_().rows.map(apScoreView_);
-  return json_({ ok: true, now: Date.now(), open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES });
+  // 선생님 의견 입장 번호(2026-11-30)·학년별 목표 인원(2026-11-30)
+  const teachers = apTeachers_().map(apTeacherPublic_);
+  return json_({ ok: true, now: Date.now(), open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
+}
+
+/* 학년별 목표 인원(2026-11-30 효니 «1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 + 정말 괜찮은 여자애들만… 인원 조정 부분에서 고민»)
+ * {묶음: {m: 남, f: 여}} — 묶음은 지금 학년 + 구분(g1new·g2new·g1member·g2member). 빈칸은 «안 정함». 잘못된 값이면 null */
+const AP_TARGET_GROUPS = ['g1new', 'g2new', 'g1member', 'g2member'];
+function apTargets_(v) {
+  if (v == null) return {};
+  if (typeof v !== 'object' || Array.isArray(v)) return null;
+  const out = {};
+  const keys = Object.keys(v);
+  for (let i = 0; i < keys.length; i++) {
+    const g = keys[i], x = v[g];
+    if (AP_TARGET_GROUPS.indexOf(g) < 0 || !x || typeof x !== 'object') return null;
+    const o = {};
+    for (const s of ['m', 'f']) {
+      if (x[s] === '' || x[s] == null) continue;
+      const n = Number(x[s]);
+      if (!Number.isInteger(n) || n < 0 || n > 30) return null;
+      o[s] = n;
+    }
+    out[g] = o;
+  }
+  return out;
 }
 
 /* action=apAdminSet {key, open?, g2New?} → 신청 열기·닫기(g2New는 2026-11-24부터 효과 없음, 옛 화면이 보내도 오류 안 나게 둠) */
@@ -221,8 +246,13 @@ function apAdminSetPost_(data) {
     const cfg = apConfig_();
     if (typeof data.open === 'boolean') cfg.open = data.open;
     if (typeof data.g2New === 'boolean') cfg.g2New = data.g2New;
+    if (data.targets != null) {
+      const t = apTargets_(data.targets);
+      if (!t) return sjErr_('bad_input');
+      cfg.targets = t;
+    }
     apSaveConfig_(cfg);
-    return json_({ ok: true, open: !!cfg.open, accepting: apAccepting_(cfg), g2New: !!cfg.g2New });
+    return json_({ ok: true, open: !!cfg.open, accepting: apAccepting_(cfg), g2New: !!cfg.g2New, targets: apTargets_(cfg.targets) || {} });
   } finally { lock.releaseLock(); }
 }
 
@@ -479,28 +509,175 @@ function apAdminNotePost_(data) {
     if (blocked) return blocked;
     const apps = apRows_().rows.filter(function (r) { return String(r[APC.SID]) === sid; });
     if (!apps.length) return sjErr_('not_found');
-    const t = apNoteRows_();
-    let i = -1;
-    for (let j = 0; j < t.rows.length; j++) if (String(t.rows[j][APN.SID]) === sid) { i = j; break; }
-    const row = i >= 0 ? t.rows[i].slice() : [sid, '', '', '', '[]', ''];
-    row[APN.NAME] = String(apps[apps.length - 1][APC.NAME]);
-    if (rec !== null) row[APN.REC] = rec;
-    if (paper !== null) row[APN.PAPER] = paper ? Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') : '';
-    let ops = apOps_(row[APN.OPS]);
-    if (del !== null) {
-      const n = ops.length;
-      ops = ops.filter(function (x) { return String(x.id) !== del; });
-      if (ops.length === n) return sjErr_('not_found');
+    const res = apNoteUpdate_(sid, String(apps[apps.length - 1][APC.NAME]), function (row, ops) {
+      if (rec !== null) row[APN.REC] = rec;
+      if (paper !== null) row[APN.PAPER] = paper ? Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') : '';
+      if (del !== null) {
+        const n = ops.length;
+        ops = ops.filter(function (x) { return String(x.id) !== del; }); // 효니 심사판은 선생님이 직접 넣은 의견도 지울 수 있다
+        if (ops.length === n) return { err: 'not_found' };
+      }
+      if (add) {
+        if (ops.length >= AP_OPS_MAX) return { err: 'bad_input' };
+        ops.push(apNewOp_(add));
+      }
+      return { ops: ops };
+    });
+    if (res.err) return sjErr_(res.err);
+    return json_({ ok: true, sid: sid, note: apNoteView_(res.row) });
+  } finally { lock.releaseLock(); }
+}
+function apNewOp_(o) {
+  const x = { id: 'o' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), who: o.who, tone: o.tone, text: o.text, at: Date.now() };
+  if (o.tid) x.tid = o.tid; // 선생님이 직접 넣은 의견(그 선생님만 지울 수 있음, 효니 심사판은 모두)
+  return x;
+}
+// 한 학번 기록 줄을 읽어 mutate(row, ops) → {ops} 또는 {err}로 고쳐 쓴다. 잠금은 부르는 쪽이 잡는다
+function apNoteUpdate_(sid, name, mutate) {
+  const t = apNoteRows_();
+  let i = -1;
+  for (let j = 0; j < t.rows.length; j++) if (String(t.rows[j][APN.SID]) === sid) { i = j; break; }
+  const row = i >= 0 ? t.rows[i].slice() : [sid, '', '', '', '[]', ''];
+  row[APN.NAME] = name;
+  const m = mutate(row, apOps_(row[APN.OPS]));
+  if (m.err) return { err: m.err };
+  row[APN.OPS] = JSON.stringify(m.ops);
+  row[APN.AT] = new Date();
+  if (i >= 0) t.sh.getRange(i + 2, 1, 1, AP_NOTE_HEADERS.length).setValues([row]);
+  else t.sh.appendRow(row);
+  return { row: row };
+}
+
+/* ═════════════ 선생님 의견 직접 넣기(?opinion=1, 2026-11-30 효니 «선생님 의견은 웹앱에서 바로 받을 수 있게… 내가 없는 동안에도 담임,
+ *   학년부장이 의견 넣을 수 있게… 교사 의견은 학생쪽 심사판에서는 못보게») ═════════════
+ *  - 효니가 심사판 «선생님 의견 받기»에서 선생님마다 이름(예: 1-3 담임)과 볼 범위(전체·학년·반)를 정하면 입장 번호가 나온다(심사위원과 같은 방식, 번호는 HMAC만).
+ *  - 선생님은 자기 범위의 지원자(취소·보관 빼고) 이름·학번·성별·구분·지망만 보고, 의견(좋음/보통/걱정·한 줄)을 더하거나 자기가 쓴 것만 지운다.
+ *    다른 선생님 의견·심사 상태·메모·점수·답·작년 이력은 주지 않는다. 의견은 «임원_교사기록»의 같은 칸에 who=선생님 이름, tid=선생님 id로 들어가
+ *    효니 심사판 «선생님 의견»에 그대로 보인다. 심사위원판(apJudge)·학생 화면(apMine)에는 지금처럼 안 준다. */
+const AP_TEACHER_PROP = 'APPLY_2027_TEACHERS';
+const AP_TEACHER_MAX = 40;
+const AP_TEACHER_WRONG_KEY = 'ap_teacher_wrong';
+function apTeachers_() {
+  const raw = PropertiesService.getScriptProperties().getProperty(AP_TEACHER_PROP);
+  if (raw) { try { const a = JSON.parse(raw); if (Array.isArray(a)) return a; } catch (e) { /* 깨졌으면 빈 목록 */ } }
+  return [];
+}
+function apSaveTeachers_(a) { PropertiesService.getScriptProperties().setProperty(AP_TEACHER_PROP, JSON.stringify(a)); }
+function apTeacherHash_(code) { return saHmac_('apteacher:' + String(code == null ? '' : code).trim().toLowerCase().replace(/[\s-]/g, '')); }
+// 범위: '' 전체 / '1'·'2' 학년 / '103'처럼 학년+반 두 자리
+function apScope_(v) { const s = String(v == null ? '' : v).trim(); return /^$|^[12]$|^[12](0[1-9]|1[0-5])$/.test(s) ? s : null; }
+function apTeacherPublic_(t) { return { id: t.id, name: t.name, scope: t.scope || '', on: t.on !== false }; }
+function apTeacherGate_(data) {
+  if ((Number(CacheService.getScriptCache().get(AP_TEACHER_WRONG_KEY)) || 0) >= AP_JUDGE_WRONG_MAX) return { err: sjErr_('busy') };
+  const code = String(data.okey == null ? '' : data.okey).trim();
+  if (!code) return { err: sjErr_('no_auth') };
+  const h = apTeacherHash_(code);
+  const t = apTeachers_().filter(function (x) { return x.on !== false && x.hash === h; })[0];
+  if (!t) { sjCount_(AP_TEACHER_WRONG_KEY, AP_WRONG_SEC); return { err: sjErr_('no_auth') }; }
+  return { teacher: t };
+}
+const apInScope_ = function (t, sid) { return String(sid).indexOf(t.scope || '') === 0; };
+// 내가 쓴 의견만(학번 → 목록)
+function apMyOps_(t) {
+  const m = {};
+  apNoteRows_().rows.forEach(function (r) {
+    const mine = apOps_(r[APN.OPS]).filter(function (o) { return o.tid === t.id; });
+    if (mine.length) m[String(r[APN.SID])] = mine;
+  });
+  return m;
+}
+
+/* action=apOpinion {okey} → 내 이름·범위, 범위 안 지원자(심사에 쓰지 않는 기본 칸만), 내가 쓴 의견 */
+function apOpinionPost_(data) {
+  const g = apTeacherGate_(data);
+  if (g.err) return g.err;
+  const t = g.teacher;
+  const rows = apRows_().rows.filter(function (r) { return !apHidden_(r) && apInScope_(t, r[APC.SID]); }).map(function (r) {
+    const a = apJudgeApp_(r);
+    return { sid: a.sid, name: a.name, gender: a.gender, track: a.track, d1: a.d1, d2: a.d2, role: a.role };
+  });
+  return json_({ ok: true, now: Date.now(), teacher: apTeacherPublic_(t), rows: rows, mine: apMyOps_(t), tones: AP_TONES });
+}
+
+/* action=apOpinionNote {okey, sid, addOp?{tone, text}, delOp?} → 그 학번의 내 의견 목록. 더하기는 범위 안·취소/보관 아닌 신청만, 지우기는 내가 쓴 것만 */
+function apOpinionNotePost_(data) {
+  const sid = apSid_(data.sid);
+  let add = null;
+  if (data.addOp != null) {
+    const o = data.addOp;
+    if (typeof o !== 'object') return sjErr_('bad_input');
+    add = { tone: AP_TONES.indexOf(o.tone) >= 0 ? o.tone : '', text: sjPlain_(o.text, 300) };
+    if (!add.tone || !add.text) return sjErr_('bad_input');
+  }
+  const del = data.delOp == null ? null : String(data.delOp);
+  if (!sid || (!add && del === null) || (add && del !== null)) return sjErr_('bad_input');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const g = apTeacherGate_(data);
+    if (g.err) return g.err;
+    const t = g.teacher;
+    if (!apInScope_(t, sid)) return sjErr_('not_found');
+    const apps = apRows_().rows.filter(function (r) { return String(r[APC.SID]) === sid; });
+    if (!apps.length) return sjErr_('not_found');
+    if (add && !apps.some(function (r) { return !apHidden_(r); })) return sjErr_('not_found');
+    const res = apNoteUpdate_(sid, String(apps[apps.length - 1][APC.NAME]), function (row, ops) {
+      if (del !== null) {
+        const n = ops.length;
+        ops = ops.filter(function (x) { return !(String(x.id) === del && x.tid === t.id); });
+        if (ops.length === n) return { err: 'not_found' };
+      }
+      if (add) {
+        if (ops.length >= AP_OPS_MAX) return { err: 'bad_input' };
+        ops.push(apNewOp_({ who: sjPlain_(t.name, 20), tone: add.tone, text: add.text, tid: t.id }));
+      }
+      return { ops: ops };
+    });
+    if (res.err) return sjErr_(res.err);
+    const mine = apOps_(res.row[APN.OPS]).filter(function (o) { return o.tid === t.id; });
+    return json_({ ok: true, sid: sid, mine: mine });
+  } finally { lock.releaseLock(); }
+}
+
+/* action=apAdminTeacher {key, op:'add', list:[{name, scope}]} 여러 명 한 번에 / {op:'reissue'|'toggle', id, on?}
+ * → 선생님 목록과 새 번호(add는 codes:[{id,name,code}], reissue는 code). 번호는 이때 한 번만 준다 */
+function apAdminTeacherPost_(data) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const blocked = sjAdminGate_(data, sjConfig_());
+    if (blocked) return blocked;
+    const list = apTeachers_();
+    const codes = [];
+    let one = null, code = null;
+    if (data.op === 'add') {
+      const want = data.list;
+      if (!Array.isArray(want) || !want.length || list.length + want.length > AP_TEACHER_MAX) return sjErr_('bad_input');
+      const seen = {};
+      const items = [];
+      for (let k = 0; k < want.length; k++) {
+        const w = want[k] || {};
+        const name = sjPlain_(w.name, 20).replace(/^'/, ''), scope = apScope_(w.scope);
+        if (!name || scope === null) return sjErr_('bad_input');
+        if (seen[name] || list.some(function (x) { return x.name === name; })) return sjErr_('exists', { name: name });
+        seen[name] = true;
+        items.push({ name: name, scope: scope });
+      }
+      items.forEach(function (w) {
+        const c = apNewCode_();
+        const t = { id: 't' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), name: w.name, scope: w.scope, hash: apTeacherHash_(c), on: true };
+        list.push(t);
+        codes.push({ id: t.id, name: t.name, scope: t.scope, code: c });
+      });
+    } else {
+      one = list.filter(function (x) { return x.id === String(data.id); })[0];
+      if (!one) return sjErr_('not_found');
+      if (data.op === 'reissue') { code = apNewCode_(); one.hash = apTeacherHash_(code); }
+      else if (data.op === 'toggle' && typeof data.on === 'boolean') one.on = data.on;
+      else return sjErr_('bad_input');
     }
-    if (add) {
-      if (ops.length >= AP_OPS_MAX) return sjErr_('bad_input');
-      ops.push({ id: 'o' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), who: add.who, tone: add.tone, text: add.text, at: Date.now() });
-    }
-    row[APN.OPS] = JSON.stringify(ops);
-    row[APN.AT] = new Date();
-    if (i >= 0) t.sh.getRange(i + 2, 1, 1, AP_NOTE_HEADERS.length).setValues([row]);
-    else t.sh.appendRow(row);
-    return json_({ ok: true, sid: sid, note: apNoteView_(row) });
+    apSaveTeachers_(list);
+    return json_({ ok: true, codes: codes, teacher: one ? apTeacherPublic_(one) : null, code: code, teachers: list.map(apTeacherPublic_) });
   } finally { lock.releaseLock(); }
 }
 
@@ -539,4 +716,4 @@ function apAdminPaperPost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-const AP_ROUTES = { apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_ };
+const AP_ROUTES = { apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };

@@ -173,6 +173,28 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .opform select{width:auto;flex:none}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:var(--space-2) var(--space-3);font-size:14px}
 .warnbox .muted{color:var(--warn)}
+/* 학년·성별 인원 조정 표, 선생님 의견 받기(2026-11-30) */
+.gt th,.gt td{padding:var(--space-1) var(--space-2);white-space:nowrap}
+.gt td.gsep,.gt th.gsep{border-left:1px solid var(--border)}
+.gt tr.sub td{background:var(--surface2);font-weight:700}
+.gt tr.sub td:first-child{border-radius:0}
+.gt .gl b{display:block}
+.gt .gl small{color:var(--text3);font-size:12px}
+.gt input.tg{width:4rem;height:32px;font:inherit;font-size:15px;text-align:center;border:1px solid var(--border);border-radius:8px;background:#fff;padding:0 var(--space-1)}
+.gt .left{font-weight:700}
+.gt .left.over{color:var(--bad)}
+.gt .left.ok{color:var(--good)}
+.tlist{list-style:none;padding:0;display:grid;gap:var(--space-1)}
+.tlist li{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;padding:var(--space-1) 0;border-bottom:1px solid var(--surface2)}
+.codes{list-style:none;padding:0;display:grid;gap:var(--space-2);margin:var(--space-2) 0}
+.codes li{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;background:var(--surface2);border-radius:8px;padding:var(--space-2) var(--space-3)}
+.codes code{font-size:18px;font-weight:700;letter-spacing:.08em}
+.oform{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.oform select{height:40px;font-size:15px;width:auto;flex:none}
+.oform input{height:40px;font-size:15px;flex:1 1 12rem}
+.myops{list-style:none;padding:0;display:grid;gap:var(--space-1);font-size:14px}
+.myops li{display:flex;gap:var(--space-2);align-items:center}
+.myops li>span:nth-child(2){flex:1}
 .paper{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:var(--space-2);margin-top:var(--space-2)}
 .pchk{display:flex;align-items:center;gap:var(--space-2);min-height:40px;padding:0 var(--space-2);border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:14px}
 .pchk input{width:20px;height:20px;flex:none;accent-color:var(--good)}
@@ -475,7 +497,7 @@ const wantsLead=r=>/부장|차장/.test(String(r.role||''));
 // 시트 자리 글 → 배열(Apply.gs apSeatsOf_와 같게)
 const seatsOf=t=>{t=String(t||'');if(t==='부장·차장 모두')return ['부장','차장'];const p=t.split('·');return SEATS.filter(x=>p.includes(x))};
 const Q=new URLSearchParams(location.search);
-const IS_TEACHER=Q.has('teacher'), IS_JUDGE=Q.has('judge'), MOCK=Q.has('mock');
+const IS_TEACHER=Q.has('teacher'), IS_JUDGE=Q.has('judge'), IS_OPINION=Q.has('opinion'), MOCK=Q.has('mock');
 const app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sidLabel=s=>{s=String(s);return s[0]+'-'+Number(s.slice(1,3))+' '+Number(s.slice(3))+'번'};
@@ -549,14 +571,46 @@ async function mockCall(b){
     Object.assign(r,val,{edit:Date.now(),pin:b.pin,edits:r.edits+1});mockSave(d);return {ok:true,created:false}}
   if(A==='apMine'){const r=d.rows.find(x=>x.sid===b.sid&&x.status!=='보관');if(!r)return {ok:false,error:'not_found'};if(r.pin&&r.pin!==b.pin)return {ok:false,error:'pin'};
     const v=view(r,false);v.track=tk.find(k=>TRACKS[k].stored===v.track)||'';v.roles=seatsOf(v.role);v.role=Object.keys(rk).find(k=>k&&rk[k]===v.role)||'';return {ok:true,app:v,open:d.open}}
+  // 선생님 의견 직접 넣기(?opinion=1, 2026-11-30) — Apply.gs apOpinion·apOpinionNote와 같은 규칙
+  d.teachers=d.teachers||[];d.notes=d.notes||{};
+  const tpub=t=>({id:t.id,name:t.name,scope:t.scope,on:t.on});
+  if(A==='apOpinion'||A==='apOpinionNote'){
+    const t=d.teachers.find(x=>x.on&&x.code===norm(b.okey));if(!t)return {ok:false,error:'no_auth'};
+    const inS=s=>String(s).startsWith(t.scope||'');
+    const mineOf=s=>((d.notes[s]||{}).ops||[]).filter(o=>o.tid===t.id);
+    if(A==='apOpinion'){const m={};Object.keys(d.notes).forEach(s=>{const x=mineOf(s);if(x.length)m[s]=x});
+      return {ok:true,now:Date.now(),teacher:tpub(t),rows:d.rows.filter(r=>!hidden(r)&&inS(r.sid)).map(r=>({sid:r.sid,name:r.name,gender:r.gender,track:r.track,d1:r.d1,d2:r.d2,role:r.role})),mine:m,tones:['좋음','보통','걱정']}}
+    const add=b.addOp,del=b.delOp;
+    if(!inS(b.sid)||!d.rows.some(r=>r.sid===b.sid))return {ok:false,error:'not_found'};
+    if((!add&&del==null)||(add&&del!=null))return {ok:false,error:'bad_input'};
+    const n=d.notes[b.sid]||(d.notes[b.sid]={rec:'',paper:'',ops:[],at:0});
+    if(del!=null){const k=n.ops.length;n.ops=n.ops.filter(o=>!(o.id===del&&o.tid===t.id));if(n.ops.length===k)return {ok:false,error:'not_found'}}
+    if(add){const text=String(add.text||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,300);if(!['좋음','보통','걱정'].includes(add.tone)||!text)return {ok:false,error:'bad_input'};
+      if(!d.rows.some(r=>r.sid===b.sid&&!hidden(r)))return {ok:false,error:'not_found'};
+      n.ops.push({id:'o'+Date.now(),who:t.name,tone:add.tone,text,at:Date.now(),tid:t.id})}
+    n.at=Date.now();mockSave(d);return {ok:true,sid:b.sid,mine:mineOf(b.sid)};
+  }
   if(!adminOk)return {ok:false,error:'no_auth'};
   const pub=j=>({id:j.id,name:j.name,on:j.on});
+  if(A==='apAdminTeacher'){
+    const mk=()=>{let c='';for(let i=0;i<8;i++)c+='abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)];return c};
+    const fmt=c=>c.slice(0,4)+'-'+c.slice(4);
+    if(b.op==='add'){
+      const L=Array.isArray(b.list)?b.list:[];if(!L.length||d.teachers.length+L.length>40)return {ok:false,error:'bad_input'};
+      const seen={};for(const w of L){const nm=String(w.name||'').trim().slice(0,20);if(!nm||!/^$|^[12]$|^[12](0[1-9]|1[0-5])$/.test(w.scope||''))return {ok:false,error:'bad_input'};if(seen[nm]||d.teachers.some(x=>x.name===nm))return {ok:false,error:'exists',name:nm};seen[nm]=1}
+      const codes=L.map((w,i)=>{const c=mk(),t={id:'t'+Date.now()+i,name:String(w.name).trim().slice(0,20),scope:w.scope||'',code:c,on:true};d.teachers.push(t);return {id:t.id,name:t.name,scope:t.scope,code:fmt(c)}});
+      mockSave(d);return {ok:true,codes,teacher:null,code:null,teachers:d.teachers.map(tpub)};
+    }
+    const t=d.teachers.find(x=>x.id===b.id);if(!t)return {ok:false,error:'not_found'};let code=null;
+    if(b.op==='reissue'){const c=mk();t.code=c;code=fmt(c)}else if(b.op==='toggle'&&typeof b.on==='boolean')t.on=b.on;else return {ok:false,error:'bad_input'};
+    mockSave(d);return {ok:true,codes:[],teacher:tpub(t),code,teachers:d.teachers.map(tpub)};
+  }
   // 선생님 기록(학번별)·작년 이력(가짜, 2026-11-26)
   d.notes=d.notes||{};
   const MOCK_HISTORY={'20408':[{year:2025,sid:'10408',gender:'남',dept:'자율질서부',result:'탈락',rec:'',demerit:'2',note:''}],'20519':[{year:2025,sid:'10519',gender:'여',dept:'홍보기획부',result:'선발',rec:'',demerit:'',note:''}]};
   const noteOf=s=>d.notes[s]||(d.notes[s]={rec:'',paper:'',ops:[],at:0});
   const today=()=>new Date().toISOString().slice(0,10);
-  if(A==='apAdmin')return {ok:true,now:Date.now(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정']};
+  if(A==='apAdmin')return {ok:true,now:Date.now(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
   if(A==='apAdminNote'){
     if(!d.rows.some(x=>x.sid===b.sid))return {ok:false,error:'not_found'};
     if(b.rec!=null&&!['','확인','아님'].includes(b.rec))return {ok:false,error:'bad_input'};
@@ -578,7 +632,9 @@ async function mockCall(b){
     else{j=d.judges.find(x=>x.id===b.id);if(!j)return {ok:false,error:'not_found'};if(b.op==='reissue'){code=mk();j.code=code}else if(b.op==='toggle'&&typeof b.on==='boolean')j.on=b.on;else return {ok:false,error:'bad_input'}}
     mockSave(d);return {ok:true,judge:pub(j),code:code&&code.slice(0,4)+'-'+code.slice(4),judges:d.judges.map(pub)};
   }
-  if(A==='apAdminSet'){if(typeof b.open==='boolean')d.open=b.open;mockSave(d);return {ok:true,open:d.open,accepting:d.open}}
+  if(A==='apAdminSet'){if(typeof b.open==='boolean')d.open=b.open;
+    if(b.targets!=null){const t={};for(const g of Object.keys(b.targets)){if(!['g1new','g2new','g1member','g2member'].includes(g))return {ok:false,error:'bad_input'};t[g]={};for(const s of ['m','f']){const v=b.targets[g][s];if(v===''||v==null)continue;const n=Number(v);if(!Number.isInteger(n)||n<0||n>30)return {ok:false,error:'bad_input'};t[g][s]=n}}d.targets=t}
+    mockSave(d);return {ok:true,open:d.open,accepting:d.open,targets:d.targets||{}}}
   if(A==='apAdminMark'){const r=d.rows.find(x=>x.id===b.id);if(!r)return {ok:false,error:'not_found'};if(b.status!=null&&b.status!=='보관'&&r.status==='보관'&&d.rows.some(x=>x!==r&&x.sid===r.sid&&x.status!=='보관'))return {ok:false,error:'exists'};if(b.status!=null)r.status=b.status;if(b.memo!=null)r.memo=b.memo;if(b.resetPin)r.pin='';mockSave(d);return {ok:true,row:view(r,true)}}
   return {ok:false,error:'bad_input'};
 }
@@ -966,6 +1022,81 @@ async function jSave(id,btn){
   toast(r.name+' '+res.score.total+'점 저장했어요.');
 }
 
+/* ═════════════ 선생님 의견판(?opinion=1, 2026-11-30) ═════════════
+ * 담임·학년부장이 자기 입장 번호로 들어와 범위 안 지원자에게 의견만 남긴다. 다른 선생님 의견·심사 상태·점수는 안 보인다. */
+let OKEY=sess.get('apply-opinion')||'';let OB=null;let OV={q:'',only:''};
+function renderOpinionLogin(msg){
+  app.className='wrap';
+  app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 심사판(?teacher=1&mock=1, 비밀번호 test1)의 «선생님 의견 받기»에서 만든 번호로 들어와요.</p>':''}
+  <header class="top"><h1>학생회 임원 지원자 · 선생님 의견</h1></header>
+  <form class="card" id="opinionForm"><div class="field" style="margin-top:0"><label for="okey">입장 번호</label><input type="password" id="okey" required autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <p class="muted">학생회 담당 선생님께 받은 번호를 넣어 주세요. 선생님마다 번호가 달라요.</p>
+  <p class="err" style="display:block" role="status">${esc(msg||'')}</p><button class="btn block" style="margin-top:var(--space-3)">들어가기</button></form>`;
+  document.getElementById('opinionForm').addEventListener('submit',async e=>{e.preventDefault();OKEY=document.getElementById('okey').value.trim();await loadOpinion()});
+}
+function opOut(msg){sess.del('apply-opinion');OKEY='';OB=null;renderOpinionLogin(msg)}
+async function loadOpinion(silent){
+  const r=await call({action:'apOpinion',okey:OKEY});
+  if(!r.ok){if(r.error==='no_auth')opOut('번호가 맞지 않거나 꺼진 번호예요. 받은 번호를 다시 넣어 주세요.');else if(!OB)renderOpinionLogin(errText(r.error));else toast(errText(r.error));return}
+  sess.set('apply-opinion',OKEY);OB=r;renderOpinion();if(silent!==true)toast('새로 불러왔어요 · '+fmtTime(Date.now()));
+}
+const myOps=sid=>(OB.mine&&OB.mine[sid])||[];
+function renderOpinion(){
+  const done=OB.rows.filter(r=>myOps(r.sid).length).length;
+  app.className='wrap wide';
+  app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 가짜 학생만 있어요.</p>':''}
+  <div class="tbar"><div class="top" style="margin:0"><h1>선생님 의견 · ${esc(OB.teacher.name)}</h1>
+    <div class="row" style="flex:none"><button type="button" class="btn sm line" data-act="oReload">새로고침</button><button type="button" class="btn sm ghost" data-act="oOut">나가기</button></div></div></div>
+  <section class="card" aria-labelledby="hOIntro"><h2 id="hOIntro">2027 학생회 임원 지원 학생 <span class="muted">(${esc(scopeText(OB.teacher.scope))})</span></h2>
+    <p>평소 학급·수업에서 본 모습을 한 줄로 남겨 주세요. 서류·면접 심사 때 참고해요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">남기신 의견은 <b>학생회 담당 교사만</b> 봐요. 학생, 학생 심사위원(회장단), 다른 선생님에게는 보이지 않아요. 여기엔 선생님이 쓰신 의견만 보이고, 지울 수도 있어요.</p>
+    <p class="prog" role="status" style="margin-top:var(--space-2)"><b id="oDone">${done}</b> / ${OB.rows.length}명 의견 남김</p>
+  </section>
+  <section class="card" aria-labelledby="hOList"><h2 id="hOList">지원자</h2>
+    <div class="filters">
+      <label class="visually-hidden" for="oOnly">남긴 것</label><select id="oOnly"><option value="">모두</option><option value="todo" ${OV.only==='todo'?'selected':''}>아직 안 남김</option><option value="done" ${OV.only==='done'?'selected':''}>남김</option></select>
+      <label class="visually-hidden" for="oQ">이름·학번 찾기</label><input type="search" id="oQ" placeholder="이름·학번" value="${esc(OV.q)}">
+    </div>
+    <div id="ogroups"></div>
+  </section>`;
+  renderOpinionGroups();
+}
+function oCard(r){
+  const ops=myOps(r.sid),sid=esc(r.sid),tones=OB.tones||['좋음','보통','걱정'];
+  return `<article class="ap" data-osid="${sid}">
+    <header><div><b>${esc(r.name)}</b> <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.gender)}</span></div>
+      <div class="badges">${trackBadge(r)}<span class="bd${ops.length?' pass':''}">${ops.length?'의견 '+ops.length:'아직'}</span></div></header>
+    <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}</div>
+    ${ops.length?`<ul class="myops">${ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span><span>${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="oDel" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')}</ul>`:''}
+    <form class="oform" data-oform="${sid}">
+      <label class="visually-hidden" for="oT-${sid}">${esc(r.name)} 평가</label><select id="oT-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+      <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 의견</label><input id="oX-${sid}" maxlength="300" placeholder="한 줄 의견">
+      <button class="btn xs line">남기기</button></form>
+  </article>`;
+}
+function renderOpinionGroups(){
+  const box=document.getElementById('ogroups');if(!box)return;
+  // 다시 그려도 쓰던 글은 남긴다
+  const keep={};box.querySelectorAll('input[id^="oX-"],select[id^="oT-"]').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value)keep[x.id]=x.value});
+  const q=OV.q.trim();
+  const rows=OB.rows.filter(r=>(!q||r.name.includes(q)||r.sid.includes(q))&&(!OV.only||(myOps(r.sid).length?'done':'todo')===OV.only)).sort((a,b)=>a.sid.localeCompare(b.sid));
+  const cls=[...new Set(rows.map(r=>r.sid.slice(0,3)))];
+  box.innerHTML=cls.map(c=>{const list=rows.filter(r=>r.sid.startsWith(c));return `<div class="group"><h3>${c[0]}학년 ${Number(c.slice(1))}반 <span class="bd">${list.length}명</span></h3><div class="cards">${list.map(oCard).join('')}</div></div>`}).join('')||'<p class="empty">없어요</p>';
+  Object.keys(keep).forEach(id=>{const x=document.getElementById(id);if(x)x.value=keep[id]});
+}
+// 한 학생 카드만 다시 그려 다른 카드에 쓰던 글은 그대로 둔다
+function oRefresh(sid){
+  const card=document.querySelector('article[data-osid="'+CSS.escape(sid)+'"]'),r=OB.rows.find(x=>x.sid===sid);
+  if(card&&r){const t=document.createElement('div');t.innerHTML=oCard(r).trim();card.replaceWith(t.firstElementChild)}
+  const d=document.getElementById('oDone');if(d)d.textContent=OB.rows.filter(x=>myOps(x.sid).length).length;
+}
+async function oNote(sid,body,okMsg){
+  const r=await call(Object.assign({action:'apOpinionNote',okey:OKEY,sid},body));
+  if(!r.ok){if(r.error==='no_auth'){opOut('번호가 바뀌었거나 꺼졌어요. 학생회 담당 선생님께 확인해 주세요.');return false}
+    toast(r.error==='not_found'?'신청이 취소됐거나 의견을 찾지 못했어요. 새로고침해 주세요.':r.error==='bad_input'?'의견을 한 줄 적어 주세요(한 학생에 의견은 모두 20개까지).':errText(r.error));return false}
+  OB.mine=OB.mine||{};OB.mine[sid]=r.mine;oRefresh(sid);toast(okMsg);return true;
+}
+
 /* ═════════════ 교사 심사판 ═════════════ */
 let KEY=sess.get('apply-admin')||'';
 let BOARD=null;let VIEW={by:'dept',status:'',q:''};
@@ -1014,7 +1145,7 @@ let OPEN_T=new Set(); // renderBoard가 통째로 다시 그리기 전에 열려
 // 통째로 다시 그려도 아직 저장 안 한 입력(심사 메모·의견 칸·종이 체크)은 남긴다(검토 지적, 2026-11-26)
 function keepInputs(){
   const v={},p={};
-  document.querySelectorAll('input[id^="mm-"],input[id^="ow-"],input[id^="ox-"],select[id^="ot-"]').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value!==x.defaultValue)v[x.id]=x.value});
+  document.querySelectorAll('input[id^="mm-"],input[id^="ow-"],input[id^="ox-"],select[id^="ot-"],input.tg,textarea#tAddList').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value!==x.defaultValue)v[x.id]=x.value});
   if(BOARD)paperDirty().forEach(x=>{p[x.dataset.paper]=x.checked});
   return ()=>{Object.keys(v).forEach(id=>{const x=document.getElementById(id);if(x)x.value=v[id]});
     document.querySelectorAll('input[data-paper]').forEach(x=>{if(x.dataset.paper in p)x.checked=p[x.dataset.paper]});paperSync()};
@@ -1053,6 +1184,7 @@ function renderBoard(){
       ${tile('종이 지원서 아직',act.filter(r=>!hasPaper(r)),false,'종이 지원서 아직')}
       ${tile('현재 임원(작년 선발)',act.filter(r=>histOf(r).some(isPick)),false,'현재 임원(작년 선발)')}
       ${tile('작년 탈락',act.filter(r=>histOf(r).some(isFail)),false,'작년 탈락')}
+      ${tile('선생님 의견 있음',act.filter(r=>noteOf(r).ops.length),false,'선생님 의견 있음')}
       ${tile('선생님 «걱정» 의견',act.filter(worry),false,'선생님 걱정 의견')}
       ${tile('서류 통과',act.filter(r=>r.status==='서류 통과'))}
       ${tile('취소',all.filter(r=>r.status==='취소'))}
@@ -1061,10 +1193,12 @@ function renderBoard(){
     <p class="muted" style="margin-top:var(--space-2)">2026-11-24부터 2학년도 «신규 임원»으로 내고 부장·차장을 고를 수 있어요(종이 지원서 수정본). «부장·차장 희망»은 자리에 부장이나 차장을 고른 사람이에요.</p>
     <p class="muted" style="margin-top:var(--space-1)">잘못 낸 신청은 카드의 상태를 <b>«보관»</b>으로 바꾸면 숫자·심사위원판에서 빠지고, 학생이 같은 학번으로 처음부터 새로 낼 수 있어요(원래 신청은 시트에 남아요). <b>«취소»</b>는 다시 못 내요.</p>
   </section>
+  ${gradeSection(act)}
   <section class="card" aria-labelledby="hDeptT"><h2 id="hDeptT">부서별</h2>
     <div style="overflow-x:auto"><table class="dt"><thead><tr><th>부서</th><th>1지망 1학년</th><th>1지망 2학년</th><th>그중 부장·차장 희망</th><th>2지망</th></tr></thead><tbody>${deptRows}</tbody></table></div>
   </section>
   ${teacherSection(act)}
+  ${opinionSection()}
   ${judgeSection()}
   ${scoreSection()}
   <section class="card" aria-labelledby="hList"><h2 id="hList">신청서</h2>
@@ -1122,7 +1256,7 @@ function noteBox(r){
     <div class="trow"><span class="tl">종이 지원서</span><span>${n.paper?'<b style="color:var(--good)">받음</b> <span class="muted">'+esc(n.paper)+'</span>':'<span class="muted">아직 — 위 «종이 지원서 체크» 표에서 표시해요</span>'}</span></div>
     <div class="trow"><span class="tl">작년 이력</span><span>${h.length?h.map(x=>esc(histText(x))).join('<br>'):'<span class="muted">작년 지원 명단에 없어요</span>'}</span></div>
     <div class="tl" style="margin-top:var(--space-2)">선생님 의견 <span class="muted">(누가 · 좋음/보통/걱정 · 한 줄)</span></div>
-    <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
+    <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
     <form class="opform" data-opform="${sid}">
       <label class="visually-hidden" for="ow-${sid}">누가</label><input id="ow-${sid}" maxlength="20" placeholder="누가(예: 2-6 담임)">
       <label class="visually-hidden" for="ot-${sid}">평판</label><select id="ot-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
@@ -1143,6 +1277,74 @@ function teacherSection(act){
 }
 function paperDirty(){return [...document.querySelectorAll('input[data-paper]')].filter(x=>{const r=BOARD.rows.find(y=>y.sid===x.dataset.paper);return r&&x.checked!==hasPaper(r)})}
 function paperSync(){const d=paperDirty(),b=document.getElementById('paperSave');if(!b)return;b.disabled=!d.length;b.textContent=d.length?'바뀐 '+d.length+'명 저장':'바뀐 것 저장'}
+
+/* ── 학년·성별 인원 조정(2026-11-30, 출처: 효니 말 «학년 구분도 들어가면 좋겠어… 1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 +
+ *    정말 괜찮은 여자애들만… 기존 학생회 임원은 되도록 그대로 올릴 예정인데 인원 조정 부분에서 고민이 많아») ──
+ * 지금 학년 + 구분으로 묶는다. 옛 구분 «부장·차장»은 «지금 임원인가요?» 답으로 기존/신규(고치기 화면과 같은 기준).
+ * «뽑힘 쪽»은 심사 상태 «서류 통과». 목표는 서버(apAdminSet targets)에 둬서 어느 기기에서 열어도 같다. */
+const GGROUPS=[{k:'g1new',label:'1학년 신규',next:'내년 2학년'},{k:'g1member',label:'1학년 기존 임원',next:'내년 2학년',rare:true},{k:'g2new',label:'2학년 신규',next:'내년 3학년'},{k:'g2member',label:'2학년 기존 임원',next:'내년 3학년'}];
+const isMember=r=>r.track===TRACKS.member.stored||(r.track===TRACKS.lead.stored&&String(r.answers&&r.answers.now_member||'').startsWith('네'));
+const gKey=r=>'g'+r.sid[0]+(isMember(r)?'member':'new');
+const isPass=r=>r.status==='서류 통과';
+const tgOf=(g,s)=>{const t=(BOARD.targets||{})[g];return t&&Number.isInteger(t[s])?t[s]:null};
+function gradeSection(act){
+  const shown=GGROUPS.filter(g=>!g.rare||act.some(r=>gKey(r)===g.k)||tgOf(g.k,'m')!=null||tgOf(g.k,'f')!=null);
+  const cells=(title,rows)=>{const m=rows.filter(r=>r.gender==='남'),f=rows.filter(r=>r.gender==='여');return [numBtn(title+' · 남',m),numBtn(title+' · 여',f),numBtn(title+' · 전체',rows)]};
+  const left=(tg,pass)=>{if(tg==null)return '<span class="muted">–</span>';const n=tg-pass;return `<span class="left ${n<0?'over':n===0?'ok':''}">${n<0?'넘침 '+(-n):n===0?'다 참':n+' 남음'}</span>`};
+  const sumT=(gs,s)=>{const v=gs.map(g=>tgOf(g.k,s));return v.every(x=>x==null)?null:v.reduce((a,x)=>a+(x||0),0)};
+  const line=(cls,label,sub,rows,gs,inputs)=>{
+    const pass=rows.filter(isPass),pm=pass.filter(r=>r.gender==='남').length,pf=pass.filter(r=>r.gender==='여').length;
+    const tm=sumT(gs,'m'),tf=sumT(gs,'f');
+    const tin=inputs?['m','f'].map(s=>{const v=tgOf(gs[0].k,s);return `<td${s==='m'?' class="gsep"':''}><label class="visually-hidden" for="tg-${gs[0].k}-${s}">${esc(label)} 목표 ${s==='m'?'남':'여'}</label><input class="tg" type="number" inputmode="numeric" min="0" max="30" step="1" id="tg-${gs[0].k}-${s}" data-tg="${gs[0].k}" data-s="${s}" value="${v==null?'':v}"></td>`}).join('')
+      :`<td class="gsep">${tm==null?'–':tm}</td><td>${tf==null?'–':tf}</td>`;
+    return `<tr class="${cls}"><td class="gl"><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</td>${cells(label+' 신청',rows).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${cells(label+' 서류 통과',pass).map((c,i)=>`<td${i===0?' class="gsep"':''}>${c}</td>`).join('')}${tin}<td class="gsep">${tm==null&&tf==null?'<span class="muted">–</span>':`남 ${left(tm,pm)}<br>여 ${left(tf,pf)}`}</td></tr>`;
+  };
+  const of=gs=>act.filter(r=>gs.some(g=>g.k===gKey(r)));
+  const n2=shown.filter(g=>g.next==='내년 2학년'),n3=shown.filter(g=>g.next==='내년 3학년');
+  const body=shown.map(g=>line('',g.label,g.next,of([g]),[g],true)).join('')
+    +line('sub','내년 2학년 합계','',of(n2),n2,false)+line('sub','내년 3학년 합계','',of(n3),n3,false)+line('sub','모두','',act,shown,false);
+  const tAll=['m','f'].map(s=>sumT(shown,s)).reduce((a,x)=>a+(x||0),0);
+  return `<section class="card" aria-labelledby="hGrade"><h2 id="hGrade">학년·성별 인원 조정 <span class="muted">(숫자를 누르면 명단)</span></h2>
+    <div style="overflow-x:auto;position:relative"><table class="dt gt"><thead>
+      <tr><th rowspan="2">묶음</th><th colspan="3" class="gsep">신청</th><th colspan="3" class="gsep">서류 통과</th><th colspan="2" class="gsep">목표</th><th rowspan="2" class="gsep">남은 자리</th></tr>
+      <tr><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th><th>계</th><th class="gsep">남</th><th>여</th></tr></thead>
+      <tbody>${body}</tbody></table></div>
+    <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tgSave">목표 저장</button><span class="muted">목표 합계 ${tAll}명 · 학생회 전체는 회장단까지 30명 이내(규정 제8조③)</span></p>
+    <p class="muted" style="margin-top:var(--space-2)">학년은 지금 학년이에요(1학년 → 내년 2학년, 2학년 → 내년 3학년). 신청은 취소·보관을 뺀 수, 서류 통과는 심사 상태를 «서류 통과»로 바꾼 학생 수예요. 남은 자리 = 목표 − 서류 통과. 목표는 비워 두면 «안 정함»이고, 어느 기기에서 열어도 같게 저장돼요.</p>
+  </section>`;
+}
+
+/* ── 선생님 의견 받기(2026-11-30, 출처: 효니 말 «선생님 의견은 웹앱에서 바로 받을 수 있게… 내가 없는 동안에도 담임, 학년부장이 의견 넣을 수 있게…
+ *    교사 의견은 학생쪽 심사판에서는 못보게») — 선생님마다 입장 번호(심사위원과 같은 방식). 의견은 아래 카드 «선생님 기록»에 같이 쌓인다 ── */
+const OPINION_URL=location.origin+location.pathname+'?opinion=1'+(MOCK?'&mock=1':'');
+const scopeText=s=>!s?'지원자 전체':s.length===1?s+'학년 지원자':s[0]+'학년 '+Number(s.slice(1))+'반 지원자';
+// 이름 앞이 «1-3»이면 그 반, «2학년»이면 그 학년, 나머지는 전체
+const scopeGuess=name=>{let m=String(name).match(/^\s*([12])\s*-\s*(\d{1,2})(?!\d)/);if(m&&+m[2]>=1&&+m[2]<=15)return m[1]+String(+m[2]).padStart(2,'0');m=String(name).match(/^\s*([12])\s*학년/);return m?m[1]:''};
+const opCountBy=id=>Object.values((BOARD&&BOARD.notes)||{}).reduce((a,n)=>a+(n.ops||[]).filter(o=>o.tid===id).length,0);
+function opinionSection(){
+  const ts=BOARD.teachers||[];
+  return `<section class="card" aria-labelledby="hOpin"><h2 id="hOpin">선생님 의견 받기 <span class="muted">(담임·학년부장이 직접 넣어요)</span></h2>
+    <ul class="tlist">${ts.map(t=>`<li><span><b>${esc(t.name)}</b> ${t.on?'':'<span class="bd">꺼짐</span>'} <span class="muted">· ${esc(scopeText(t.scope))} · 의견 ${opCountBy(t.id)}건</span></span>
+      <span class="row" style="flex:none"><button type="button" class="btn xs ghost" data-act="tReissue" data-id="${esc(t.id)}">번호 새로 만들기</button><button type="button" class="btn xs ghost" data-act="tToggle" data-id="${esc(t.id)}">${t.on?'끄기':'켜기'}</button></span></li>`).join('')||'<li class="empty">아직 없어요. 아래에 선생님을 적어 번호를 만들어 주세요.</li>'}</ul>
+    <div class="field" style="margin-top:var(--space-3)"><label for="tAddList">번호 만들 선생님 <span class="muted" style="font-weight:400">(한 줄에 한 분)</span></label>
+      <textarea id="tAddList" rows="4" maxlength="1200" placeholder="1-3 담임&#10;2-5 담임&#10;2학년부장"></textarea></div>
+    <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tAdd">번호 만들기</button><span class="muted">이름이 «1-3»으로 시작하면 그 반 지원자만, «2학년»으로 시작하면 그 학년만, 나머지는 전체가 보여요.</span></p>
+    <p class="muted" style="margin-top:var(--space-2)">주소는 <b>apply.html?opinion=1</b>이에요. 선생님은 이름·학번·구분·지망만 보고 의견(좋음/보통/걱정·한 줄)을 남기며, 자기가 쓴 의견만 보이고 지울 수 있어요. 남긴 의견은 이 심사판 카드의 «선생님 기록»에만 보여요 — 심사위원판(회장단)·학생 화면에는 안 보여요.</p>
+  </section>`;
+}
+async function teacherOp(body){
+  const r=await call(Object.assign({action:'apAdminTeacher',key:KEY},body));
+  if(!r.ok){toast(r.error==='exists'?'«'+(r.name||'같은 이름')+'»이(가) 이미 있어요. 이름을 바꿔 주세요.':r.error==='bad_input'?'이름을 확인해 주세요(선생님은 40명까지).':errText(r.error));return null}
+  BOARD.teachers=r.teachers;return r;
+}
+const opMsg=(name,code)=>'[학생회 임원 지원자 의견] '+OPINION_URL+'\n'+name+' 입장 번호: '+code;
+async function showCodes(list){
+  const no=document.getElementById('askNo');no.style.display='none';
+  const all=list.map(c=>opMsg(c.name,c.code)).join('\n\n');
+  try{await ask('선생님 입장 번호 '+list.length+'개',`<p>선생님마다 자기 번호만 따로 전해 주세요. 이 창을 닫으면 번호를 다시 볼 수 없어요(잊으면 «번호 새로 만들기»).</p>
+    <ul class="codes">${list.map(c=>`<li><span><b>${esc(c.name)}</b> <span class="muted">${esc(scopeText(c.scope))}</span><br><code>${esc(c.code)}</code></span><span class="copy"><button type="button" class="btn xs line" data-copy="code" data-text="${esc(opMsg(c.name,c.code))}">복사</button><span class="tip" role="status"></span></span></li>`).join('')}</ul>
+    <p class="muted">${esc(OPINION_URL)}</p>${list.length>1?`<span class="copy"><button type="button" class="btn sm line" data-copy="code" data-text="${esc(all)}">모두 복사</button><span class="tip" role="status"></span></span>`:''}`,'다 전했어요')}finally{no.style.display=''}
+}
 // 한 학생 기록을 서버에 쓰고, 그 학번 카드만 다시 그린다(열어 둔 «선생님 기록»은 열린 채로)
 async function noteOp(sid,body,okMsg){
   const r=await call(Object.assign({action:'apAdminNote',key:KEY,sid},body));
@@ -1261,6 +1463,43 @@ document.addEventListener('click',async e=>{
   if(b.dataset.sstage){SV.stage=b.dataset.sstage;document.querySelectorAll('[data-sstage]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));renderScores();return}
   if(b.dataset.jstage){JV.stage=b.dataset.jstage;renderJudge();return}
   if(b.dataset.jby){JV.by=b.dataset.jby;document.querySelectorAll('[data-jby]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));renderJudgeGroups();return}
+  // 선생님 의견판(2026-11-30)
+  if(act==='oReload')return loadOpinion();
+  if(act==='oOut'){opOut('');return}
+  if(act==='oDel'){
+    if(!await ask('이 의견을 지울까요?','<p>지우면 되돌릴 수 없어요.</p>','지우기',true))return;
+    b.disabled=true;const ok=await oNote(b.dataset.sid,{delOp:b.dataset.op},'의견을 지웠어요.');if(!ok)b.disabled=false;return;
+  }
+  // 심사판: 학년별 목표 저장, 선생님 번호 만들기·다시 만들기·끄기(2026-11-30)
+  if(act==='tgSave'){
+    const t={};let bad=false;
+    document.querySelectorAll('input.tg').forEach(x=>{const g=x.dataset.tg,s=x.dataset.s,v=x.value.trim();t[g]=t[g]||{};if(v==='')return;const n=Number(v);if(!Number.isInteger(n)||n<0||n>30)bad=true;else t[g][s]=n});
+    if(bad){toast('목표는 0~30 사이 숫자로 적어 주세요.');return}
+    // 화면에 안 보이는 묶음(예: 1학년 기존 임원이 없을 때)의 목표는 그대로 둔다
+    const merged=Object.assign({},BOARD.targets||{},t);
+    b.disabled=true;const r=await call({action:'apAdminSet',key:KEY,targets:merged});b.disabled=false;
+    if(!r.ok){toast(errText(r.error));return}
+    BOARD.targets=r.targets;document.querySelectorAll('input.tg').forEach(x=>{x.defaultValue=x.value});renderBoard();toast('목표 인원을 저장했어요.');return;
+  }
+  if(act==='tAdd'){
+    const ta=document.getElementById('tAddList');
+    const names=[...new Set(ta.value.split(/\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean))];
+    if(!names.length){toast('번호 만들 선생님을 한 줄에 한 분씩 적어 주세요.');ta.focus();return}
+    const long=names.filter(n=>n.length>20);if(long.length){toast('이름은 20자까지예요: '+long[0]);return}
+    const list=names.map(n=>({name:n,scope:scopeGuess(n)}));
+    if(!await ask(list.length+'분 번호를 만들까요?','<ul class="sum">'+list.map(x=>'<li><b>'+esc(x.name)+'</b> <span class="muted">→ '+esc(scopeText(x.scope))+'가 보여요</span></li>').join('')+'</ul><p class="muted" style="margin-top:var(--space-2)">보이는 범위가 다르면 «취소»하고 이름 앞을 «1-3 담임»·«2학년부장»처럼 고쳐 주세요.</p>','만들기'))return;
+    b.disabled=true;const r=await teacherOp({op:'add',list});b.disabled=false;if(!r)return;
+    ta.value='';ta.defaultValue='';renderBoard();await showCodes(r.codes);return;
+  }
+  if(act==='tReissue'||act==='tToggle'){
+    const t=(BOARD.teachers||[]).find(x=>x.id===b.dataset.id);if(!t)return;
+    if(act==='tReissue'){
+      if(!await ask(t.name+' 번호를 새로 만들까요?','<p>옛 번호는 바로 막혀요. 새 번호를 '+esc(t.name)+'께 다시 전해 주세요. 남긴 의견은 그대로예요.</p>','새로 만들기',true))return;
+      const r=await teacherOp({op:'reissue',id:t.id});if(!r)return;renderBoard();await showCodes([{name:t.name,scope:t.scope,code:r.code}]);return;
+    }
+    if(t.on&&!await ask(t.name+' 번호를 끌까요?','<p>끄면 이 번호로 들어올 수 없어요. 남긴 의견은 그대로 남아요. 다시 켤 수 있어요.</p>','끄기',true))return;
+    const r=await teacherOp({op:'toggle',id:t.id,on:!t.on});if(!r)return;toast(t.on?'껐어요.':'켰어요.');renderBoard();return;
+  }
   if(act==='jSave')return jSave(b.dataset.app,b);
   if(act==='jReload')return loadJudge();
   if(act==='jOut'){sess.del('apply-judge');JKEY='';JB=null;JDRAFT={};renderJudgeLogin('');return}
@@ -1318,14 +1557,21 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='fStatus'){VIEW.status=e.target.value;renderGroups()}
   if(e.target.id==='sDept'){SV.dept=e.target.value;renderScores()}
   if(e.target.id==='jOnly'){JV.only=e.target.value;renderJudgeGroups()}
+  if(e.target.id==='oOnly'){OV.only=e.target.value;renderOpinionGroups()}
   // 점수를 고르거나 메모를 바꾸면 «저장 안 함»을 보여 준다
   const jc=e.target.closest('.pts')&&e.target.closest('[data-app]');if(jc){const t=jc.querySelector('[data-state]');t.textContent='저장 안 함';t.className='bd dirty'}
 });
 document.addEventListener('input',e=>{if(e.target.id==='fQ'){VIEW.q=e.target.value;renderGroups()}
   if(e.target.id==='jQ'){JV.q=e.target.value;renderJudgeGroups()}
+  if(e.target.id==='oQ'){OV.q=e.target.value;renderOpinionGroups()}
   if(e.target.id&&e.target.id.startsWith('jm-')){const t=e.target.closest('[data-app]').querySelector('[data-state]');t.textContent='저장 안 함';t.className='bd dirty'}});
 // 심사위원 더하기(효니 심사판)
 document.addEventListener('submit',async e=>{
+  // 선생님 의견판에서 남기기(2026-11-30)
+  const oo=e.target.closest('form[data-oform]');
+  if(oo){e.preventDefault();const sid=oo.dataset.oform,tone=document.getElementById('oT-'+sid).value,text=document.getElementById('oX-'+sid).value.trim();
+    if(!text){toast('의견을 한 줄 적어 주세요.');document.getElementById('oX-'+sid).focus();return}
+    const btn=oo.querySelector('button');btn.disabled=true;const ok=await oNote(sid,{addOp:{tone,text}},'의견을 남겼어요.');if(!ok)btn.disabled=false;return}
   // 선생님 의견 더하기(2026-11-26)
   const of=e.target.closest('form[data-opform]');
   if(of){e.preventDefault();const sid=of.dataset.opform,who=document.getElementById('ow-'+sid).value.trim(),tone=document.getElementById('ot-'+sid).value,text=document.getElementById('ox-'+sid).value.trim();
@@ -1346,6 +1592,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 
 /* ── 시작 ── */
 (async function(){
+  if(IS_OPINION){if(OKEY)await loadOpinion(true);else renderOpinionLogin('');return}
   if(IS_JUDGE){if(JKEY)await loadJudge(true);else renderJudgeLogin('');return}
   if(IS_TEACHER){if(KEY)await loadBoard(true);else renderLogin('');return}
   const r=await call({action:'apInfo'});
