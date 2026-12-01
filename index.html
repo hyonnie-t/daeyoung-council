@@ -73,7 +73,6 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .pw-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-5) var(--space-4);width:100%;max-width:320px;box-shadow:var(--sh2);text-align:center}
 .pw-title{font-size:18px;font-weight:700;margin-bottom:var(--space-2)}
 .pw-sub{font-size:14px;color:var(--text2);margin-bottom:var(--space-4)}
-#pwInput{text-align:center;font-size:24px;letter-spacing:8px;font-family:'Noto Sans KR',sans-serif;margin-bottom:var(--space-2)}
 .pw-err{font-size:13px;color:var(--danger);margin-bottom:var(--space-3);min-height:18px}
 .pw-back{font-size:14px;color:var(--text3);background:none;border:none;cursor:pointer;margin-top:var(--space-2);font-family:inherit;display:block;width:100%;text-align:center}
 
@@ -689,9 +688,13 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .cv-tlink:hover{color:var(--accent);background:var(--surface)}
 #cvGate{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-4);margin-top:var(--space-2);box-shadow:var(--sh)}
 #cvGate.open{display:block}
-#cvPw{text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:var(--space-2)}
 .cv-remember{display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:13px;color:var(--text2);margin-bottom:var(--space-3)}
-#cvPw::placeholder{letter-spacing:0;font-size:15px}
+/* 선생님 구글 로그인 버튼(표지·선생님 모드 화면 공통) */
+.g-btn{display:flex;align-items:center;justify-content:center;gap:var(--space-2);width:100%;min-height:48px;padding:0 var(--space-4);border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .15s,box-shadow .15s}
+.g-btn:hover{background:var(--surface2);box-shadow:var(--sh)}
+.g-btn:disabled{opacity:.6;cursor:wait}
+.g-btn svg{width:18px;height:18px;flex:none}
+.t-auth-note{font-size:12px;color:var(--text3);line-height:1.6;margin-top:var(--space-2);word-break:break-all}
 @media(prefers-reduced-motion:no-preference){#coverView .cv-head,#coverView .cv-box{animation:cvIn .4s cubic-bezier(.2,.8,.2,1) both}#coverView .cv-box{animation-delay:.06s}@keyframes cvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 </head>
@@ -714,23 +717,21 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   <div class="cv-teacher">
     <button type="button" class="cv-tlink" id="cvTBtn">🔑 선생님 로그인</button>
     <div id="cvGate">
-      <input type="password" id="cvPw" maxlength="6" placeholder="비밀번호" autocomplete="current-password" aria-label="선생님 비밀번호">
-      <label class="cv-remember"><input type="checkbox" id="cvRemember"> 이 기기에서 로그인 유지 (공용 기기에서는 끄세요)</label>
-      <button type="button" class="bp" id="cvTGo">대시보드 열기</button>
-      <div class="cv-err" id="cvPwErr"></div>
+      <label class="cv-remember"><input type="checkbox" id="cvRemember" data-tremember> 이 기기에서 로그인 유지 (공용 기기에서는 끄세요)</label>
+      <button type="button" class="g-btn" id="cvTGo" data-tgoogle><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.4-4 6.8-10 6.8-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>구글 계정으로 로그인</button>
+      <div class="cv-err" id="cvPwErr" data-terr></div>
     </div>
   </div>
 </div>
 
-<!-- 비밀번호 -->
+<!-- 선생님 로그인(학생 화면 하단 «선생님 모드»·주소 ?teacher=1로 들어올 때) -->
 <div id="pwScreen" style="display:none">
   <div class="pw-box">
     <div class="pw-title">🔒 선생님 모드</div>
-    <div class="pw-sub">비밀번호를 입력하세요</div>
-    <input type="password" id="pwInput" maxlength="6" placeholder="••••">
-    <div class="pw-err" id="pwErr"></div>
-    <label style="display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:13px;color:#666;margin:2px 0 var(--space-2)"><input type="checkbox" id="pwRemember"> 이 기기에서 기억하기</label>
-    <button type="button" class="bp" id="pwOK" style="margin-top:var(--space-1)">확인</button>
+    <div class="pw-sub">선생님 구글 계정으로 로그인하세요</div>
+    <label class="cv-remember"><input type="checkbox" id="pwRemember" data-tremember> 이 기기에서 로그인 유지</label>
+    <button type="button" class="g-btn" id="pwOK" data-tgoogle><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.4-4 6.8-10 6.8-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>구글 계정으로 로그인</button>
+    <div class="pw-err" id="pwErr" data-terr></div>
     <button type="button" class="pw-back" id="pwBack">← 돌아가기</button>
   </div>
 </div>
@@ -834,7 +835,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     </details>
     <div class="stl">📢 공지사항 관리</div>
 <div id="noticeAdmin" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-3);margin-bottom:var(--space-2);box-shadow:var(--sh)">
-  <textarea id="noticeInput" rows="3" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
+  <textarea id="noticeInput" rows="3" maxlength="1000" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
   <div style="display:flex;gap:var(--space-2)">
     <button type="button" class="bs" id="noticeSave" style="flex:1">저장</button>
     <button type="button" class="bc" id="noticeClear">공지 삭제</button>
@@ -1059,14 +1060,15 @@ const DEPTS=['회장단','알림부','행사진행부','홍보기획부','자율
 const DC={'회장단':'#7048e8','알림부':'#0c8599','행사진행부':'#2f9e44','홍보기획부':'#e67700','자율질서부':'#c2255c'};
 const DKO=['일','월','화','수','목','금','토'];
 const SK='daeyoung_v8';
-const PW_HASH='9cd74e8bc3893cbc079e8dc6dfae17b66715e4132296cc45aa7cb9596739d453';
 const FB='https://daeyoung-council-default-rtdb.firebaseio.com';
 // ── Firebase 익명 인증 (REST) ─────────────────────────────────────────
 // FB_API_KEY: Firebase 콘솔 > 프로젝트 설정 > 일반 > 웹 API 키. 공개돼도 되는 값이다(접근 제어는 DB 규칙이 한다).
 // 비워두면 인증 없이 지금처럼 동작한다. 콘솔에서 Authentication > 익명 로그인을 켠 뒤 채울 것.
 // 이 블록은 window.fetch를 감싸 DB 주소로 가는 요청에만 ?auth=토큰을 붙인다 — 개별 fetch 호출은 고치지 않는다.
 // 토큰을 못 받으면(오프라인·콘솔 미설정) 토큰 없이 그대로 보내 규칙이 판단하게 한다.
+// 선생님이 구글로 로그인해 있으면(T_USER, 아래 «선생님 구글 로그인») 익명 토큰 대신 선생님 토큰을 붙인다.
 const FB_API_KEY='AIzaSyCtDfzTbaa_Y-G4n-DuUgcSoNnyo6BcmQo';
+let T_USER=null; // 선생님 구글 로그인(Firebase Auth 사용자). admins/{uid}가 true인 게 확인됐을 때만 채운다
 (function(){
   if(!FB_API_KEY)return;
   const RK='fb_anon_refresh',nativeFetch=window.fetch.bind(window);
@@ -1101,8 +1103,10 @@ const FB_API_KEY='AIzaSyCtDfzTbaa_Y-G4n-DuUgcSoNnyo6BcmQo';
     return pending;
   }
   window.fetch=async function(input,init){
-    if(typeof input==='string'&&input.indexOf(FB)===0){
-      const t=await getToken();
+    if(typeof input==='string'&&input.indexOf(FB)===0&&!/[?&]auth=/.test(input)){ // 토큰을 직접 붙인 요청(tAdminCheck)은 그대로
+      let t='';
+      if(T_USER){try{t=await T_USER.getIdToken();}catch(e){t='';}}
+      if(!t)t=await getToken();
       if(t)input+=(input.indexOf('?')<0?'?':'&')+'auth='+encodeURIComponent(t);
     }
     return nativeFetch(input,init);
@@ -1445,15 +1449,20 @@ async function evPut(ev){
   if(err){toast('⚠️ 행사 저장 실패 — '+err);return false;}
   return true;
 }
+// 선생님만 되는 쓰기(업무·행사 삭제, 공지, 회의 출석 — DB 규칙의 admins 확인)가 막혔을 때 이유
+function fbWriteErr(r){return r&&(r.status===401||r.status===403)?'선생님 구글 로그인이 필요해요(권한 없음)':'인터넷 연결을 확인해주세요';}
 async function evDel(id){
-  try{
-    const r=await fetch(FB+'/events/'+id+'.json',{method:'DELETE'});
-    if(!r.ok)throw new Error(r.status);
-    return true;
-  }catch(e){toast('⚠️ 행사 삭제 실패 — 인터넷 연결을 확인해주세요');return false;}
+  let r=null;
+  try{r=await fetch(FB+'/events/'+id+'.json',{method:'DELETE'});}catch(e){}
+  if(r&&r.ok)return true;
+  toast('⚠️ 행사 삭제 실패 — '+fbWriteErr(r));return false;
 }
+// 성공하면 true. 실패하면 화면에서도 지우지 않는다(새로고침하면 되살아나 헷갈리므로)
 async function fbDel(id){
-  try{await fetch(FB+'/tasks/'+id+'.json',{method:'DELETE'});}catch(e){toast('⚠️ 서버 삭제 실패 — 인터넷 연결을 확인해주세요');}
+  let r=null;
+  try{r=await fetch(FB+'/tasks/'+id+'.json',{method:'DELETE'});}catch(e){}
+  if(r&&r.ok)return true;
+  toast('⚠️ 서버 삭제 실패 — '+fbWriteErr(r));return false;
 }
 // ── 활동 로그 ──
 // Firebase activity/{푸시키}에 건별 POST. 배열을 통째로 쓰지 않으므로 동시에 기록해도 서로 덮어쓰지 않는다.
@@ -1576,16 +1585,98 @@ function updMAssignee(){
 }
 
 // ── 화면 전환 ──
-// '이 기기에서 기억하기': 한 번 맞게 입력하면 이 브라우저 localStorage에만 표시를 남겨 다음부터 비번 화면을 건너뛴다.
-// 저장소(코드)에는 아무것도 안 들어가고, PW_HASH가 바뀌면 저장된 표시도 자동으로 무효가 된다. '🔒 잠금'을 누르면 지운다.
-// 어차피 enterTeacher() 직접 호출로 우회되는 체크라 보안 손실은 없지만, 공용 기기에선 체크하지 말 것.
-const PW_OK_KEY='daeyoung_t_ok';
-function isPwRemembered(){try{return localStorage.getItem(PW_OK_KEY)===PW_HASH;}catch(e){return false;}}
-function setPwRemembered(on){try{if(on)localStorage.setItem(PW_OK_KEY,PW_HASH);else localStorage.removeItem(PW_OK_KEY);}catch(e){}}
+// ── 선생님 구글 로그인 (2026-12-01, 효니 «구글 로그인으로 잠궈도 되긴 해». 예전 6자리 비밀번호 PW_HASH는 없앴다) ──
+// 진짜 잠금은 DB 규칙이다: 업무·행사 통째 삭제, 공지, 회의 출석(attList·attendance) 쓰기는 admins/{uid}가 true인 구글 계정만 된다
+// (firebase/database.rules.json). 화면 쪽 확인(isTeacher)은 길 안내일 뿐 — 콘솔에서 enterTeacher()를 불러도 위 쓰기는 규칙이 막는다.
+// Firebase Auth 모듈(gstatic)은 선생님 로그인을 열 때나 로그인 유지한 기기에서만 불러온다 — 학생 기기는 받지 않는다.
+// 선생님 등록: 처음 로그인하면 «선생님으로 등록 안 된 계정 + 등록 번호(uid)»가 뜬다 → 콘솔 Realtime Database에서 admins/<uid> = true (firebase/README.md).
+const FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+const T_FLAG_KEY='daeyoung_t_google'; // 로그인 유지면 localStorage '1', 이 창에서만이면 sessionStorage '1'
+let T_AUTH=null,T_AUTH_P=null;
+function tAuthLoad(){
+  if(T_AUTH)return Promise.resolve(T_AUTH);
+  if(!T_AUTH_P)T_AUTH_P=Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]).then(([A,M])=>{
+    const app=A.initializeApp({apiKey:FB_API_KEY,authDomain:'daeyoung-council.firebaseapp.com',projectId:'daeyoung-council'});
+    T_AUTH={auth:M.getAuth(app),M};return T_AUTH;
+  }).catch(e=>{T_AUTH_P=null;throw e;});
+  return T_AUTH_P;
+}
+function isTeacher(){return !!T_USER;}
+function tFlag(){try{return localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';}catch(e){return false;}}
+// remember: true=로그인 유지, false=이 창에서만, null=지우기
+function tSetFlag(remember){try{localStorage.removeItem(T_FLAG_KEY);sessionStorage.removeItem(T_FLAG_KEY);if(remember===true)localStorage.setItem(T_FLAG_KEY,'1');else if(remember===false)sessionStorage.setItem(T_FLAG_KEY,'1');}catch(e){}}
+// 로그인 유지 여부는 로그인 창을 띄우기 전에 미리 정해 둔다(버튼을 누른 뒤 기다리는 일이 있으면 아이폰 사파리가 팝업을 막는다)
+function tPrepPersistence(remember){if(!T_AUTH)return;const {auth,M}=T_AUTH;M.setPersistence(auth,remember?M.browserLocalPersistence:M.browserSessionPersistence).catch(()=>{});}
+// admins/{uid} 확인 → 'yes' | 'no' | 'rules'(DB 규칙이 아직 바뀌기 전이라 admins를 못 읽음) | 'net'
+async function tAdminCheck(user){
+  try{
+    const tok=await user.getIdToken();
+    const r=await fetch(FB+'/admins/'+encodeURIComponent(user.uid)+'.json?auth='+encodeURIComponent(tok));
+    if(r.status===401||r.status===403)return 'rules';
+    if(!r.ok)return 'net';
+    return (await r.json())===true?'yes':'no';
+  }catch(e){return 'net';}
+}
+function tAuthErrMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '로그인 창이 닫혔어요. 다시 눌러 주세요';
+  if(c==='auth/popup-blocked')return '팝업이 막혔어요 — 이 사이트 팝업을 허용하고 다시 눌러 주세요';
+  if(c==='auth/unauthorized-domain')return '이 주소는 아직 로그인 허용 목록에 없어요(Firebase 콘솔 › Authentication › 승인된 도메인)';
+  if(c==='auth/operation-not-allowed'||c==='auth/configuration-not-found')return 'Firebase 콘솔에서 구글 로그인이 아직 꺼져 있어요';
+  if(c==='auth/network-request-failed')return '인터넷 연결을 확인해 주세요';
+  return '로그인하지 못했어요'+(c?' ('+c+')':'');
+}
+async function tSignIn(btn){
+  const box=btn.closest('#cvGate,.pw-box');
+  const errEl=box.querySelector('[data-terr]');
+  const remember=box.querySelector('[data-tremember]').checked;
+  errEl.textContent='';
+  if(!T_AUTH){
+    errEl.textContent='로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요';
+    tAuthLoad().then(()=>{errEl.textContent='';tPrepPersistence(remember);}).catch(()=>{errEl.textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
+    return;
+  }
+  const {auth,M}=T_AUTH;
+  btn.disabled=true;
+  try{
+    const cred=await M.signInWithPopup(auth,new M.GoogleAuthProvider());
+    const ok=await tAdminCheck(cred.user);
+    if(ok==='no'||ok==='net'){
+      await M.signOut(auth).catch(()=>{});
+      if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return;}
+      errEl.innerHTML='이 구글 계정은 선생님으로 등록돼 있지 않아요.<div class="t-auth-note">등록 번호(uid): '+esc(cred.user.uid)+'</div>';
+      return;
+    }
+    T_USER=cred.user;tSetFlag(remember);
+    if(ok==='rules')toast('⚠️ DB 규칙이 아직 바뀌기 전이라 선생님 확인을 건너뛰었어요');
+    document.getElementById('pwScreen').style.display='none';
+    const n=T_PENDING_TAB;T_PENDING_TAB=0;
+    enterTeacher(n||undefined);
+  }catch(e){errEl.textContent=tAuthErrMsg(e);}
+  finally{btn.disabled=false;}
+}
+// 로그인 유지한 기기: 시작할 때 저장된 로그인을 되살리고 선생님인지 다시 확인한다
+// 학교 망이 gstatic을 응답 없이 붙잡아도 화면이 가려진 채 멈추지 않게 8초에서 끊는다(그땐 로그인 없이 표지·학생 화면으로)
+async function tRestore(){
+  try{
+    const late=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
+    const {auth,M}=await Promise.race([tAuthLoad(),late(8000)]);
+    await Promise.race([auth.authStateReady(),late(8000)]);
+    const u=auth.currentUser;
+    if(!u){tSetFlag(null);return;}
+    const ok=await tAdminCheck(u);
+    if(ok==='no'){await M.signOut(auth).catch(()=>{});tSetFlag(null);return;}
+    T_USER=u; // 'net'(오프라인)이어도 전에 확인한 계정이라 화면은 연다. 쓰기는 규칙이 다시 판단한다
+  }catch(e){}
+}
+function tSignOut(){
+  T_USER=null;tSetFlag(null);
+  if(T_AUTH)T_AUTH.M.signOut(T_AUTH.auth).catch(()=>{});
+}
 // 선생님 화면 바로 들어가기(2026-11-30 효니: 역사 포털처럼). 역사 포털의 ?dash=탭 + 이전 접속 기억과 같은 방식.
-// ① 주소 ?teacher=1[&tab=work|cal|att]로 열면 선생님 화면으로(기억 안 한 기기는 비밀번호 화면). 선생님 화면에 있는 동안 주소가 탭에 맞춰 바뀌어 새로고침해도 그대로다.
-// ② 비번을 기억한 기기에서 마지막에 선생님 화면에 있었으면(T_LAST_KEY) 그냥 열어도 그 탭으로 바로 간다 — 홈 화면 앱은 start_url(./index.html)로 열려 주소가 사라지기 때문.
-//    ← 로 학생 화면에 나가거나 🔒 잠금을 누르면 지운다. 학생 기기는 비번을 기억하지 않으니 영향 없음.
+// ① 주소 ?teacher=1[&tab=work|cal|att]로 열면 선생님 화면으로(로그인 안 한 기기는 구글 로그인 화면). 선생님 화면에 있는 동안 주소가 탭에 맞춰 바뀌어 새로고침해도 그대로다.
+// ② 로그인한 기기에서 마지막에 선생님 화면에 있었으면(T_LAST_KEY) 그냥 열어도 그 탭으로 바로 간다 — 홈 화면 앱은 start_url(./index.html)로 열려 주소가 사라지기 때문.
+//    ← 로 학생 화면에 나가거나 🔒 잠금을 누르면 지운다. 학생 기기는 선생님 로그인이 없으니 영향 없음.
 const T_LAST_KEY='daeyoung_t_last';
 const T_TAB_KEYS=['dash','work','cal','att'];
 function tTabIdx(){const a=[...document.querySelectorAll('#tTnav .ti')].findIndex(t=>t.classList.contains('active'));return a<0?0:a;}
@@ -1603,25 +1694,23 @@ function tLeave(){
 function tBootEntry(){
   const q=new URLSearchParams(location.search);
   let last='';try{last=localStorage.getItem(T_LAST_KEY)||'';}catch(e){}
-  const want=q.get('teacher')==='1'?(q.get('tab')||'dash'):(isPwRemembered()&&last?last:'');
+  const want=q.get('teacher')==='1'?(q.get('tab')||'dash'):(isTeacher()&&last?last:'');
   if(!want)return false;
   const n=Math.max(0,T_TAB_KEYS.indexOf(want));
-  if(!isPwRemembered()){T_PENDING_TAB=n;showPw();return true;}
+  if(!isTeacher()){T_PENDING_TAB=n;showPw();return true;}
   enterTeacher(n);return true;
 }
-let T_PENDING_TAB=0; // 비번을 치고 들어갈 때 열 탭(주소 ?tab=)
+let T_PENDING_TAB=0; // 로그인하고 들어갈 때 열 탭(주소 ?tab=)
 // ── 표지(첫 화면, 2026-11-30 효니: 역사 포털처럼 «표지에서 로그인하고 들어가기») ──
 // 처음이거나 로그아웃한 기기는 표지부터. 학생은 이름을 고르고 들어가면 ME_KEY에 기억돼 다음엔 표지를 건너뛰고,
-// 선생님은 «선생님 로그인» → 비번(로그인 유지 체크 시 PW_OK_KEY) → 대시보드. 유지한 기기는 다음에 열면 바로 대시보드(T_LAST_KEY, 위 tBootEntry).
+// 선생님은 «선생님 로그인» → 구글 로그인(로그인 유지 체크 시 T_FLAG_KEY) → 대시보드. 유지한 기기는 다음에 열면 바로 대시보드(T_LAST_KEY, 위 tBootEntry).
 // 선생님 ←·🔒 잠금, 학생 «로그아웃»은 표지로 돌아온다(학생 이름이 기억된 기기에서 선생님 ←는 학생 화면으로).
-async function pwHashOf(s){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
 function showCover(){
   ['sView','tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
   fillSel('cvName');
   document.getElementById('cvName').value=loadMe()||'';
   document.getElementById('cvErr').textContent='';
   document.getElementById('cvPwErr').textContent='';
-  document.getElementById('cvPw').value='';
   document.getElementById('cvGate').classList.remove('open');
   document.getElementById('coverView').style.display='flex';
   window.scrollTo(0,0);
@@ -1637,41 +1726,23 @@ function coverGo(){
   swTab('sTnav',S_PANELS,0,sFns);
   window.scrollTo(0,0);
 }
-function coverTeacher(){
-  if(isPwRemembered()){hideCover();enterTeacher();return;}
-  const g=document.getElementById('cvGate');g.classList.toggle('open');
-  if(g.classList.contains('open'))setTimeout(()=>document.getElementById('cvPw').focus(),50);
+// 로그인 모듈을 미리 받아 두고 로그인 유지 여부를 맞춘다(버튼을 누르는 순간 바로 구글 창이 뜨게)
+function tPreload(errId,rememberId){
+  tAuthLoad().then(()=>tPrepPersistence(document.getElementById(rememberId).checked))
+    .catch(()=>{document.getElementById(errId).textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
 }
-async function coverCheckPw(){
-  const el=document.getElementById('cvPw');
-  if(await pwHashOf(el.value)===PW_HASH){
-    if(document.getElementById('cvRemember').checked)setPwRemembered(true);
-    hideCover();enterTeacher();
-  }else{
-    document.getElementById('cvPwErr').textContent='비밀번호가 틀렸어요';
-    el.value='';el.focus();
-  }
+function coverTeacher(){
+  if(isTeacher()){hideCover();enterTeacher();return;}
+  const g=document.getElementById('cvGate');g.classList.toggle('open');
+  if(g.classList.contains('open'))tPreload('cvPwErr','cvRemember');
 }
 function showPw(){
-  if(isPwRemembered()){enterTeacher();return;}
+  if(isTeacher()){enterTeacher();return;}
   document.getElementById('sView').style.display='none';
   hideCover();
   document.getElementById('pwScreen').style.display='flex';
-  document.getElementById('pwInput').value='';
   document.getElementById('pwErr').textContent='';
-  setTimeout(()=>document.getElementById('pwInput').focus(),100);
-}
-async function checkPw(){
-  if(await pwHashOf(document.getElementById('pwInput').value)===PW_HASH){
-    if(document.getElementById('pwRemember').checked)setPwRemembered(true);
-    document.getElementById('pwScreen').style.display='none';
-    const n=T_PENDING_TAB;T_PENDING_TAB=0;
-    enterTeacher(n||undefined);
-  } else {
-    document.getElementById('pwErr').textContent='비밀번호가 틀렸어요';
-    document.getElementById('pwInput').value='';
-    document.getElementById('pwInput').focus();
-  }
+  tPreload('pwErr','pwRemember');
 }
 function enterStudent(){
   document.getElementById('sView').style.display='block';
@@ -1797,7 +1868,7 @@ function card(t,opts){
     ${subH}
     ${t.memo?`<div style="margin-top:var(--space-2);font-size:13px;color:var(--text2);line-height:1.6">${t.memo}</div>`:''}
     ${ppH}${sbH}
-    ${addH||actH?`<details class="tc-more"><summary>+ 더보기 <small>${opts.me?'수정 · 담당자 · 삭제':(compact?'상태 · ':'')+'세부 할 일 · 담당자 · 삭제'}</small></summary>${sbIn}${addH}${actH}</details>`:''}
+    ${addH||actH?`<details class="tc-more"><summary>+ 더보기 <small>${(opts.me?'수정 · 담당자':(compact?'상태 · ':'')+'세부 할 일 · 담당자')+(showDel?' · 삭제':'')}</small></summary>${sbIn}${addH}${actH}</details>`:''}
   </div>`;
 }
 function doneSec(list,opts,id){
@@ -1903,7 +1974,8 @@ function renderMyTasks(){
   document.getElementById('sHdr').textContent=name+'의 업무';
   document.getElementById('sBadge').textContent=gd(name);
   const all=tasks.filter(t=>(t.assignees||[t.assignee]).includes(name));
-  const opts={showSB:true,showEB:true,showDel:true,me:name};
+  // 학생 화면엔 🗑 삭제가 없다(2026-12-01: 업무 통째 삭제는 DB 규칙상 선생님 구글 로그인만). 내 일이 아니면 «🙅 내 업무 아님»
+  const opts={showSB:true,showEB:true,showDel:false,me:name};
   // 1) 다가오는 행사(오늘~2주) — 행사마다 내가 맡은 일
   const td=todayStr(),lim=addDays(td,14);
   const near=events.filter(e=>!isProj(e)&&evEnd(e)>=td&&e.start<=lim).sort((a,b)=>a.start.localeCompare(b.start));
@@ -2309,11 +2381,12 @@ function openDel(id){
   document.getElementById('delTitle').textContent=t?t.title:'';
   document.getElementById('delMov').classList.add('open');
 }
-function confirmDel(){
-  const dt=tasks.find(t=>t.id===_delId);
+async function confirmDel(){
+  const id=_delId;
+  const dt=tasks.find(t=>t.id===id);
+  if(!await fbDel(id))return; // 실패 이유는 fbDel이 토스트로 알린다(선생님 로그인 필요 등)
   if(dt)logAct('del',dt);
-  fbDel(_delId);
-  tasks=tasks.filter(t=>t.id!==_delId);
+  tasks=tasks.filter(t=>t.id!==id);
   saveLocal();closeMov('delMov');refresh();toast('🗑 삭제됐어요');
 }
 
@@ -2816,17 +2889,16 @@ function openDones(){
 // ── 이벤트 바인딩 ──
 function bindStatic(){
   document.getElementById('btnT').addEventListener('click',showPw);
-  document.getElementById('pwOK').addEventListener('click',checkPw);
+  // 선생님 구글 로그인 버튼(표지·선생님 모드 화면 공통)과 «로그인 유지» 체크
+  document.querySelectorAll('[data-tgoogle]').forEach(b=>b.addEventListener('click',()=>tSignIn(b)));
+  document.querySelectorAll('[data-tremember]').forEach(c=>c.addEventListener('change',()=>tPrepPersistence(c.checked)));
   // 표지
   document.getElementById('cvGo').addEventListener('click',coverGo);
   document.getElementById('cvName').addEventListener('keydown',e=>{if(e.key==='Enter')coverGo();});
   document.getElementById('cvTBtn').addEventListener('click',coverTeacher);
-  document.getElementById('cvTGo').addEventListener('click',coverCheckPw);
-  document.getElementById('cvPw').addEventListener('keydown',e=>{if(e.key==='Enter')coverCheckPw();});
   document.getElementById('pwBack').addEventListener('click',goHome);
-  document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw();});
   document.getElementById('tBack').addEventListener('click',goHome);
-  document.getElementById('lockBtn').addEventListener('click',()=>{setPwRemembered(false);goHome();});
+  document.getElementById('lockBtn').addEventListener('click',()=>{tSignOut();goHome();});
   document.getElementById('submitBtn').addEventListener('click',submitTask);
   document.getElementById('addSubBtn').addEventListener('click',addSubRow);
   document.getElementById('addCancel').addEventListener('click',()=>closeMov('addMov'));
@@ -2989,12 +3061,14 @@ function bindStatic(){
   // 공지 저장
   document.getElementById('noticeSave').addEventListener('click',async()=>{
     const text=document.getElementById('noticeInput').value.trim();
-    await fetch(FB+'/notice.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(text||null)});
+    let r=null;try{r=await fetch(FB+'/notice.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(text||null)});}catch(e){}
+    if(!r||!r.ok){toast('⚠️ 공지 저장 실패 — '+fbWriteErr(r));return;} // 공지는 선생님만(DB 규칙)
     toast(text?'📢 공지 저장 완료!':'공지가 비워졌어요');
     loadNotice();
   });
   document.getElementById('noticeClear').addEventListener('click',async()=>{
-    await fetch(FB+'/notice.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:'null'});
+    let r=null;try{r=await fetch(FB+'/notice.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:'null'});}catch(e){}
+    if(!r||!r.ok){toast('⚠️ 공지 삭제 실패 — '+fbWriteErr(r));return;}
     document.getElementById('noticeInput').value='';
     toast('공지 삭제됨');
     loadNotice();
@@ -3254,7 +3328,8 @@ function openEv(id){
   document.getElementById('evDesc').value=e?(e.desc||''):'';
   const cur=e?evDeptsOf(e):[];
   document.getElementById('evDepts').innerHTML=DEPTS.map(d=>'<label><input type="checkbox" value="'+d+'"'+(cur.includes(d)?' checked':'')+'><span class="db db-'+d+'">'+d+'</span></label>').join('');
-  document.getElementById('evDelete').style.display=e?'block':'none';
+  // 행사 삭제는 선생님만(DB 규칙). 회장단·부장 학생의 수정 창엔 안 보인다
+  document.getElementById('evDelete').style.display=e&&document.getElementById('tView').style.display!=='none'?'block':'none';
   document.getElementById('evMov').classList.add('open');
 }
 async function saveEv(){
@@ -3383,7 +3458,12 @@ fillAllSels();
 buildCWList('');
 bindStatic();
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
-if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기억된 학생 이름도 없으면 표지부터
+(async()=>{
+  try{localStorage.removeItem('daeyoung_t_ok');}catch(e){} // 예전 비밀번호 «기억하기» 표시(2026-12-01 구글 로그인으로 바꿈)
+  // 선생님 로그인을 유지한 기기는 저장된 구글 로그인을 되살린 뒤 들어간다(그동안 학생 화면이 번쩍이지 않게 가려 둔다)
+  if(tFlag()){const sv=document.getElementById('sView');sv.style.display='none';await tRestore();sv.style.display='block';}
+  if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인도, 기억된 학생 이름도 없으면 표지부터
+})();
 
 // =================================================================
 // 출석 관리 탭 (격리형 IIFE)
@@ -3416,9 +3496,11 @@ if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기�
 
   // [BUG3 FIX] attList를 Firebase에 저장
   async function _saveAttList(){
-    try{
-      await fetch(ATT_LIST_FB_KEY,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_attList)});
-    }catch(e){console.warn('attList 저장 실패:',e);}
+    // 회의 출석 명단·기록 쓰기는 선생님만(DB 규칙) — 막히면 알린다
+    let r=null;
+    try{r=await fetch(ATT_LIST_FB_KEY,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_attList)});}catch(e){console.warn('attList 저장 실패:',e);}
+    if(!r||!r.ok){toast('⚠️ 회의 목록 저장 실패 — '+fbWriteErr(r));return false;}
+    return true;
   }
 
   // [BUG3 FIX] 시작 시 Firebase에서 attList 복원 (name 필드 없는 예전 데이터도 호환)
@@ -3451,10 +3533,11 @@ if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기�
   window._attSaveSingle=async function(name,status){
     const cur=_attList[_attCurIdx];
     try{
-      await fetch(`${FB}/attendance/${cur.date}/${name}.json`,{
+      const r=await fetch(`${FB}/attendance/${cur.date}/${name}.json`,{
         method:'PUT',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({status,type:cur.type,timestamp:new Date().toISOString()})
       });
+      if(!r.ok){toast('⚠️ 출석 저장 실패 — '+fbWriteErr(r));_attRenderCore();return;}
       if(typeof toast==='function')toast(`${name}: ${status} 저장`);
       _attRenderCore();
     }catch(e){
@@ -3471,7 +3554,9 @@ if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기�
       body:JSON.stringify({status:'출석',type:cur.type,timestamp:new Date().toISOString()})
     }));
     try{
-      await Promise.all(promises);
+      const rs=await Promise.all(promises);
+      const bad=rs.find(r=>!r.ok);
+      if(bad){toast('⚠️ 전원 출석 저장 실패 — '+fbWriteErr(bad));_attRenderCore();return;}
       if(typeof toast==='function')toast('🎉 전원 출석 등록 완료!');
       _attRenderCore();
     }catch(e){
@@ -3489,8 +3574,9 @@ if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기�
   window._attEditType=async function(newType){
     const cur=_attList[_attCurIdx];
     if(!cur||cur.type===newType)return;
+    const old=cur.type;
     cur.type=newType;
-    await _saveAttList();
+    if(!await _saveAttList()){cur.type=old;_attRenderCore();return;} // 서버에 못 썼으면 화면도 되돌린다
     if(typeof toast==='function')toast(`구분을 [${newType}]로 변경했어요`);
     _attRenderCore();
   };
@@ -3504,11 +3590,12 @@ if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인 유지도, 기�
     if(!d){alert('활동 날짜를 선택해 주세요.');return;}
     if(_attList.some(item=>item.date===d)){alert('이미 해당 날짜에 등록된 활동이 있습니다.');return;}
     const item={type:_attNewType,date:d,name};
+    const before=_attList.slice(),beforeIdx=_attCurIdx;
     _attList.push(item);
     _attList.sort((a,b)=>a.date.localeCompare(b.date));
     _attCurIdx=_attList.findIndex(x=>x.date===d);
-    // Firebase에 목록 저장 후 렌더
-    await _saveAttList();
+    // Firebase에 목록 저장 후 렌더. 못 썼으면 화면도 되돌린다(선생님만 쓰기 — DB 규칙)
+    if(!await _saveAttList()){_attList=before;_attCurIdx=beforeIdx;_attRenderCore();return;}
     if(typeof toast==='function')toast(`📅 [${_attFriendly(item)}] 추가됐어요!`);
     _attRenderCore();
   };
