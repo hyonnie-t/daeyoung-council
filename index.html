@@ -835,7 +835,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     </details>
     <div class="stl">📢 공지사항 관리</div>
 <div id="noticeAdmin" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-3);margin-bottom:var(--space-2);box-shadow:var(--sh)">
-  <textarea id="noticeInput" rows="3" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
+  <textarea id="noticeInput" rows="3" maxlength="1000" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
   <div style="display:flex;gap:var(--space-2)">
     <button type="button" class="bs" id="noticeSave" style="flex:1">저장</button>
     <button type="button" class="bc" id="noticeClear">공지 삭제</button>
@@ -1656,10 +1656,12 @@ async function tSignIn(btn){
   finally{btn.disabled=false;}
 }
 // 로그인 유지한 기기: 시작할 때 저장된 로그인을 되살리고 선생님인지 다시 확인한다
+// 학교 망이 gstatic을 응답 없이 붙잡아도 화면이 가려진 채 멈추지 않게 8초에서 끊는다(그땐 로그인 없이 표지·학생 화면으로)
 async function tRestore(){
   try{
-    const {auth,M}=await tAuthLoad();
-    await auth.authStateReady();
+    const late=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
+    const {auth,M}=await Promise.race([tAuthLoad(),late(8000)]);
+    await Promise.race([auth.authStateReady(),late(8000)]);
     const u=auth.currentUser;
     if(!u){tSetFlag(null);return;}
     const ok=await tAdminCheck(u);
@@ -1866,7 +1868,7 @@ function card(t,opts){
     ${subH}
     ${t.memo?`<div style="margin-top:var(--space-2);font-size:13px;color:var(--text2);line-height:1.6">${t.memo}</div>`:''}
     ${ppH}${sbH}
-    ${addH||actH?`<details class="tc-more"><summary>+ 더보기 <small>${opts.me?'수정 · 담당자 · 삭제':(compact?'상태 · ':'')+'세부 할 일 · 담당자 · 삭제'}</small></summary>${sbIn}${addH}${actH}</details>`:''}
+    ${addH||actH?`<details class="tc-more"><summary>+ 더보기 <small>${(opts.me?'수정 · 담당자':(compact?'상태 · ':'')+'세부 할 일 · 담당자')+(showDel?' · 삭제':'')}</small></summary>${sbIn}${addH}${actH}</details>`:''}
   </div>`;
 }
 function doneSec(list,opts,id){
@@ -3497,7 +3499,8 @@ enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 —
     // 회의 출석 명단·기록 쓰기는 선생님만(DB 규칙) — 막히면 알린다
     let r=null;
     try{r=await fetch(ATT_LIST_FB_KEY,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_attList)});}catch(e){console.warn('attList 저장 실패:',e);}
-    if(!r||!r.ok)toast('⚠️ 회의 목록 저장 실패 — '+fbWriteErr(r));
+    if(!r||!r.ok){toast('⚠️ 회의 목록 저장 실패 — '+fbWriteErr(r));return false;}
+    return true;
   }
 
   // [BUG3 FIX] 시작 시 Firebase에서 attList 복원 (name 필드 없는 예전 데이터도 호환)
@@ -3571,8 +3574,9 @@ enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 —
   window._attEditType=async function(newType){
     const cur=_attList[_attCurIdx];
     if(!cur||cur.type===newType)return;
+    const old=cur.type;
     cur.type=newType;
-    await _saveAttList();
+    if(!await _saveAttList()){cur.type=old;_attRenderCore();return;} // 서버에 못 썼으면 화면도 되돌린다
     if(typeof toast==='function')toast(`구분을 [${newType}]로 변경했어요`);
     _attRenderCore();
   };
@@ -3586,11 +3590,12 @@ enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 —
     if(!d){alert('활동 날짜를 선택해 주세요.');return;}
     if(_attList.some(item=>item.date===d)){alert('이미 해당 날짜에 등록된 활동이 있습니다.');return;}
     const item={type:_attNewType,date:d,name};
+    const before=_attList.slice(),beforeIdx=_attCurIdx;
     _attList.push(item);
     _attList.sort((a,b)=>a.date.localeCompare(b.date));
     _attCurIdx=_attList.findIndex(x=>x.date===d);
-    // Firebase에 목록 저장 후 렌더
-    await _saveAttList();
+    // Firebase에 목록 저장 후 렌더. 못 썼으면 화면도 되돌린다(선생님만 쓰기 — DB 규칙)
+    if(!await _saveAttList()){_attList=before;_attCurIdx=beforeIdx;_attRenderCore();return;}
     if(typeof toast==='function')toast(`📅 [${_attFriendly(item)}] 추가됐어요!`);
     _attRenderCore();
   };
