@@ -661,7 +661,7 @@ function apOpinionNotePost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-/* action=apAdminTeacher {key, op:'add', list:[{name, scope}]} 여러 명 한 번에 / {op:'reissue'|'toggle', id, on?}
+/* action=apAdminTeacher {key, op:'add', list:[{name, scope}]} 여러 명 한 번에 / {op:'reissue'|'toggle', id, on?} / {op:'remove', ids:[...]}
  * → 선생님 목록과 새 번호(add는 codes:[{id,name,code}], reissue는 code). 번호는 이때 한 번만 준다 */
 function apAdminTeacherPost_(data) {
   const lock = LockService.getScriptLock();
@@ -691,6 +691,18 @@ function apAdminTeacherPost_(data) {
         list.push(t);
         codes.push({ id: t.id, name: t.name, scope: t.scope, code: c });
       });
+    } else if (data.op === 'remove') {
+      // 번호 지우기(2026-12-01, 출처: 효니 말 «이거 이제 필요없는 거지? 그럼 지워주라», «응, 배포해»): 여러 개 한 번에.
+      // 지운 번호로는 못 들어온다(apOpinion이 목록에서 찾음). 남긴 의견은 임원_교사기록에 who(이름)와 함께 그대로 남는다.
+      const ids = data.ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length > AP_TEACHER_MAX) return sjErr_('bad_input');
+      const drop = {};
+      for (let k = 0; k < ids.length; k++) {
+        const id = String(ids[k]);
+        if (!list.some(function (x) { return x.id === id; })) return sjErr_('not_found');
+        drop[id] = true;
+      }
+      for (let k = list.length - 1; k >= 0; k--) if (drop[list[k].id]) list.splice(k, 1);
     } else {
       one = list.filter(function (x) { return x.id === String(data.id); })[0];
       if (!one) return sjErr_('not_found');
