@@ -217,3 +217,8 @@
 | Firebase 저장·활동 로그·인증·규칙 | `docs/features.md` "저장/동기화", `firebase/README.md` |
 | 회의 출석 / 접속 출석·오늘의 기분 | `docs/features.md` 해당 절 |
 | 말로 쪼개기(AI 업무 분해) | `docs/features.md` "말로 쪼개기", 백엔드는 `hyonnie-t/history26_backend`(`mode=cheer`, `action=breakdown`) |
+
+## 막히는 곳
+- 앱스크립트 배포 전 «편집기 == main» 확인: `학생회상점_앱스크립트.mjs check`는 파일 이름이 `Apply.gs`여야 함(다른 이름이면 «파일이 하나가 아님») → `git show origin/main:apps-script/sangjeom/Apply.gs`를 임시 폴더에 `Apply.gs`로 두고 check (2026-12-01)
+- 이 CLAUDE.md는 CRLF라 node로 문자열을 찾아 고칠 때 `\n`으로 찾으면 못 찾음 → 줄끝을 보고 맞춤 (2026-12-01)
+- PR 병합 훅(connect-check)은 명령 실행 전에 PR 본문을 봄 → `gh pr edit`(점검 줄)과 `gh pr merge`는 따로 실행 (2026-11-25·12-01)
