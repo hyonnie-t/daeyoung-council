@@ -253,6 +253,16 @@ ok('선생님 끄면 못 들어옴, 쓴 의견은 남음', r.ok && O(call_, { ac
 r = A({ action: 'apAdminTeacher', op: 'reissue', id: tc.codes[0].id });
 ok('번호 새로 만들면 옛 번호 막힘', r.ok && r.code && O(c209, { action: 'apOpinion' }).error === 'no_auth' && O(r.code, { action: 'apOpinion' }).ok);
 ok('심사판에 선생님 목록(번호 HMAC 없이)', A({ action: 'apAdmin' }).teachers.length === 3 && !JSON.stringify(A({ action: 'apAdmin' }).teachers).includes('hash'));
+// 번호 지우기(2026-12-01)
+const reCode = r.code; // 바로 위에서 새로 만든 2-9 담임 번호
+ok('지우기: 비밀번호 없으면 못 함', POST({ action: 'apAdminTeacher', op: 'remove', ids: [tid] }).ok === false && A({ action: 'apAdmin' }).teachers.length === 3);
+ok('지우기: 빈 목록 거부', A({ action: 'apAdminTeacher', op: 'remove', ids: [] }).error === 'bad_input');
+ok('지우기: 없는 번호가 섞이면 하나도 안 지움', A({ action: 'apAdminTeacher', op: 'remove', ids: [tid, 'tnope'] }).error === 'not_found' && A({ action: 'apAdmin' }).teachers.length === 3);
+r = A({ action: 'apAdminTeacher', op: 'remove', ids: [tid, tc.codes[1].id] });
+ok('지우기: 여러 개 한 번에, 남은 것만 목록에', r.ok && r.teachers.length === 1 && r.teachers[0].id === tc.codes[0].id);
+ok('지우기: 지운 번호로 못 들어옴', O(tc.codes[1].code, { action: 'apOpinion' }).error === 'no_auth');
+ok('지우기: 지운 선생님이 남긴 의견은 그대로', A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.who === '전체 선생님'));
+ok('지우기: 남은 선생님은 그대로 들어옴', O(reCode, { action: 'apOpinion' }).ok);
 // 목표 인원
 ok('목표: 이상한 묶음 거부', A({ action: 'apAdminSet', targets: { g3new: { m: 1 } } }).error === 'bad_input');
 ok('목표: 음수 거부', A({ action: 'apAdminSet', targets: { g1new: { m: -1 } } }).error === 'bad_input');

@@ -186,6 +186,8 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .gt .left.ok{color:var(--good)}
 .tlist{list-style:none;padding:0;display:grid;gap:var(--space-1)}
 .tlist li{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;padding:var(--space-1) 0;border-bottom:1px solid var(--surface2)}
+.tlist .tpick{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:12rem;cursor:pointer}
+.tlist .tpick input{width:20px;height:20px;flex:none}
 .codes{list-style:none;padding:0;display:grid;gap:var(--space-2);margin:var(--space-2) 0}
 .codes li{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;background:var(--surface2);border-radius:8px;padding:var(--space-2) var(--space-3)}
 .codes code{font-size:18px;font-weight:700;letter-spacing:.08em}
@@ -635,6 +637,8 @@ async function mockCall(b){
       const codes=L.map((w,i)=>{const c=mk(),t={id:'t'+Date.now()+i,name:String(w.name).trim().slice(0,20),scope:w.scope||'',code:c,on:true};d.teachers.push(t);return {id:t.id,name:t.name,scope:t.scope,code:fmt(c)}});
       mockSave(d);return {ok:true,codes,teacher:null,code:null,teachers:d.teachers.map(tpub)};
     }
+    if(b.op==='remove'){const ids=Array.isArray(b.ids)?b.ids.map(String):[];if(!ids.length||ids.length>40)return {ok:false,error:'bad_input'};if(ids.some(id=>!d.teachers.some(x=>x.id===id)))return {ok:false,error:'not_found'};
+      d.teachers=d.teachers.filter(x=>!ids.includes(x.id));mockSave(d);return {ok:true,codes:[],teacher:null,code:null,teachers:d.teachers.map(tpub)}}
     const t=d.teachers.find(x=>x.id===b.id);if(!t)return {ok:false,error:'not_found'};let code=null;
     if(b.op==='reissue'){const c=mk();t.code=c;code=fmt(c)}else if(b.op==='toggle'&&typeof b.on==='boolean')t.on=b.on;else return {ok:false,error:'bad_input'};
     mockSave(d);return {ok:true,codes:[],teacher:tpub(t),code,teachers:d.teachers.map(tpub)};
@@ -1385,9 +1389,10 @@ const scopeGuess=name=>{let m=String(name).match(/^\s*([12])\s*-\s*(\d{1,2})(?!\
 const opCountBy=id=>{const sids=new Set(live(BOARD.rows).map(r=>r.sid));return Object.keys(BOARD.notes||{}).filter(s=>sids.has(s)).reduce((a,s)=>a+(BOARD.notes[s].ops||[]).filter(o=>o.tid===id).length,0)};
 function opinionSection(){
   const ts=BOARD.teachers||[];
-  return `<section class="card" aria-labelledby="hOpin"><h2 id="hOpin">선생님 의견 받기 <span class="muted">(담임·학년부장이 직접 넣어요)</span></h2>
-    <ul class="tlist">${ts.map(t=>`<li><span><b>${esc(t.name)}</b> ${t.on?'':'<span class="bd">꺼짐</span>'} <span class="muted">· ${esc(scopeText(t.scope))} · 의견 ${opCountBy(t.id)}건</span></span>
+  return `<section class="card" aria-labelledby="hOpin"><h2 id="hOpin">선생님 의견 받기 <span class="muted">(선생님들이 직접 넣어요)</span></h2>
+    <ul class="tlist">${ts.map(t=>`<li><label class="tpick"><input type="checkbox" class="tdel" value="${esc(t.id)}" aria-label="${esc(t.name)} 고르기"><span><b>${esc(t.name)}</b> ${t.on?'':'<span class="bd">꺼짐</span>'} <span class="muted">· ${esc(scopeText(t.scope))} · 의견 ${opCountBy(t.id)}건</span></span></label>
       <span class="row" style="flex:none"><button type="button" class="btn xs ghost" data-act="tReissue" data-id="${esc(t.id)}">번호 새로 만들기</button><button type="button" class="btn xs ghost" data-act="tToggle" data-id="${esc(t.id)}">${t.on?'끄기':'켜기'}</button></span></li>`).join('')||'<li class="empty">아직 없어요. 아래에 선생님을 적어 번호를 만들어 주세요.</li>'}</ul>
+    ${ts.length?`<p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn xs line" data-act="tPickAll">모두 고르기</button><button type="button" class="btn xs line" data-act="tRemove">고른 번호 지우기</button><span class="muted">지운 번호로는 못 들어와요. 이미 남긴 의견은 그대로 남아요.</span></p>`:''}
     <div class="field" style="margin-top:var(--space-3)"><label for="tAddList">번호 만들 선생님 <span class="muted" style="font-weight:400">(한 줄에 한 분)</span></label>
       <textarea id="tAddList" rows="4" maxlength="1200" placeholder="선생님 공용&#10;(반·학년마다 따로 줄 땐 1-3 담임, 2학년부장처럼)"></textarea></div>
     <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tAdd">번호 만들기</button><span class="muted">이름이 «1-3»이나 «1학년 3반»으로 시작하면 그 반 지원자만, «2학년»으로 시작하면 그 학년만, 나머지는 전체가 보여요.</span></p>
@@ -1569,6 +1574,19 @@ document.addEventListener('click',async e=>{
     if(!await ask(list.length+'분 번호를 만들까요?','<ul class="sum">'+list.map(x=>'<li><b>'+esc(x.name)+'</b> <span class="muted">→ '+esc(scopeText(x.scope))+'가 보여요</span></li>').join('')+'</ul><p class="muted" style="margin-top:var(--space-2)">보이는 범위가 다르면 «취소»하고 이름 앞을 «1-3 담임»·«2학년부장»처럼 고쳐 주세요.</p>','만들기'))return;
     b.disabled=true;const r=await teacherOp({op:'add',list});b.disabled=false;if(!r)return;
     ta.value='';ta.defaultValue='';renderBoard();await showCodes(r.codes);return;
+  }
+  if(act==='tPickAll'){
+    const bx=[...document.querySelectorAll('input.tdel')],all=bx.every(x=>x.checked);bx.forEach(x=>{x.checked=!all});return;
+  }
+  if(act==='tRemove'){
+    // 번호 지우기(2026-12-01, 출처: 효니 말 «이거 이제 필요없는 거지? 그럼 지워주라»): 고른 것을 한 번에
+    const ids=[...document.querySelectorAll('input.tdel:checked')].map(x=>x.value);
+    const pick=(BOARD.teachers||[]).filter(t=>ids.includes(t.id));
+    if(!pick.length){toast('지울 번호를 먼저 골라 주세요.');return}
+    const withOps=pick.filter(t=>opCountBy(t.id));
+    if(!await ask(pick.length+'개 번호를 지울까요?','<ul class="sum">'+pick.map(t=>'<li><b>'+esc(t.name)+'</b> <span class="muted">· 의견 '+opCountBy(t.id)+'건</span></li>').join('')+'</ul><p style="margin-top:var(--space-2)">지운 번호로는 바로 못 들어와요. 되돌릴 수 없고, 다시 쓰려면 새로 만들어야 해요.'+(withOps.length?' 이미 남긴 의견은 심사판 «선생님 기록»에 그대로 남아요.':'')+'</p>','지우기',true))return;
+    b.disabled=true;const r=await teacherOp({op:'remove',ids:pick.map(t=>t.id)});b.disabled=false;if(!r)return;
+    renderBoard();toast(pick.length+'개 번호를 지웠어요.');return;
   }
   if(act==='tReissue'||act==='tToggle'){
     const t=(BOARD.teachers||[]).find(x=>x.id===b.dataset.id);if(!t)return;
