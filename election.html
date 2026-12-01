@@ -79,6 +79,12 @@ h2{font-size:clamp(20px,3.4vw,24px);margin:0 0 var(--space-2);display:flex;align
 .t-vote{background:var(--sky);color:var(--sky-d)}
 .old{color:var(--sub);text-decoration:line-through}
 .src{font-size:13.5px;color:var(--sub);margin-top:var(--space-2)}
+/* 4차 카드뉴스: 옆으로 넘기기 */
+.cards{display:flex;gap:var(--space-3);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:var(--space-2);-webkit-overflow-scrolling:touch}
+.cards a{flex:0 0 min(80%,360px);scroll-snap-align:start;border-radius:14px;overflow:hidden;border:1px solid var(--line);transition:transform .15s ease}
+.cards a:hover{transform:translateY(-2px)}
+.cards img{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion: reduce){.cards a{transition:none}.cards a:hover{transform:none}}
 /* 앞으로 일정 */
 .sched{list-style:none;margin:0;padding:0}
 .sched > li{display:grid;grid-template-columns:9.5em 1fr;gap:var(--space-1) var(--space-3);padding:var(--space-3) 0;border-bottom:1px dashed var(--line)}
@@ -285,6 +291,22 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li><span class="k">벽보 부착과 영상 방송 순서</span>: 후보 1명당 장수·붙이는 순서, 12. 17. 아침/점심, 출력 장수, 영상 방송 날짜·조회 시간</li>
     </ol>
     <p class="src">학급 방문 유세 날짜는 4차에서 정하지 않고 담당 선생님이 돌아온 뒤 안내해요. 정하지 못한 일이나 규정 해석이 갈리는 일은 선관위 회의를 열어 정해요. 궁금한 건 창의인성교육부 담당 선생님께.</p>
+  </div>
+  <div class="card rv">
+    <h3>📰 4차 회의 카드뉴스 <span class="pill">10장 · 회의 전에 읽고 와요</span></h3>
+    <p class="lead">옆으로 넘겨 보세요. 누르면 크게 열려요. 추천안은 «추천»일 뿐, 회의에서 정해요.</p>
+    <div class="cards" role="list">
+      <a role="listitem" href="election-m4/card1.png" target="_blank" rel="noopener"><img src="election-m4/card1.png" width="1080" height="1080" loading="lazy" decoding="async" alt="1. 선관위 4차 회의 안건 — 12. 4.(금)까지 점심시간에 정해요"></a>
+      <a role="listitem" href="election-m4/card2.png" target="_blank" rel="noopener"><img src="election-m4/card2.png" width="1080" height="1080" loading="lazy" decoding="async" alt="2. 안건 한눈에 보기"></a>
+      <a role="listitem" href="election-m4/card3.png" target="_blank" rel="noopener"><img src="election-m4/card3.png" width="1080" height="1080" loading="lazy" decoding="async" alt="3. 먼저 알려 줄 것"></a>
+      <a role="listitem" href="election-m4/card4.png" target="_blank" rel="noopener"><img src="election-m4/card4.png" width="1080" height="1080" loading="lazy" decoding="async" alt="4. 안건 2 — 12. 28. 소견 발표"></a>
+      <a role="listitem" href="election-m4/card5.png" target="_blank" rel="noopener"><img src="election-m4/card5.png" width="1080" height="1080" loading="lazy" decoding="async" alt="5. 안건 3 — 선거운동 장소·방법"></a>
+      <a role="listitem" href="election-m4/card6.png" target="_blank" rel="noopener"><img src="election-m4/card6.png" width="1080" height="1080" loading="lazy" decoding="async" alt="6. 안건 3 — 구역 돌기표(추천안)"></a>
+      <a role="listitem" href="election-m4/card7.png" target="_blank" rel="noopener"><img src="election-m4/card7.png" width="1080" height="1080" loading="lazy" decoding="async" alt="7. 안건 4 — 어기면 이렇게 처리"></a>
+      <a role="listitem" href="election-m4/card8.png" target="_blank" rel="noopener"><img src="election-m4/card8.png" width="1080" height="1080" loading="lazy" decoding="async" alt="8. 안건 5 — 과열·가족 관계 대비"></a>
+      <a role="listitem" href="election-m4/card9.png" target="_blank" rel="noopener"><img src="election-m4/card9.png" width="1080" height="1080" loading="lazy" decoding="async" alt="9. 안건 6 — 벽보 붙이기·영상 방송"></a>
+      <a role="listitem" href="election-m4/card10.png" target="_blank" rel="noopener"><img src="election-m4/card10.png" width="1080" height="1080" loading="lazy" decoding="async" alt="10. 회의 전에 준비해 와요"></a>
+    </div>
   </div>
 </section>
 
