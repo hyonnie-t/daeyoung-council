@@ -296,21 +296,37 @@ const AP_JUDGE_PROP = 'APPLY_2027_JUDGES';   // [{id, name, hash, on}]
 const AP_SCORE_SHEET = '임원_심사점수';
 const AP_SCORE_HEADERS = ['신청ID', '심사위원ID', '심사위원', '단계', '점수(JSON)', '합계', '메모', '고친 시각', '학번', '이름'];
 const APS = { APP: 0, JID: 1, JNAME: 2, STAGE: 3, JSON: 4, TOTAL: 5, MEMO: 6, AT: 7, SID: 8, NAME: 9 };
+/* 2026-12-01 평가표 확정(출처: 효니 말 «응, 만들어» — 기존·신규 같은 표, 선발 계획서 «단계별 평가표»·1차 서류 항목).
+ * 점수 기준(모든 항목 같음): 5 구체적 사례·근거 분명 / 3 있으나 일반적 / 1 없음·관련 없음(4·2는 그 사이).
+ * hint는 심사위원판·심사판 «채점 기준»에 보인다. 옛 2차 «문제 해결»(solve)은 coop·respect로 나눔. */
 const AP_STAGES = [
   { id: 'doc', label: '1차 서류', items: [
-    { id: 'motive', label: '지원 동기·포부', max: 5 },
-    { id: 'plan', label: '행사 기획(우리 학교에 맞게)', max: 5 },
-    { id: 'solve', label: '갈등 해소·문제 해결', max: 5 },
-    { id: 'drive', label: '주도성·성실성 사례', max: 5 }] },
+    { id: 'motive', label: '지원 동기·역할 이해', max: 5,
+      hint: '지원한 부서·자리에서 할 일을 알고, 하고 싶은 까닭이 자기 말로 적혀 있는가' },
+    { id: 'plan', label: '행사 평가·기획(우리 학교에 맞게)', max: 5,
+      hint: '우리 학교 장소·시간·학생 수에 맞게 실제로 할 수 있는 기획인가, 지난 행사의 좋은 점·고칠 점을 짚었는가' },
+    { id: 'solve', label: '갈등 해결 경험', max: 5,
+      hint: '언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가' },
+    { id: 'drive', label: '주도성·성실성 사례', max: 5,
+      hint: '시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가' }] },
   { id: 'talk', label: '2차 면접', items: [
-    { id: 'real', label: '서류 내용 확인(진정성)', max: 5 },
-    { id: 'speak', label: '말하기·소통', max: 5 },
-    { id: 'solve', label: '문제 해결', max: 5 },
-    { id: 'duty', label: '책임감·태도', max: 5 }] },
+    { id: 'real', label: '서류 내용 확인(진정성)', max: 5,
+      hint: '서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가' },
+    { id: 'coop', label: '협업 상황 판단(공통 질문)', max: 5,
+      hint: '모두에게 같은 상황 질문: 부원 사이 다툼·뒷말·일 미루기가 생기면 학생회 전체를 위해 어떻게 할지 구체적으로 답하는가' },
+    { id: 'respect', label: '존중·말투', max: 5,
+      hint: '다른 학생·다른 의견을 말할 때 깎아내리지 않고 존중하는 말로 하는가' },
+    { id: 'duty', label: '책임감·약속', max: 5,
+      hint: '회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가' },
+    { id: 'speak', label: '말하기·소통', max: 5,
+      hint: '질문을 알아듣고 요점 있게 답하는가' }] },
   { id: 'dept', label: '3차 부서 면접', items: [
-    { id: 'task', label: '부서 실습', max: 5 },
-    { id: 'know', label: '부서 일 이해', max: 5 },
-    { id: 'team', label: '협력', max: 5 }] }
+    { id: 'task', label: '부서 실습', max: 5,
+      hint: '부서 과제를 정해진 시간 안에 해냈는가(결과물로)' },
+    { id: 'know', label: '부서 일 이해', max: 5,
+      hint: '이 부서가 1년 동안 하는 일을 알고 있는가' },
+    { id: 'team', label: '함께 일하기', max: 5,
+      hint: '실습 중 다른 지원자·선배와 나누고 돕는가(본 행동으로)' }] }
 ];
 const AP_JUDGE_MAX = 12;
 const AP_JUDGE_WRONG_KEY = 'ap_judge_wrong';
