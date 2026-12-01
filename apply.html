@@ -1065,7 +1065,7 @@ function renderOpinionLogin(msg){
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 심사판(?teacher=1&mock=1, 비밀번호 test1)의 «선생님 의견 받기»에서 만든 번호로 들어와요.</p>':''}
   <header class="top"><h1>학생회 임원 지원자 · 선생님 의견</h1></header>
   <form class="card" id="opinionForm"><div class="field" style="margin-top:0"><label for="okey">입장 번호</label><input type="password" id="okey" required autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-  <p class="muted">학생회 담당 선생님께 받은 번호를 넣어 주세요. 선생님마다 번호가 달라요.</p>
+  <p class="muted">학생회 담당 선생님께 받은 번호를 넣어 주세요.</p>
   <p class="err" style="display:block" role="status">${esc(msg||'')}</p><button class="btn block" style="margin-top:var(--space-3)">들어가기</button></form>`;
   document.getElementById('opinionForm').addEventListener('submit',async e=>{e.preventDefault();OKEY=document.getElementById('okey').value.trim();await loadOpinion()});
 }
@@ -1083,8 +1083,8 @@ function renderOpinion(){
   <div class="tbar"><div class="top" style="margin:0"><h1>선생님 의견 · ${esc(OB.teacher.name)}</h1>
     <div class="row" style="flex:none"><button type="button" class="btn sm line" data-act="oReload">새로고침</button><button type="button" class="btn sm ghost" data-act="oOut">나가기</button></div></div></div>
   <section class="card" aria-labelledby="hOIntro"><h2 id="hOIntro">2027 학생회 임원 지원 학생 <span class="muted">(${esc(scopeText(OB.teacher.scope))})</span></h2>
-    <p>평소 학급·수업에서 본 모습을 한 줄로 남겨 주세요. 서류·면접 심사 때 참고해요.</p>
-    <p class="muted" style="margin-top:var(--space-2)">남기신 의견은 <b>학생회 담당 교사만</b> 봐요. 학생, 학생 심사위원(회장단), 다른 선생님에게는 보이지 않아요. 여기엔 선생님이 쓰신 의견만 보이고, 지울 수도 있어요.</p>
+    <p>평소 학급·수업에서 본 모습을 한 줄로 남겨 주세요. 서류·면접 심사 때 참고해요. <b>의견 맨 앞에 담임 반이나 과목을 적어 주세요</b>(예: 1-3 담임, 2학년 국어).</p>
+    <p class="muted" style="margin-top:var(--space-2)">학생과 학생 심사위원(회장단)에게는 보이지 않아요. 같은 입장 번호로 들어온 선생님끼리는 남긴 의견이 여기 함께 보이고 지울 수도 있어요.</p>
     <p class="prog" role="status" style="margin-top:var(--space-2)"><b id="oDone">${done}</b> / ${OB.rows.length}명 의견 남김</p>
   </section>
   <section class="card" aria-labelledby="hOList"><h2 id="hOList">지원자</h2>
@@ -1105,7 +1105,7 @@ function oCard(r){
     ${ops.length?`<ul class="myops">${ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span><span>${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="oDel" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')}</ul>`:''}
     <form class="oform" data-oform="${sid}">
       <label class="visually-hidden" for="oT-${sid}">${esc(r.name)} 평가</label><select id="oT-${sid}"><option value="">평가 고르기</option>${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
-      <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 의견</label><input id="oX-${sid}" maxlength="300" placeholder="한 줄 의견">
+      <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 의견</label><input id="oX-${sid}" maxlength="300" placeholder="담임 반·과목 먼저 + 한 줄 의견">
       <button class="btn xs line">남기기</button></form>
   </article>`;
 }
@@ -1389,9 +1389,9 @@ function opinionSection(){
     <ul class="tlist">${ts.map(t=>`<li><span><b>${esc(t.name)}</b> ${t.on?'':'<span class="bd">꺼짐</span>'} <span class="muted">· ${esc(scopeText(t.scope))} · 의견 ${opCountBy(t.id)}건</span></span>
       <span class="row" style="flex:none"><button type="button" class="btn xs ghost" data-act="tReissue" data-id="${esc(t.id)}">번호 새로 만들기</button><button type="button" class="btn xs ghost" data-act="tToggle" data-id="${esc(t.id)}">${t.on?'끄기':'켜기'}</button></span></li>`).join('')||'<li class="empty">아직 없어요. 아래에 선생님을 적어 번호를 만들어 주세요.</li>'}</ul>
     <div class="field" style="margin-top:var(--space-3)"><label for="tAddList">번호 만들 선생님 <span class="muted" style="font-weight:400">(한 줄에 한 분)</span></label>
-      <textarea id="tAddList" rows="4" maxlength="1200" placeholder="1-3 담임&#10;2-5 담임&#10;2학년부장"></textarea></div>
+      <textarea id="tAddList" rows="4" maxlength="1200" placeholder="선생님 공용&#10;(반·학년마다 따로 줄 땐 1-3 담임, 2학년부장처럼)"></textarea></div>
     <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="tAdd">번호 만들기</button><span class="muted">이름이 «1-3»이나 «1학년 3반»으로 시작하면 그 반 지원자만, «2학년»으로 시작하면 그 학년만, 나머지는 전체가 보여요.</span></p>
-    <p class="muted" style="margin-top:var(--space-2)">주소는 <b>apply.html?opinion=1</b>이에요. 선생님은 이름·학번·구분·지망만 보고 의견(좋음/보통/걱정·한 줄)을 남기며, 자기가 쓴 의견만 보이고 지울 수 있어요. 남긴 의견은 이 심사판 카드의 «선생님 기록»에만 보여요 — 심사위원판(회장단)·학생 화면에는 안 보여요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">주소는 <b>apply.html?opinion=1</b>이에요. 선생님은 이름·학번·구분·지망만 보고 의견(좋음/보통/걱정·한 줄)을 남겨요. 같은 번호를 쓰는 선생님끼리는 서로의 의견이 보이고 지울 수 있어요 — 번호 하나를 여러 분께 드릴 땐 의견 앞에 반·과목을 적는다고 안내돼요. 남긴 의견은 이 심사판 카드의 «선생님 기록»에만 보여요 — 심사위원판(회장단)·학생 화면에는 안 보여요.</p>
   </section>`;
 }
 async function teacherOp(body){
