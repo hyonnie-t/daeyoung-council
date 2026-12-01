@@ -3,10 +3,17 @@
     ".read": false,
     ".write": false,
 
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+
     "tasks": {
       ".read": "auth != null",
       "$id": {
-        ".write": "auth != null",
+        ".write": "auth != null && (newData.exists() || root.child('admins').child(auth.uid).val() === true)",
         ".validate": "newData.child('title').isString() && newData.child('title').val().length <= 300 && (!newData.child('memo').exists() || (newData.child('memo').isString() && newData.child('memo').val().length <= 2000))"
       }
     },
@@ -14,7 +21,7 @@
     "events": {
       ".read": "auth != null",
       "$id": {
-        ".write": "auth != null",
+        ".write": "auth != null && (newData.exists() || root.child('admins').child(auth.uid).val() === true)",
         ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 200"
       }
     },
@@ -29,13 +36,13 @@
 
     "notice": {
       ".read": "auth != null",
-      ".write": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
       ".validate": "newData.isString() && newData.val().length <= 1000"
     },
 
     "attList": {
       ".read": "auth != null",
-      ".write": "auth != null && newData.exists()"
+      ".write": "auth != null && newData.exists() && root.child('admins').child(auth.uid).val() === true"
     },
 
     "checkin": {
@@ -52,7 +59,7 @@
       ".read": "auth != null",
       "$date": {
         "$name": {
-          ".write": "auth != null",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
           ".validate": "newData.child('status').isString()"
         }
       }
