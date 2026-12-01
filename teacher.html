@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>2027 학생회장 선거 담임 안내</title>
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 레이아웃: 위에 고정 메뉴, 한 줄 기둥 — 크게 달라진 점 2가지 → 부탁드리는 일 → 일정 → 그 밖에 달라진 점 → 자주 묻는 질문 */
+:root{
+  --bg:#f5f8f7; --surface:#ffffff; --fg:#1b2a26; --muted:#46544f; --line:#d9e3df;
+  --accent:#17684f; --accent-soft:#e3f1ec; --warn:#b4323f; --warn-soft:#fbe9eb; --note-soft:#fff6d9;
+  --font:'Noto Sans KR','Malgun Gothic','맑은 고딕',system-ui,sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:16px; --space-4:24px; --space-5:32px; --space-6:48px; --space-7:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121a18; --surface:#1a2522; --fg:#e5eeeb; --muted:#9fb0aa; --line:#2c3a36;
+  --accent:#7fd0b2; --accent-soft:#1f3a32; --warn:#f08c97; --warn-soft:#3a2226; --note-soft:#353018; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121a18; --surface:#1a2522; --fg:#e5eeeb; --muted:#9fb0aa; --line:#2c3a36;
+  --accent:#7fd0b2; --accent-soft:#1f3a32; --warn:#f08c97; --warn-soft:#3a2226; --note-soft:#353018; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.65;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-4)}
+main.pad{padding-block:var(--space-4) var(--space-6)}
+h1{font-size:24px;margin:0;text-wrap:balance}
+h2{font-size:18px;margin:0;text-wrap:balance}
+h3{font-size:15px;margin:0}
+.sub{color:var(--muted);margin:var(--space-2) 0 0}
+header.top{padding-block:var(--space-5) 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+nav .wrap{flex-direction:row;gap:var(--space-2);overflow-x:auto;padding-block:var(--space-2);scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{flex:none;display:inline-flex;align-items:center;height:40px;padding:0 var(--space-3);border-radius:20px;border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
+nav a:hover{border-color:var(--accent);color:var(--accent)}
+nav a.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.block{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-3)}
+.big>div{background:var(--accent-soft);border-radius:8px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.big .k{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+.big .v{font-size:26px;font-weight:900;line-height:1.3;text-wrap:balance}
+.big .was{font-size:14px;color:var(--muted)}
+.big .was s{text-decoration-thickness:1px}
+.big p{margin:0;font-size:14px}
+ol,ul{margin:0;padding-left:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.ask{list-style:none;padding:0;gap:var(--space-3)}
+.ask li{display:grid;grid-template-columns:32px 1fr;gap:var(--space-3);align-items:start}
+.ask .n{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-weight:700}
+.ask li>div{min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.todo{list-style:none;padding:0;gap:var(--space-3)}
+.todo li{display:grid;grid-template-columns:128px 1fr;gap:var(--space-3);align-items:baseline}
+.todo .d{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.todo li>div{min-width:0}
+.small{color:var(--muted);font-size:13px}
+.note{background:var(--note-soft);border-radius:8px;padding:var(--space-3);font-size:14px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{text-align:left;padding:var(--space-2);border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-3)}
+.diff>div{border:1px solid var(--line);border-radius:6px;padding:var(--space-3);min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.diff .was{color:var(--muted);font-size:13px}
+.diff .now{font-weight:500}
+.head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.tabs{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tabs button{font:inherit;font-size:13px;height:32px;padding:0 var(--space-3);border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;transition:background .15s,color .15s}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
+.faq{display:flex;flex-direction:column;gap:var(--space-2)}
+details{border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+summary{cursor:pointer;padding:var(--space-2) var(--space-3);font-weight:500;list-style:none;display:flex;gap:var(--space-2);align-items:center;min-height:40px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"Q";font-weight:700;color:var(--accent);flex:none}
+details[open] summary{border-bottom:1px solid var(--line)}
+details .a{padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);animation:open .18s ease-out}
+details .a p{margin:0}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:480px){.todo li{grid-template-columns:1fr;gap:var(--space-1)}.big .v{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+
+</head>
+<body>
+<header class="top pad"><div class="wrap">
+  <div>
+    <h1>2027학년도 학생회장·부회장 선거 담임 선생님 안내</h1>
+    <p class="sub">창의인성교육부 학생자치 담당 · 2026. 11. 13. 공고 기준</p>
+  </div>
+</div></header>
+
+<nav class="pad" aria-label="바로 가기"><div class="wrap">
+  <a href="#change">달라진 점</a>
+  <a href="#ask">부탁드리는 일</a>
+  <a href="#todo">날짜별 할 일</a>
+  <a href="#cal">전체 일정</a>
+  <a href="#faq">자주 묻는 질문</a>
+</div></nav>
+
+<main class="pad"><div class="wrap">
+
+  <section class="block" id="change" aria-labelledby="h-change">
+    <h2 id="h-change">올해 크게 달라진 점</h2>
+    <div class="big">
+      <div>
+        <span class="k">투표 방법</span>
+        <span class="v">종이 대신<br>교실 PC 전자투표</span>
+        <span class="was">작년: <s>종이 투표용지</s></span>
+        <p>12. 28.(월) 6교시, 학급회장 선거 때와 같은 학급투표프로그램을 씁니다.</p>
+      </div>
+      <div>
+        <span class="k">투표하는 학생</span>
+        <span class="v">3학년도<br>투표합니다</span>
+        <span class="was">작년: <s>1·2학년만</s></span>
+        <p>1~3학년 전교생이 투표합니다. 12. 18. 유권자 교육도 3학년이 함께합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="ask" aria-labelledby="h-ask">
+    <h2 id="h-ask">부탁드리는 일</h2>
+    <ol class="ask">
+      <li><span class="n">1</span><div><b>안내문 게시·학급 안내</b><span class="small">학급함에 넣어 드린 A4 안내문을 게시판에 붙이고, 학생들에게 한 번 안내해 주세요.</span></div></li>
+      <li><span class="n">2</span><div><b>출마 권유(1·2학년)</b><span class="small">관심 있는 학생에게 권해 주세요. 2학년은 학생회장·3학년 부회장, 1학년은 2학년 부회장 후보로 나갈 수 있습니다.</span></div></li>
+      <li><span class="n">3</span><div><b>담임 추천서(선택)</b><span class="small">학생이 부탁하면 판단에 따라 써 주세요. 양식은 학생이 가져오며, <a href="https://hyonnie-t.github.io/daeyoung-council/candidate.html">후보 안내 페이지</a>에서도 내려받을 수 있습니다. 마감 12. 4.(금) 16:30</span></div></li>
+      <li><span class="n">4</span><div><b>투표 전 한마디</b><span class="small">투표 날 아침 조회 때 “후보가 누구와 가까운지보다 공약을 보고, 누구를 찍었는지는 서로 묻지 않기”를 한 번 말씀해 주세요. 6교시 투표 때는 투표 화면이 다른 학생에게 보이지 않게 해 주세요.</span></div></li>
+    </ol>
+  </section>
+
+  <section class="block" id="todo" aria-labelledby="h-todo">
+    <h2 id="h-todo">날짜별 할 일</h2>
+    <ul class="todo">
+      <li><span class="d">11. 13.~11. 20.</span><div>안내문 게시·학급 안내, 출마 권유(1·2학년)</div></li>
+      <li><span class="d">11. 23.~12. 4.</span><div>담임 추천서(학생이 부탁할 때)</div></li>
+      <li><span class="d">12. 21.~12. 24.</span><div>아침 조회 때 학급 방문 유세(2~3일) <span class="small">(방문 날짜는 추후 안내)</span></div></li>
+      <li><span class="d">12. 18.(금) 6교시</span><div>유권자 교육 전교 방송(약 25분, 담당교사·선거관리위원장 진행): 성숙한 유권자 되기, 공명선거 안내. <b>방송이 끝나면 교실 PC로 모든 후보 홍보 영상</b>(회장단 → 부회장, 각각 기호 순, 한 파일, 약 12~16분)을 틀어 주세요. 큰 파일이라 방송으로는 끊겨 교실에서 틉니다 <span class="small">(영상 파일과 담임 안내 1쪽은 따로 보내 드림, 6교시 전에 교실 PC에 내려받아 두기)</span></div></li>
+      <li><span class="d">12. 28.(월) 아침 조회</span><div>투표 전 한마디(공약 보고 뽑기, 누구 찍었는지 묻지 않기)</div></li>
+      <li><span class="d">12. 28.(월) 5교시</span><div>후보 소견 발표·질의응답 방송</div></li>
+      <li><span class="d">12. 28.(월) 6교시</span><div>교실 PC 투표(화면이 다른 학생에게 안 보이게), 개표 결과지 확인·서명·봉인 제출(학급회장과 함께) <span class="small">(방법은 추후 안내)</span></div></li>
+    </ul>
+  </section>
+
+  <section class="block" id="cal" aria-labelledby="h-cal">
+    <h2 id="h-cal">전체 일정</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>날짜</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td>11. 23.(월)~12. 4.(금) 16:30</td><td>후보 등록(창의인성교육부)</td></tr>
+          <tr><td>12. 8.(화) 방과후</td><td>후보자·선거운동원 교육, 기호 추첨</td></tr>
+          <tr><td>12. 11.(금) 23:59</td><td>홍보 포스터·영상 제출(기호 넣어 제출 링크로)</td></tr>
+          <tr><td>12. 9.(수)</td><td>입후보 결과 공고(최종)</td></tr>
+          <tr><td>12. 14.~12. 16.</td><td>1·2학년 기말고사 — 선거운동 없음</td></tr>
+          <tr><td>12. 17.(목)~12. 28.(월) 점심</td><td>선거운동(등교 08:10~08:30·점심 12:50~13:15, 학교 안에서만), 후보 벽보 게시</td></tr>
+          <tr><td>12. 18.(금) 6교시</td><td>유권자 교육 방송 + 교실에서 모든 후보 홍보 영상(공명선거 협조문 안내 포함)</td></tr>
+          <tr><td>12. 28.(월) 5·6교시</td><td>소견 발표·질의응답 방송 / 투표·개표</td></tr>
+          <tr><td>12. 29.(화)</td><td>당선 공고 <span class="small">(재검표 요청 12. 31.(목) 16:30까지)</span></td></tr>
+          <tr><td>2027. 1. 5.(화)</td><td>당선증 수여</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>그 밖에 달라진 점</h3>
+    <div class="diff">
+      <div><h3>투표 순서</h3><span class="now">2번 투표: ① 학생회장·3학년 부회장 → ② 2학년 부회장</span></div>
+      <div><h3>결석·조퇴</h3><span class="now">6교시에 없으면 기권, 부재자 투표 없음</span></div>
+      <div><h3>PC 고장</h3><span class="now">반 전체가 시청각실 예비 투표소에서 투표</span></div>
+      <div><h3>후보 서류</h3><span class="now">7가지를 등록 때 한꺼번에, 소견 발표문 새로 생김, 공약은 2개, 포스터·영상은 기호 추첨 뒤 12. 11.까지 파일로</span></div>
+      <div><h3>선거운동</h3><span class="now">등교 시간·점심시간에만, 운동원 4명 이내</span></div>
+      <div><h3>온라인</h3><span class="now">SNS·단톡·DM 홍보, 후보 포스터 공유 금지(후보가 아닌 학생도)</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="faq" aria-labelledby="h-faq">
+    <div class="head"><h2 id="h-faq">자주 묻는 질문</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-s" aria-selected="true" data-show="faq-s">학생이 물을 때</button>
+        <button type="button" role="tab" id="tab-t" aria-selected="false" data-show="faq-t">선생님 궁금증</button>
+      </div>
+    </div>
+
+    <div class="faq" id="faq-s" role="tabpanel" aria-labelledby="tab-s">
+      <details><summary>3학년도 투표하나요?</summary><div class="a"><p>네. 올해는 1~3학년 전교생이 투표합니다.</p></div></details>
+      <details><summary>회장으로 나갈지, 부회장으로 나갈지 골라서 등록하나요?</summary><div class="a">
+        <p>고르지 않습니다. 지금 2학년은 «3학년 회장단» 후보로 한 번 등록합니다.</p>
+        <p>가장 많이 득표한 후보가 <b>학생회장</b>, 회장과 다른 성별 후보 중 가장 많이 득표한 후보가 <b>3학년 부회장</b>이 됩니다. 지금 1학년은 2학년 부회장 후보로 등록합니다.</p></div></details>
+      <details><summary>벌점이나 징계 받은 적이 있어도 나갈 수 있나요?</summary><div class="a">
+        <p>네. 성적·벌점·징계 이력·성별로 입후보를 막지 않습니다.</p>
+        <p class="small">당선 뒤 교내봉사 이상의 징계를 받으면 선거관리위원회 심의로 자격이 정지되거나 해임될 수 있습니다(학생회 규정 제20조).</p></div></details>
+      <details><summary>서류는 무엇을, 어디서 받아서 내나요?</summary><div class="a">
+        <p>양식은 창의인성교육부에서 받거나 <a href="https://hyonnie-t.github.io/daeyoung-council/candidate.html">후보 안내 페이지</a>에서 내려받아 <b>12. 4.(금) 16:30까지 한꺼번에</b> 냅니다.</p>
+        <p>입후보 신청서(학부모 확인), 담임 추천서, 후보 추천서, 선거운동원 명단, 자기소개서, 공약 및 이행 계획서(공약 2개), 소견 발표문 — 7가지를 종이로 냅니다.</p>
+        <p>홍보 포스터·홍보 영상은 12. 8. 기호 추첨 뒤 기호를 넣어 <b>12. 11.(금) 23:59까지</b> 후보 안내 페이지의 제출 링크로 냅니다.</p></div></details>
+      <details><summary>후보 추천서 서명은 몇 명 받아야 하나요?</summary><div class="a">
+        <p>재학생 <b>50명 이상</b> 자필 서명입니다. 한 학생이 여러 후보에게 서명해도 됩니다.</p>
+        <p>선거관리위원은 서명할 수 없습니다.</p></div></details>
+      <details><summary>포스터를 친구나 가족이 만들어 줘도 되나요?</summary><div class="a">
+        <p>안 됩니다. 후보가 직접 만들어야 합니다(외주 금지).</p>
+        <p>모든 후보 A1 세로로 만들어 내고(2학년 부회장 후보 벽보는 학생회가 A2로 줄여 출력), 후보 1명당 2종까지(얼굴·홍보 문구 1종, 공약 1종 권장). 얼굴은 본인임을 알아볼 수 있게 넣습니다. 영상은 1분 30초 이내(꼭 필요하면 2분)입니다.</p></div></details>
+      <details><summary>쉬는 시간이나 하교 때 홍보해도 되나요?</summary><div class="a">
+        <p>안 됩니다. 선거운동은 <b>등교 시간(08:10~08:30)과 점심시간(12:50~13:15)</b>에 학교 안에서만 합니다.</p>
+        <p>기간은 12. 17.(목)~12. 28.(월) 점심까지이고, 12. 14.~16. 기말고사 기간에는 하지 않습니다. 선거운동원은 4명 이내입니다.</p></div></details>
+      <details><summary>인스타 스토리에 «나 출마해» 정도는 올려도 되나요?</summary><div class="a">
+        <p>안 됩니다. 후보·운동원의 개인 SNS에 선거 관련 글을 올리는 것도 안 됩니다. 단톡방 홍보, DM 지지 부탁, 후보 포스터 공유도 금지이고, 후보가 아닌 학생이 공유하는 것도 안 됩니다.</p>
+        <p>어기면 선거관리위원회가 경고하거나 후보 자격을 박탈합니다.</p></div></details>
+      <details><summary>투표하는 날 조퇴하면 나중에 투표할 수 있나요?</summary><div class="a"><p>없습니다. 6교시에 자리에 없으면(결석·조퇴 등) 기권이 되고 부재자 투표는 하지 않습니다.</p></div></details>
+      <details><summary>후보가 한 명뿐이거나, 같은 성별만 나오면요?</summary><div class="a">
+        <p>후보가 1명이면 선거관리위원회가 찬반 투표나 무투표 당선을 정합니다.</p>
+        <p>후보가 없거나 3학년 회장단 후보가 모두 같은 성별이어도 등록을 다시 받지 않고, 처리 방법을 선거관리위원회가 정해 12. 9. 입후보 결과 공고에 밝힙니다.</p></div></details>
+      <details><summary>결과는 언제 나오나요?</summary><div class="a"><p>12. 29.(화) 당선 공고가 나옵니다. 결과에 이의가 있는 후보는 12. 31.(목) 16:30까지 선거관리위원회에 서면으로 재검표를 요청할 수 있습니다.</p></div></details>
+    </div>
+
+    <div class="faq" id="faq-t" role="tabpanel" aria-labelledby="tab-t" hidden>
+      <details><summary>3학년 학급도 투표 준비를 해야 하나요?</summary><div class="a"><p>네. 3학년도 12. 28.(월) 6교시에 교실 PC로 투표하고, 12. 18.(금) 6교시 유권자 교육도 함께합니다.</p></div></details>
+      <details><summary>담임 추천서는 꼭 써 주어야 하나요?</summary><div class="a"><p>아닙니다. 학생을 보시고 판단해 주세요. 양식은 학생이 창의인성교육부에서 받거나 <a href="https://hyonnie-t.github.io/daeyoung-council/candidate.html">후보 안내 페이지</a>에서 내려받아 옵니다.</p></div></details>
+      <details><summary>투표 날 6교시에 담임은 무엇을 하나요?</summary><div class="a">
+        <p>교실 PC로 학급투표프로그램을 열어 ① 학생회장·3학년 부회장 → ② 2학년 부회장 순서로 2번 투표합니다.</p>
+        <p>끝나면 개표 결과지를 학급회장과 확인·서명하고 봉인해 제출해 주세요. 자세한 방법은 12월에 안내드리겠습니다.</p></div></details>
+      <details><summary>교실 PC가 안 켜지거나 프로그램이 안 되면요?</summary><div class="a"><p>반 전체가 시청각실 예비 투표소로 와서 투표합니다. 종이 투표용지는 준비하지 않습니다.</p></div></details>
+      <details><summary>12. 18. 6교시 유권자 교육은 무엇을 하나요?</summary><div class="a"><p>먼저 전교 방송(약 25분)으로 담당교사와 선거관리위원장이 «성숙한 유권자»(선거의 네 가지 원칙, 인기 투표가 아닌 대표 뽑기, 비밀 투표, 다른 선택 존중)와 공명선거 규칙을 안내합니다. 학생 활동은 없고 교실 TV로 방송만 켜 주시면 됩니다.</p><p><b>방송이 끝나면 교실 PC로 모든 후보 홍보 영상</b>(3학년 회장단 → 2학년 부회장, 각각 기호 순, 한 파일로 이어 붙임, 약 12~16분)을 틀어 주세요. 큰 파일은 방송에서 끊겨 교실에서 틉니다. 파일은 창의인성교육부가 메신저로 보내 드리니 6교시 전에 교실 PC 바탕화면에 내려받아 두시고, 영상 사이에 후보에 대한 말은 덧붙이지 않아 주세요.</p><p>후보에게 묻고 싶은 학생은 «질문 쪽지»(반마다 A4 2장, 한 장에 6개)에 적어 학급회장에게 내고, 학급회장이 «학급 질문 모음지»에 모아 12. 21.(월)까지 창의인성교육부에 냅니다.</p></div></details>
+      <details><summary>학생이 SNS에 선거 글을 올린 걸 봤어요.</summary><div class="a"><p>창의인성교육부에게 알려 주세요. 경고·삭제나 후보 자격 박탈은 선거관리위원회가 정합니다.</p></div></details>
+      <details><summary>쉬는 시간에 후보가 우리 반에 유세하러 와도 되나요?</summary><div class="a"><p>안 됩니다. 선거운동은 등교 시간과 점심시간에만 합니다. 학급 방문 유세는 선관위가 정한 날 아침 조회 때 하며, 날짜는 미리 알려 드리겠습니다.</p></div></details>
+    </div>
+  </section>
+
+  <p class="sub">근거: 2027학년도 학생회장 및 부회장 선거 공고(2026. 11. 13.), 2027학년도 학생회장 및 부회장 선거 계획, 학생회 규정. 문의: 창의인성교육부</p>
+</div></main>
+
+<script>
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');document.getElementById(x.dataset.show).hidden=(x!==b)});
+  });
+});
+const links=[...document.querySelectorAll('nav a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+function mark(){let cur=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)cur=i});links.forEach((a,i)=>a.classList.toggle('on',i===cur))}
+addEventListener('scroll',mark,{passive:true});mark();
+</script>
+</body>
+</html>
