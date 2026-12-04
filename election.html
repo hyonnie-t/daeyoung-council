@@ -85,6 +85,12 @@ h2{font-size:clamp(20px,3.4vw,24px);margin:0 0 var(--space-2);display:flex;align
 .cards a:hover{transform:translateY(-2px)}
 .cards img{display:block;width:100%;height:auto}
 @media (prefers-reduced-motion: reduce){.cards a{transition:none}.cards a:hover{transform:none}}
+.cal-card{margin:0 auto;max-width:540px}
+.cal-card a{display:block;border-radius:14px;overflow:hidden;border:1px solid var(--line);transition:transform .15s ease}
+.cal-card a:hover{transform:translateY(-2px)}
+.cal-card img{display:block;width:100%;height:auto}
+.cal-card figcaption{margin-top:var(--space-2);font-size:.9em;color:var(--sub);text-align:center}
+@media (prefers-reduced-motion: reduce){.cal-card a{transition:none}.cal-card a:hover{transform:none}}
 /* 앞으로 일정 */
 .sched{list-style:none;margin:0;padding:0}
 .sched > li{display:grid;grid-template-columns:9.5em 1fr;gap:var(--space-1) var(--space-3);padding:var(--space-3) 0;border-bottom:1px dashed var(--line)}
@@ -169,6 +175,10 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
 <section id="sched">
   <h2>🗓️ 앞으로 일정</h2>
   <p class="lead">선거 계획·회의 결정에 따른 날짜예요. 초록 칸이 선관위가 할 일이에요. 지난 일정은 흐리게 보여요.</p>
+  <div class="card rv">
+    <figure class="cal-card"><a href="election-dec-calendar.png" target="_blank" rel="noopener"><img src="election-dec-calendar.png" width="1080" height="1350" loading="lazy" decoding="async" alt="선관위 12월 일정표: 12. 7. 아침 공약 모음 받기, 12. 8. 방과후 후보·운동원 교육과 기호 추첨·공약 점검 회의, 12. 9. 아침 의견지·입후보 공고, 12. 9.~11. 공약 점검(후보 답 11일 16:30까지), 12. 11. 포스터·영상 마감(USB 16:30, 패들렛 23:59)과 점검 모임, 12. 14.~16. 기말고사로 쉼, 12. 16. 방과후 점검 모임, 12. 17. 아침 벽보 붙이기·선거운동 시작, 12. 18. 6교시 후보 영상 방송·회의록과 기록지 전달"></a>
+      <figcaption>12. 7.~12. 18. 선관위 일정 달력 · 누르면 크게 보여요</figcaption></figure>
+  </div>
   <div class="card rv">
     <p class="sched-month">12월 첫 주 · 등록 마감과 4차 회의</p>
     <ul class="sched">
