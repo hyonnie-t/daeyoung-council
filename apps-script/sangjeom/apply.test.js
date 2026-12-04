@@ -330,7 +330,19 @@ ok('종이: 글 읽기', A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.do
 ok('종이: 그림 읽기는 나뉜 칸을 이어 붙임', A({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).img === JPG(100000));
 ok('종이: 없는 쪽 not_found', A({ action: 'apAdminPaperImg', sid: '10305', n: 3 }).error === 'not_found');
 ok('종이: 비밀번호 없으면 글·그림 못 읽음', POST({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).error === 'no_auth');
-ok('종이: 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('하고 싶어요') && !('papers' in J({ action: 'apJudge', jkey: re.code })));
+{ // 심사위원판: 쪽 수만 첫 화면에, 글·스캔은 심사위원 번호로 따로(초안·특이는 빼고, 2026-12-04)
+  const jb0 = J({ action: 'apJudge', jkey: re.code });
+  const vis = jb0.rows.some(x => x.sid === '10305');
+  ok('종이(심사위원): 첫 화면엔 쪽 수·양식만', !JSON.stringify(jb0).includes('하고 싶어요') && !JSON.stringify(jb0).includes('/9j/') && (vis ? jb0.papers['10305'].pages === 2 && jb0.papers['10305'].form === '신규' && !('total' in jb0.papers['10305']) && !('name' in jb0.papers['10305']) : !jb0.papers['10305']));
+  const jd = J({ action: 'apJudgePaperDoc', jkey: re.code, sid: '10305' }), ji = J({ action: 'apJudgePaperImg', jkey: re.code, sid: '10305', n: 1 });
+  if (vis) {
+    ok('종이(심사위원): 옮긴 글은 오되 초안·특이는 안 옴', jd.ok && jd.paper.doc.답['1. 동기'] === '하고 싶어요' && !JSON.stringify(jd).includes('흐림') && !JSON.stringify(jd).includes('보통') && !('draft' in jd.paper) && !('total' in jd.paper));
+    ok('종이(심사위원): 스캔 읽기', ji.ok && ji.img === JPG(100000));
+  } else ok('종이(심사위원): 안 보이는 신청은 못 엶', jd.error === 'not_found' && ji.error === 'not_found');
+  ok('종이(심사위원): 번호 틀리면 no_auth', J({ action: 'apJudgePaperDoc', jkey: 'zzzz-zzzz', sid: '10305' }).error === 'no_auth' && J({ action: 'apJudgePaperImg', jkey: 'zzzz-zzzz', sid: '10305', n: 1 }).error === 'no_auth');
+  ok('종이(심사위원): 신청 없는 학번은 not_found', J({ action: 'apJudgePaperDoc', jkey: re.code, sid: '10338' }).error === 'not_found');
+  ok('종이(심사위원): 선생님 의견 번호로는 못 엶', J({ action: 'apJudgePaperImg', jkey: reCode, sid: '10305', n: 1 }).error === 'no_auth');
+}
 ok('종이: 선생님 의견판엔 안 감', !('papers' in O(reCode, { action: 'apOpinion' })) && !JSON.stringify(O(reCode, { action: 'apOpinion' })).includes('흐림'));
 ok('종이: 심사위원·선생님 번호로 종이 경로 못 엶', POST({ action: 'apAdminPaperDoc', sid: '10305', key: re.code }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1, key: reCode }).error === 'no_auth');
 r = pput({ imgs: [JPG(5)], check: true });

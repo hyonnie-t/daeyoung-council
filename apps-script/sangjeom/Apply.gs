@@ -388,7 +388,7 @@ function apJudgePost_(data) {
   if (g.err) return g.err;
   const apps = apRows_().rows.filter(function (r) { return !apOpinionHidden_(r); }).map(apJudgeApp_);
   const mine = apScoreRows_().rows.filter(function (r) { return String(r[APS.JID]) === g.judge.id; }).map(apScoreView_);
-  return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(g.judge), stages: AP_STAGES, rows: apps, mine: mine });
+  return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(g.judge), stages: AP_STAGES, rows: apps, mine: mine, papers: apJudgePapers_(apps) });
 }
 
 /* action=apJudgeScore {jkey, app, stage, scores:{항목:점수}, memo} → 내 점수 저장(같은 신청서·단계면 덮어씀). 항목은 모두 채워야 한다 */
@@ -764,7 +764,7 @@ function apAdminPaperPost_(data) {
  *    학생 한 명씩 apAdminPaperPut으로 보낸다. 스캔은 공개 레포에 두지 않고 이 시트에만 둔다(학생 손글씨·실명).
  *  - 옮긴 글은 «임원_종이지원서» 탭(학번마다 한 줄), 스캔은 숨긴 «임원_종이그림» 탭(쪽마다 한 줄, JPEG base64를 45,000자씩 잘라 여러 칸).
  *    드라이브 폴더를 쓰지 않은 까닭: 드라이브 권한을 새로 더하면 효니가 편집기에서 다시 허락하기 전까지 상점·심사판 서버 전체가 멈춘다.
- *  - 심사판 비밀번호(apAdminGate_)로만 읽는다. 심사위원판·선생님 의견판·학생 화면 경로는 이 탭을 읽지 않는다.
+ *  - 심사판 비밀번호(apAdminGate_)로 읽는다. 심사위원판은 2026-12-04부터 스캔·옮긴 글만(apJudgePaperDoc·Img, 초안 점수·특이는 빼고). 선생님 의견판·학생 화면 경로는 이 탭을 읽지 않는다.
  *  - «학번 확인»: 손글씨 학번이 흐린 지원서. 효니가 신청 명단과 맞춰 «맞음»(표시 지움) 또는 «다른 학번으로 옮기기»(apAdminPaperFix).
  *  - 2027. 3. «임명 뒤 파기» 때 두 탭도 같이 지운다. */
 const AP_PDOC_SHEET = '임원_종이지원서';
@@ -911,15 +911,54 @@ function apAdminPaperImgPost_(data) {
   if (!sid || !Number.isInteger(n) || n < 1 || n > AP_PIMG_MAXPAGES) return sjErr_('bad_input');
   const blocked = apAdminGate_(data);
   if (blocked) return blocked;
+  const img = apPimgGet_(sid, n);
+  return img ? json_({ ok: true, sid: sid, n: n, img: img }) : sjErr_('not_found');
+}
+// 스캔 한 쪽(나뉜 칸을 이어 붙이고 앞머리 i를 뗌). 없으면 ''
+function apPimgGet_(sid, n) {
   const sh = apPimgSheet_(), idx = apPimgIndex_(sh);
   for (let j = 0; j < idx.length; j++) {
     if (String(idx[j][0]) !== sid || Number(idx[j][1]) !== n) continue;
     const parts = Math.min(Number(idx[j][2]) || 0, AP_PIMG_MAXCH);
-    if (!parts) break;
-    const img = sh.getRange(j + 2, 4, 1, parts).getValues()[0].map(function (c) { c = String(c); return c.charAt(0) === AP_PIMG_PRE ? c.slice(1) : c; }).join('');
-    return json_({ ok: true, sid: sid, n: n, img: img });
+    if (!parts) return '';
+    return sh.getRange(j + 2, 4, 1, parts).getValues()[0].map(function (c) { c = String(c); return c.charAt(0) === AP_PIMG_PRE ? c.slice(1) : c; }).join('');
   }
-  return sjErr_('not_found');
+  return '';
+}
+
+/* ── 심사위원판에서 종이 지원서 스캔·옮긴 글 보기(2026-12-04, 출처: 효니 말 «박문희 선생님 심사위원판(채점판에는 스캔 바로 보이는 게 좋을 거 같은데)», «스캔본 보고 바로 채점하게») ──
+ *  - 심사위원 번호(apJudgeGate_)로, 심사위원판에 보이는 신청(취소·보관·불합격 아님, apOpinionHidden_)의 학번만 연다.
+ *  - 주는 것: 스캔 쪽, 옮긴 글(답)·지망·자리. 안 주는 것: Claude 초안 점수·근거, «특이»(옮긴 사람 메모), 학번 확인, 스캔 이름. */
+function apJudgePapers_(apps) {
+  const all = apPdocMap_(), m = {};
+  apps.forEach(function (a) { const p = all[a.sid]; if (p) m[a.sid] = { form: p.form, pages: p.pages }; });
+  return m;
+}
+function apJudgeSidOk_(sid) {
+  return apRows_().rows.some(function (r) { return String(r[APC.SID]) === sid && !apOpinionHidden_(r); });
+}
+/* action=apJudgePaperDoc {jkey, sid} → {sid, form, pages, doc:{답, 지망1, 지망2, 자리}} */
+function apJudgePaperDocPost_(data) {
+  const sid = apSid_(data.sid);
+  if (!sid) return sjErr_('bad_input');
+  const g = apJudgeGate_(data);
+  if (g.err) return g.err;
+  if (!apJudgeSidOk_(sid)) return sjErr_('not_found');
+  const t = apPdocRows_(), i = apPdocFind_(t.rows, sid);
+  if (i < 0) return sjErr_('not_found');
+  const v = apPdocView_(t.rows[i], true), d = v.doc || {}, doc = {};
+  ['답', '지망1', '지망2', '자리'].forEach(function (k) { if (d[k] != null) doc[k] = d[k]; });
+  return json_({ ok: true, paper: { sid: sid, form: v.form, pages: v.pages, doc: doc } });
+}
+/* action=apJudgePaperImg {jkey, sid, n} → {img} */
+function apJudgePaperImgPost_(data) {
+  const sid = apSid_(data.sid), n = Number(data.n);
+  if (!sid || !Number.isInteger(n) || n < 1 || n > AP_PIMG_MAXPAGES) return sjErr_('bad_input');
+  const g = apJudgeGate_(data);
+  if (g.err) return g.err;
+  if (!apJudgeSidOk_(sid)) return sjErr_('not_found');
+  const img = apPimgGet_(sid, n);
+  return img ? json_({ ok: true, sid: sid, n: n, img: img }) : sjErr_('not_found');
 }
 
 /* action=apAdminPaperFix {key, sid, ok:true} → «학번 확인» 표시 지움
@@ -951,7 +990,7 @@ function apAdminPaperFixPost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-const AP_ROUTES = { apAdminPaperPut: apAdminPaperPutPost_, apAdminPaperDoc: apAdminPaperDocPost_, apAdminPaperImg: apAdminPaperImgPost_, apAdminPaperFix: apAdminPaperFixPost_, apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
+const AP_ROUTES = { apAdminPaperPut: apAdminPaperPutPost_, apAdminPaperDoc: apAdminPaperDocPost_, apAdminPaperImg: apAdminPaperImgPost_, apAdminPaperFix: apAdminPaperFixPost_, apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apJudgePaperDoc: apJudgePaperDocPost_, apJudgePaperImg: apJudgePaperImgPost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
 
 /* ── 심사판 전용 비밀번호(2026-12-04) ── */
 /* 관문: 정하기 전이면 no_admin, 틀리면 no_auth(틀린 횟수는 상점 관리와 같은 칸에 셈, 잠그지 않음) */

@@ -327,6 +327,8 @@ dialog.pview{width:100%;max-width:none;height:100%;max-height:none;border-radius
 .pvscan figure{margin:0 0 var(--space-3)}.pvscan figcaption{font-size:12px;color:var(--text3);margin-bottom:var(--space-1)}
 .pvscan img{display:block;width:100%;height:auto;border-radius:6px;background:#fff;box-shadow:var(--sh);cursor:zoom-in}
 .pvscan.zoom img{width:180%;max-width:none;cursor:zoom-out}
+.pvnav{display:flex;gap:var(--space-1);align-items:center}.pvnav .muted{font-size:13px;min-width:3.5rem;text-align:center}
+.pvtext article.ap{margin-bottom:var(--space-4);border-color:var(--accent)}
 .pvscan .ph{aspect-ratio:992/1403;background:#fff;border-radius:6px;display:grid;place-items:center;color:var(--text3);font-size:14px}
 .pup{width:100%;border-collapse:collapse;font-size:14px;margin-top:var(--space-2)}
 .pup th,.pup td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--surface2);text-align:left;white-space:nowrap}
@@ -540,6 +542,7 @@ body.stu .done h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-we
 <dialog id="pvDlg" class="pview" aria-labelledby="pvTitle">
   <div class="pv">
     <div class="pvh"><h2 id="pvTitle"></h2>
+      <div class="pvnav" id="pvNav" hidden><button type="button" class="btn sm line" data-act="jvPrev">이전</button><span class="muted" id="pvPos"></span><button type="button" class="btn sm line" data-act="jvNext">다음</button></div>
       <div class="seg" role="group" aria-label="보기"><button type="button" data-pvshow="text" aria-pressed="true">옮긴 글</button><button type="button" data-pvshow="scan" aria-pressed="false">스캔</button></div>
       <form method="dialog"><button class="btn sm ghost">닫기</button></form></div>
     <div class="pvb" id="pvBody" data-show="text"><div class="pvtext" id="pvText"></div><div class="pvscan" id="pvScan"></div></div>
@@ -692,7 +695,8 @@ async function mockCall(b){
   const sv=x=>{const st=MOCK_STAGES.find(t=>t.id===x.stage);const ok=it=>Number.isInteger(x.scores[it.id]);return Object.assign({},x,{total:st?st.items.reduce((a,it)=>a+(ok(it)?x.scores[it.id]:0),0):0,full:!!st&&st.items.every(ok)})};
   if(A==='apJudge'||A==='apJudgeScore'){
     const j=jOf(b.jkey);if(!j)return {ok:false,error:'no_auth'};
-    if(A==='apJudge')return {ok:true,now:Date.now(),judge:{id:j.id,name:j.name,on:true},stages:MOCK_STAGES,rows:d.rows.filter(r=>!hidden(r)&&r.status!=='불합격').map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id).map(sv)};
+    if(A==='apJudge')return {ok:true,now:Date.now(),judge:{id:j.id,name:j.name,on:true},stages:MOCK_STAGES,rows:d.rows.filter(r=>!hidden(r)&&r.status!=='불합격').map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id).map(sv),
+      papers:Object.fromEntries(d.rows.filter(r=>!hidden(r)&&r.status!=='불합격'&&d.papers&&d.papers[r.sid]).map(r=>[r.sid,{form:d.papers[r.sid].form,pages:d.papers[r.sid].pages}]))};
     const st=MOCK_STAGES.find(t=>t.id===b.stage);if(!st||!b.scores||typeof b.scores!=='object')return {ok:false,error:'bad_input'};
     const sc={};for(const it of st.items){const n=Number(b.scores[it.id]);if(!Number.isInteger(n)||n<1||n>it.max)return {ok:false,error:'bad_input'};sc[it.id]=n}
     const a=d.rows.find(r=>r.id===b.app);if(!a||hidden(a)||a.status==='불합격')return {ok:false,error:'not_found'}; // 불합격은 심사위원판에서도 뺌(2026-12-04, Apply.gs apOpinionHidden_)
@@ -743,6 +747,13 @@ async function mockCall(b){
       const by=String(add.by||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,20);
       n.ops.push(Object.assign({id:'o'+Date.now(),who:t.name,tone:add.tone,text,at:Date.now(),tid:t.id},by?{by}:{}))}
     n.at=Date.now();mockSave(d);return {ok:true,sid:b.sid,mine:mineOf(b.sid)};
+  }
+  // 심사위원판 스캔·옮긴 글(2026-12-04): 심사위원 번호로, 심사판 비밀번호 검사보다 먼저
+  if(A==='apJudgePaperDoc'||A==='apJudgePaperImg'){
+    if(!jOf(b.jkey))return {ok:false,error:'no_auth'};
+    const p=(d.papers||{})[b.sid];if(!p||!d.rows.some(r=>r.sid===b.sid&&!hidden(r)&&r.status!=='불합격'))return {ok:false,error:'not_found'};
+    if(A==='apJudgePaperDoc'){const doc={};['답','지망1','지망2','자리'].forEach(k=>{if(p.doc&&p.doc[k]!=null)doc[k]=p.doc[k]});return {ok:true,paper:{sid:p.sid,form:p.form,pages:p.pages,doc}}}
+    if(!(b.n>=1&&b.n<=p.pages))return {ok:false,error:'not_found'};return {ok:true,sid:b.sid,n:b.n,img:MOCK_IMG[b.sid+':'+b.n]||mockScan(p.name,b.n)};
   }
   if(!adminOk)return {ok:false,error:'no_auth'};
   const pub=j=>({id:j.id,name:j.name,on:j.on});
@@ -1156,7 +1167,7 @@ function renderJudge(){
     <div class="row" style="flex:none"><button type="button" class="btn sm line" data-act="jReload">새로고침</button><button type="button" class="btn sm ghost" data-act="jOut">나가기</button></div></div></div>
   <section class="card" aria-labelledby="hStage"><h2 id="hStage">심사 단계</h2>
     <div class="seg" role="group" aria-label="심사 단계">${JB.stages.map(x=>`<button type="button" data-jstage="${esc(x.id)}" aria-pressed="${x.id===st.id}">${esc(x.label)}</button>`).join('')}</div>
-    <p class="muted" style="margin-top:var(--space-2)">${st.items.map(it=>esc(it.label)+' '+it.max+'점').join(' · ')} (합계 ${st.items.reduce((a,it)=>a+it.max,0)}점). 항목마다 점수를 고르고 «저장»을 눌러요. 저장한 뒤에도 고쳐서 다시 저장할 수 있어요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">${st.items.map(it=>esc(it.label)+' '+it.max+'점').join(' · ')} (합계 ${st.items.reduce((a,it)=>a+it.max,0)}점). 항목마다 점수를 고르고 «저장»을 눌러요. 저장한 뒤에도 고쳐서 다시 저장할 수 있어요.${JB.papers&&Object.keys(JB.papers).length?' 종이 지원서는 카드의 «지원서 스캔 보며 매기기»를 누르면 스캔을 크게 보면서 바로 매길 수 있어요(창 안 «이전·다음»으로 넘겨요).':''}</p>
     ${st.items.some(it=>it.hint)?`<details class="rubric" style="margin-top:var(--space-2)"><summary>채점 기준 보기</summary><p class="muted" style="margin:var(--space-2) 0">모든 항목: 5 구체적 사례·근거 분명 · 3 있으나 일반적 · 1 없음·관련 없음 (4·2는 그 사이). 소문이 아니라 서류·답변·본 행동으로만 매겨요.</p><ul style="margin:0;padding-left:var(--space-4)">${st.items.map(it=>`<li><b>${esc(it.label)}</b>${it.hint?' — '+esc(it.hint):''}</li>`).join('')}</ul></details>`:''}
     <p class="prog" role="status"><b id="jDone">${jProgress()}</b> / ${JB.rows.length}명 매김</p>
   </section>
@@ -1170,15 +1181,18 @@ function renderJudge(){
   </section>`;
   renderJudgeGroups();
 }
-function jCard(r){
+// pre: 목록 카드 's', 보기 창 카드 'v'(같은 화면에 둘이 있어도 라디오·메모가 서로 안 엉키게)
+function jCard(r,pre='s'){
   const st=jStage(),saved=myScore(r.id,st.id)||{scores:{},memo:'',full:false,total:0},dr=JDRAFT[st.id+'|'+r.id];
+  const pp=JB.papers&&JB.papers[r.sid],mid='jm-'+(pre==='s'?'':pre+'-')+r.id;
   const m=dr?Object.assign({},saved,dr):saved;
   return `<article class="ap${saved.full?' scored':''}" data-app="${esc(r.id)}" data-stage="${esc(st.id)}">
     <header><div><b>${esc(r.name)}</b> <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.gender)}</span></div>
       <div class="badges">${r.cand?'<span class="bd cand">회장 후보</span>':''}${trackBadge(r)}<span class="bd${dr?' dirty':saved.full?' pass':''}" data-state>${dr?'저장 안 함':saved.full?'저장함 '+saved.total+'점':'안 매김'}</span></div></header>
     <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}</div>
-    ${st.items.map(it=>`<div class="sc" role="radiogroup" aria-label="${esc(r.name)} ${esc(it.label)}"><span class="sl">${esc(it.label)}</span><span class="pts">${Array.from({length:it.max},(_,k)=>k+1).map(n=>`<label><input type="radio" name="s-${esc(r.id)}-${esc(it.id)}" value="${n}" ${m.scores[it.id]===n?'checked':''}><span>${n}</span></label>`).join('')}</span></div>`).join('')}
-    <div class="memo"><label class="visually-hidden" for="jm-${esc(r.id)}">${esc(r.name)} 메모</label><input type="text" id="jm-${esc(r.id)}" maxlength="300" placeholder="메모(선택)" value="${esc(m.memo)}"><button type="button" class="btn xs" data-act="jSave" data-app="${esc(r.id)}">저장</button></div>
+    ${pre==='s'&&pp?`<button type="button" class="btn sm line" data-act="jView" data-app="${esc(r.id)}">지원서 스캔 보며 매기기 <span class="muted">· ${pp.pages}쪽</span></button>`:''}
+    ${st.items.map(it=>`<div class="sc" data-item="${esc(it.id)}" role="radiogroup" aria-label="${esc(r.name)} ${esc(it.label)}"><span class="sl">${esc(it.label)}</span><span class="pts">${Array.from({length:it.max},(_,k)=>k+1).map(n=>`<label><input type="radio" name="${pre}-${esc(r.id)}-${esc(it.id)}" value="${n}" ${m.scores[it.id]===n?'checked':''}><span>${n}</span></label>`).join('')}</span></div>`).join('')}
+    <div class="memo"><label class="visually-hidden" for="${esc(mid)}">${esc(r.name)} 메모</label><input type="text" id="${esc(mid)}" maxlength="300" placeholder="메모(선택)" value="${esc(m.memo)}"><button type="button" class="btn xs" data-act="jSave" data-app="${esc(r.id)}">저장</button></div>
   </article>`;
 }
 function renderJudgeGroups(){
@@ -1186,22 +1200,75 @@ function renderJudgeGroups(){
   keepDrafts();
   const st=jStage(),q=JV.q.trim();
   const rows=JB.rows.filter(r=>(!q||r.name.includes(q)||r.sid.includes(q))&&(!JV.only||((myScore(r.id,st.id)||{}).full?'done':'todo')===JV.only));
-  box.innerHTML=groupsOf(rows,JV.by).map(([name,list])=>`<div class="group"><h3>${esc(name)} <span class="bd">${list.length}명</span></h3>${list.length?`<div class="cards">${list.map(jCard).join('')}</div>`:'<p class="empty">없어요</p>'}</div>`).join('');
+  box.innerHTML=groupsOf(rows,JV.by).map(([name,list])=>`<div class="group"><h3>${esc(name)} <span class="bd">${list.length}명</span></h3>${list.length?`<div class="cards">${list.map(r=>jCard(r)).join('')}</div>`:'<p class="empty">없어요</p>'}</div>`).join('');
 }
 async function jSave(id,btn){
   const st=jStage(),card=btn.closest('article[data-app]'),r=JB.rows.find(x=>x.id===id);if(!card||!r)return;
   const sc={},miss=[];
-  st.items.forEach(it=>{const c=card.querySelector('input[name="s-'+CSS.escape(id)+'-'+it.id+'"]:checked');if(c)sc[it.id]=+c.value;else miss.push(it.label)});
+  st.items.forEach(it=>{const c=card.querySelector('.sc[data-item="'+CSS.escape(it.id)+'"] input:checked');if(c)sc[it.id]=+c.value;else miss.push(it.label)});
   if(miss.length){toast('아직 안 고른 항목: '+miss.join(', '));return}
   btn.disabled=true;
-  const res=await call({action:'apJudgeScore',jkey:JKEY,app:id,stage:st.id,scores:sc,memo:document.getElementById('jm-'+id).value});
+  const res=await call({action:'apJudgeScore',jkey:JKEY,app:id,stage:st.id,scores:sc,memo:(card.querySelector('.memo input')||{}).value||''});
   btn.disabled=false;
   if(!res.ok){if(res.error==='no_auth'){sess.del('apply-judge');JKEY='';JB=null;renderJudgeLogin('번호가 바뀌었거나 꺼졌어요. 선생님께 확인해 주세요.');return}toast(res.error==='not_found'?'신청이 취소됐거나 없어요. 새로고침해 주세요.':errText(res.error));return}
   const i=JB.mine.findIndex(x=>x.app===id&&x.stage===st.id);if(i>=0)JB.mine[i]=res.score;else JB.mine.push(res.score);
   delete JDRAFT[st.id+'|'+id];
-  const tmp=document.createElement('div');tmp.innerHTML=jCard(r).trim();card.replaceWith(tmp.firstElementChild);
+  jRedraw(r);
   document.getElementById('jDone').textContent=jProgress();
   toast(r.name+' '+res.score.total+'점 저장했어요.');
+}
+
+// 목록·보기 창의 그 지원자 카드를 지금 값으로 다시 그림
+function jRedraw(r){
+  [['#jgroups','s'],['#pvText','v']].forEach(([w,pre])=>{const c=document.querySelector(w+' article[data-app="'+CSS.escape(r.id)+'"]');if(!c)return;const t=document.createElement('div');t.innerHTML=jCard(r,pre).trim();c.replaceWith(t.firstElementChild)});
+}
+/* ── 심사위원판: 지원서 스캔 보며 매기기(2026-12-04, 출처: 효니 말 «박문희 선생님 심사위원판(채점판에는 스캔 바로 보이는 게 좋을 거 같은데)», «스캔본 보고 바로 채점하게») ──
+ * 넓은 화면(1000px~)은 왼쪽 채점 카드+옮긴 글, 오른쪽 스캔. 좁으면 «스캔»·«채점·옮긴 글»을 바꿔 가며 본다.
+ * 이전·다음은 지금 목록(거르기·찾기 적용) 순서. 저장 안 한 점수는 넘기거나 닫을 때 «저장 안 함»으로 목록에 남는다.
+ * 글·그림은 이 탭 메모리(PDOC·PIMG)에만 두고 «나가기»에서 지운다. Claude 초안 점수·특이 메모는 서버가 주지 않는다. */
+let JVW=null;
+const jvOrder=()=>[...document.querySelectorAll('#jgroups article[data-app]')].map(x=>x.dataset.app);
+function jvStash(){
+  const c=document.querySelector('#pvText article[data-app]');if(!c||!c.querySelector('[data-state].dirty'))return;
+  const id=c.dataset.app,sc={};c.querySelectorAll('.sc[data-item]').forEach(x=>{const k=x.querySelector('input:checked');if(k)sc[x.dataset.item]=+k.value});
+  JDRAFT[c.dataset.stage+'|'+id]={scores:sc,memo:(c.querySelector('.memo input')||{}).value||''};
+  const r=JB&&JB.rows.find(y=>y.id===id);if(r){const lc=document.querySelector('#jgroups article[data-app="'+CSS.escape(id)+'"]');if(lc){const t=document.createElement('div');t.innerHTML=jCard(r).trim();lc.replaceWith(t.firstElementChild)}}
+}
+async function jDoc(sid){
+  if(PDOC[sid])return PDOC[sid];
+  const k0=JKEY;
+  if(!PLOAD[sid])PLOAD[sid]=call({action:'apJudgePaperDoc',jkey:JKEY,sid}).then(r=>{delete PLOAD[sid];if(JKEY!==k0||!JB)return null;if(r.ok){PDOC[sid]=r.paper;return r.paper}toast(r.error==='not_found'?'이 지원서를 찾지 못했어요. 새로고침해 주세요.':errText(r.error));return null});
+  return PLOAD[sid];
+}
+async function openJudgeViewer(id){
+  keepDrafts();jvStash();
+  const r=JB.rows.find(x=>x.id===id);if(!r)return;
+  const p=(JB.papers||{})[r.sid]||null,dlg=document.getElementById('pvDlg'),me={sid:r.sid};PV=me;
+  const first=!dlg.open;JVW=id;
+  const ord=jvOrder(),i=ord.indexOf(id);
+  document.getElementById('pvNav').hidden=false;
+  document.getElementById('pvPos').textContent=i>=0?(i+1)+' / '+ord.length:'';
+  document.querySelector('[data-act="jvPrev"]').disabled=i<=0;document.querySelector('[data-act="jvNext"]').disabled=i<0||i>=ord.length-1;
+  document.querySelector('[data-pvshow="text"]').textContent='채점·옮긴 글';
+  document.getElementById('pvTitle').innerHTML=`${esc(r.name)}<small>${esc(sidLabel(r.sid))} · ${p?esc(p.form)+' 양식 · 스캔 '+p.pages+'쪽':'종이 지원서 없음'}</small>`;
+  document.getElementById('pvText').innerHTML=jCard(r,'v')+'<div id="pvDoc">'+(p?'<p class="muted">옮긴 글 불러오는 중…</p>':'')+'</div>';
+  const scan=document.getElementById('pvScan');scan.classList.remove('zoom');
+  scan.innerHTML=p&&p.pages?Array.from({length:p.pages},(_,k)=>`<figure><figcaption>스캔 ${k+1}쪽</figcaption><div class="ph" id="pvP${k+1}">불러오는 중…</div></figure>`).join(''):'<p class="muted">올라온 스캔이 없어요</p>';
+  if(first){const body=document.getElementById('pvBody');body.dataset.show=p?'scan':'text';document.querySelectorAll('[data-pvshow]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pvshow===body.dataset.show?'true':'false'));dlg.showModal()}
+  document.getElementById('pvBody').scrollTop=0;document.getElementById('pvText').scrollTop=0;scan.scrollTop=0;
+  if(!p)return;
+  const d=await jDoc(r.sid);if(PV!==me)return;
+  const a=d&&d.doc&&d.doc['답'],box=document.getElementById('pvDoc');
+  if(box)box.innerHTML=d?`<p class="muted" style="margin-bottom:var(--space-3)">옮긴 글 · 지원서에 적은 1지망 ${esc(d.doc['지망1']||'-')} · 2지망 ${esc(d.doc['지망2']||'-')} · 자리 ${esc(d.doc['자리']||'-')}. 손글씨를 옮긴 글이라 헷갈리면 스캔이 기준이에요.</p>`
+    +(a&&typeof a==='object'?Object.keys(a).map(k=>`<h3>${esc(k)}</h3>${pAnsHtml(a[k])}`).join(''):'<p class="muted">옮긴 글이 없어요</p>'):'<p class="muted">옮긴 글을 불러오지 못했어요. 스캔으로 봐 주세요.</p>';
+  for(let n=1;n<=p.pages;n++){
+    if(PV!==me||!dlg.open)return;
+    const k=r.sid+':'+n;
+    if(!PIMG[k]){const x=await call({action:'apJudgePaperImg',jkey:JKEY,sid:r.sid,n},60000);if(PV!==me)return;
+      if(!x.ok){const ph=document.getElementById('pvP'+n);if(ph)ph.textContent='못 불러왔어요('+errText(x.error)+')';if(x.error==='no_auth')return;continue}
+      PIMG[k]='data:image/jpeg;base64,'+x.img}
+    const ph=document.getElementById('pvP'+n);if(ph)ph.outerHTML=`<img src="${PIMG[k]}" alt="${esc(r.name)} 지원서 스캔 ${n}쪽" width="992" height="1403">`;
+  }
 }
 
 /* ═════════════ 선생님 의견판(?opinion=1, 2026-11-30) ═════════════
@@ -1989,7 +2056,9 @@ document.addEventListener('click',async e=>{
   }
   if(act==='jSave')return jSave(b.dataset.app,b);
   if(act==='jReload')return loadJudge();
-  if(act==='jOut'){sess.del('apply-judge');JKEY='';JB=null;JDRAFT={};renderJudgeLogin('');return}
+  if(act==='jOut'){sess.del('apply-judge');JKEY='';JB=null;JDRAFT={};[PDOC,PIMG].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));const pv=document.getElementById('pvDlg');if(pv.open)pv.close();renderJudgeLogin('');return}
+  if(act==='jView'){openJudgeViewer(b.dataset.app);return}
+  if(act==='jvPrev'||act==='jvNext'){const o=jvOrder(),i=o.indexOf(JVW),to=o[i+(act==='jvNext'?1:-1)];if(to)openJudgeViewer(to);return}
   if(act==='jReissue'||act==='jToggle'){
     const j=(BOARD.judges||[]).find(x=>x.id===b.dataset.id);if(!j)return;
     if(act==='jReissue'){
@@ -2110,7 +2179,7 @@ document.addEventListener('keydown',e=>{
 });
 // 스캔 쪽을 누르면 크게(가로 스크롤)·다시 누르면 맞춤. 창을 닫으면 차례로 부르던 쪽도 멈춘다
 document.addEventListener('click',e=>{if(e.target.matches('#pvScan img'))document.getElementById('pvScan').classList.toggle('zoom')});
-document.getElementById('pvDlg').addEventListener('close',()=>{PV=null});
+document.getElementById('pvDlg').addEventListener('close',()=>{PV=null;if(IS_JUDGE){if(JB)jvStash();JVW=null;document.getElementById('pvText').innerHTML=''}});
 // 점수표 줄을 누르거나 Enter → 항목별 점수
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sapp]');if(tr)showScoreDetail(tr.dataset.sapp)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const tr=e.target.closest&&e.target.closest('tr[data-sapp]');if(tr){e.preventDefault();showScoreDetail(tr.dataset.sapp)}});
