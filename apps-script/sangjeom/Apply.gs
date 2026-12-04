@@ -212,7 +212,9 @@ function apAdminPost_(data) {
   const scores = apScoreRows_().rows.map(apScoreView_);
   // 선생님 의견 입장 번호(2026-11-30)·학년별 목표 인원(2026-11-30)
   const teachers = apTeachers_().map(apTeacherPublic_);
-  return json_({ ok: true, now: Date.now(), open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
+  // 종이 지원서 요약(2026-12-04): 학번 → 양식·초안 합계·쪽 수·학번 확인. 글·그림은 학생을 열 때 따로(apAdminPaperDoc·Img)
+  const papers = apPdocMap_();
+  return json_({ ok: true, now: Date.now(), papers: papers, open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
 }
 
 /* 학년별 목표 인원(2026-11-30 효니 «1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 + 정말 괜찮은 여자애들만… 인원 조정 부분에서 고민»)
@@ -756,7 +758,188 @@ function apAdminPaperPost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-const AP_ROUTES = { apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
+/* ═════════════ 종이 지원서 옮긴 글·스캔(2026-12-04, 출처: 효니 말 «올려주라 그냥 마음이 바뀌었어» — 12-01 «심사판·시트에 안 올림» 번복) ═════════════
+ *  - 효니가 심사판 «설정 → 종이 지원서 올리기»에서 비공개 OneDrive 폴더의 묶음 파일(옮긴 글·Claude 1차 서류 초안·스캔 쪽 JPEG)을 고르면
+ *    학생 한 명씩 apAdminPaperPut으로 보낸다. 스캔은 공개 레포에 두지 않고 이 시트에만 둔다(학생 손글씨·실명).
+ *  - 옮긴 글은 «임원_종이지원서» 탭(학번마다 한 줄), 스캔은 숨긴 «임원_종이그림» 탭(쪽마다 한 줄, JPEG base64를 45,000자씩 잘라 여러 칸).
+ *    드라이브 폴더를 쓰지 않은 까닭: 드라이브 권한을 새로 더하면 효니가 편집기에서 다시 허락하기 전까지 상점·심사판 서버 전체가 멈춘다.
+ *  - 심사판 비밀번호(apAdminGate_)로만 읽는다. 심사위원판·선생님 의견판·학생 화면 경로는 이 탭을 읽지 않는다.
+ *  - «학번 확인»: 손글씨 학번이 흐린 지원서. 효니가 신청 명단과 맞춰 «맞음»(표시 지움) 또는 «다른 학번으로 옮기기»(apAdminPaperFix).
+ *  - 2027. 3. «임명 뒤 파기» 때 두 탭도 같이 지운다. */
+const AP_PDOC_SHEET = '임원_종이지원서';
+const AP_PDOC_HEADERS = ['학번', '이름(지원서)', '양식', '학번 확인', '지원서(JSON)', 'Claude 초안(JSON)', '초안 합계', '쪽 수', '올린 시각'];
+const APD = { SID: 0, NAME: 1, FORM: 2, CHECK: 3, DOC: 4, DRAFT: 5, TOTAL: 6, PAGES: 7, AT: 8 };
+const AP_PIMG_SHEET = '임원_종이그림';
+const AP_PIMG_HEADERS = ['학번', '쪽', '조각 수', '그림(JPEG base64, 45,000자씩 오른쪽 칸으로 이어짐)'];
+const AP_PIMG_CHUNK = 45000;   // 칸 하나 50,000자 한도 아래
+const AP_PIMG_MAXCH = 10;      // 쪽 하나 450,000자(JPEG 약 330KB)까지
+const AP_PIMG_MAXPAGES = 8;
+const AP_PIMG_PRE = 'i';       // 조각 앞머리(시트 수식 변환 막기)
+const AP_PDOC_FORMS = ['신규', '기존'];
+const AP_PDOC_ITEMS = ['motive', 'plan', 'solve', 'drive']; // AP_STAGES 1차 서류 항목과 같다
+const AP_PDOC_MAX = 30000;     // 옮긴 글 JSON 한 칸
+
+function apPdocRows_() {
+  const sh = sjSheet_(AP_PDOC_SHEET, AP_PDOC_HEADERS);
+  const last = sh.getLastRow();
+  return { sh: sh, rows: last < 2 ? [] : sh.getRange(2, 1, last - 1, AP_PDOC_HEADERS.length).getValues() };
+}
+function apPimgSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(AP_PIMG_SHEET);
+  if (!sh) { sh = sjSheet_(AP_PIMG_SHEET, AP_PIMG_HEADERS); if (sh.hideSheet) sh.hideSheet(); }
+  return sh;
+}
+// 그림 탭은 크므로 앞 세 칸(학번·쪽·조각 수)만 읽어 줄을 찾는다
+function apPimgIndex_(sh) {
+  const last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, 3).getValues();
+}
+function apPjson_(raw, fallback) { try { const v = JSON.parse(raw || ''); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; } }
+function apPdocView_(r, full) {
+  const v = { sid: String(r[APD.SID]), name: String(r[APD.NAME] || ''), form: String(r[APD.FORM] || ''), check: String(r[APD.CHECK] || ''), total: Number(r[APD.TOTAL]) || 0, pages: Number(r[APD.PAGES]) || 0, at: sjTime_(r[APD.AT]) };
+  if (full) { v.doc = apPjson_(r[APD.DOC], {}); v.draft = apPjson_(r[APD.DRAFT], {}); }
+  return v;
+}
+// 학번 → 요약(글·그림 빼고). 심사판 첫 화면에 같이 간다
+function apPdocMap_() {
+  const m = {};
+  apPdocRows_().rows.forEach(function (r) { const s = String(r[APD.SID]); if (s) m[s] = apPdocView_(r, false); });
+  return m;
+}
+function apPdocFind_(rows, sid) { for (let j = 0; j < rows.length; j++) if (String(rows[j][APD.SID]) === sid) return j; return -1; }
+// 옮긴 글 JSON 안의 글자만 남긴다(객체·배열·글자, 깊이 4까지). 잘못되면 null
+function apPclean_(v, depth) {
+  if (typeof v === 'string') return v.slice(0, 3000);
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (v == null) return '';       // 빈 칸(null)은 빈 글자로. 학생 하나가 통째로 거절되지 않게
+  if (depth > 4 || typeof v !== 'object') return null;
+  if (Array.isArray(v)) { const a = []; for (let i = 0; i < v.length && i < 40; i++) { const x = apPclean_(v[i], depth + 1); if (x === null) return null; a.push(x); } return a; }
+  const o = {}, ks = Object.keys(v);
+  if (ks.length > 40) return null;
+  for (let i = 0; i < ks.length; i++) {
+    const k = String(ks[i]).slice(0, 120);
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return null;
+    const x = apPclean_(v[ks[i]], depth + 1); if (x === null) return null; o[k] = x;
+  }
+  return o;
+}
+function apPdraft_(v) {
+  if (v == null) return {};
+  if (typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = {};
+  for (let i = 0; i < AP_PDOC_ITEMS.length; i++) {
+    const k = AP_PDOC_ITEMS[i], x = v[k];
+    if (x == null) continue;
+    const n = Number(x.score);
+    if (!Number.isInteger(n) || n < 1 || n > 5) return null;
+    o[k] = { score: n, why: sjPlain_(x.why, 400) };
+  }
+  return o;
+}
+
+/* action=apAdminPaperPut {key, sid, name, form, check(bool), doc{답·특이·지망…}, draft{motive:{score,why}…}, imgs:[JPEG base64]}
+ * → 그 학번 종이 지원서를 통째로 바꿔 넣는다(다시 올리면 덮어씀). 한 번에 학생 한 명 */
+function apAdminPaperPutPost_(data) {
+  const sid = apSid_(data.sid);
+  const form = AP_PDOC_FORMS.indexOf(data.form) >= 0 ? data.form : '';
+  const doc = data.doc && typeof data.doc === 'object' && !Array.isArray(data.doc) ? apPclean_(data.doc, 0) : null;
+  const draft = apPdraft_(data.draft);
+  const imgs = data.imgs;
+  if (!sid || !form || !doc || !draft || !Array.isArray(imgs) || imgs.length > AP_PIMG_MAXPAGES) return sjErr_('bad_input');
+  const docText = JSON.stringify(doc);
+  if (docText.length > AP_PDOC_MAX) return sjErr_('bad_input');
+  for (let k = 0; k < imgs.length; k++) {
+    const b = imgs[k];
+    if (typeof b !== 'string' || b.length > AP_PIMG_CHUNK * AP_PIMG_MAXCH || b.slice(0, 4) !== '/9j/' || !/^[A-Za-z0-9+/]+={0,2}$/.test(b)) return sjErr_('bad_input'); // JPEG만
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const blocked = apAdminGate_(data);
+    if (blocked) return blocked;
+    const total = AP_PDOC_ITEMS.reduce(function (a, k) { return a + (draft[k] ? draft[k].score : 0); }, 0);
+    const t = apPdocRows_();
+    const row = [sid, sjText_(data.name, 20), form, data.check === true ? '확인 필요' : '', docText, JSON.stringify(draft), total, imgs.length, new Date()];
+    const i = apPdocFind_(t.rows, sid);
+    if (i >= 0) t.sh.getRange(i + 2, 1, 1, AP_PDOC_HEADERS.length).setValues([row]);
+    else t.sh.appendRow(row);
+    // 그림: 이 학번의 옛 줄을 앞에서부터 다시 쓰고, 남는 옛 줄은 비운다(줄 지우기는 느리고 다른 학번 줄 번호를 흔든다)
+    const sh = apPimgSheet_();
+    const idx = apPimgIndex_(sh);
+    const mine = [], blank = [];
+    idx.forEach(function (r, j) { if (String(r[0]) === sid) mine.push(j); else if (!String(r[0])) blank.push(j); });
+    const width = 3 + AP_PIMG_MAXCH;
+    imgs.forEach(function (b, n) {
+      const parts = [];
+      // 조각마다 앞에 'i'를 붙인다: base64 조각이 '+'·'='로 시작하면 시트가 수식으로 바꿔 그림이 깨지므로(읽을 때 뗌)
+      for (let p = 0; p < b.length; p += AP_PIMG_CHUNK) parts.push(AP_PIMG_PRE + b.slice(p, p + AP_PIMG_CHUNK));
+      const line = [sid, n + 1, parts.length].concat(parts);
+      while (line.length < width) line.push('');
+      const at = mine.length ? mine.shift() : blank.length ? blank.shift() : -1;
+      if (at >= 0) sh.getRange(at + 2, 1, 1, width).setValues([line]);
+      else sh.appendRow(line);
+    });
+    mine.forEach(function (j) { const empty = []; for (let c = 0; c < width; c++) empty.push(''); sh.getRange(j + 2, 1, 1, width).setValues([empty]); });
+    return json_({ ok: true, paper: apPdocView_(row, false) });
+  } finally { lock.releaseLock(); }
+}
+
+/* action=apAdminPaperDoc {key, sid} → 옮긴 글·초안 점수 */
+function apAdminPaperDocPost_(data) {
+  const sid = apSid_(data.sid);
+  if (!sid) return sjErr_('bad_input');
+  const blocked = apAdminGate_(data);
+  if (blocked) return blocked;
+  const t = apPdocRows_(), i = apPdocFind_(t.rows, sid);
+  if (i < 0) return sjErr_('not_found');
+  return json_({ ok: true, paper: apPdocView_(t.rows[i], true) });
+}
+
+/* action=apAdminPaperImg {key, sid, n(1부터)} → {img: JPEG base64} 스캔 한 쪽 */
+function apAdminPaperImgPost_(data) {
+  const sid = apSid_(data.sid), n = Number(data.n);
+  if (!sid || !Number.isInteger(n) || n < 1 || n > AP_PIMG_MAXPAGES) return sjErr_('bad_input');
+  const blocked = apAdminGate_(data);
+  if (blocked) return blocked;
+  const sh = apPimgSheet_(), idx = apPimgIndex_(sh);
+  for (let j = 0; j < idx.length; j++) {
+    if (String(idx[j][0]) !== sid || Number(idx[j][1]) !== n) continue;
+    const parts = Math.min(Number(idx[j][2]) || 0, AP_PIMG_MAXCH);
+    if (!parts) break;
+    const img = sh.getRange(j + 2, 4, 1, parts).getValues()[0].map(function (c) { c = String(c); return c.charAt(0) === AP_PIMG_PRE ? c.slice(1) : c; }).join('');
+    return json_({ ok: true, sid: sid, n: n, img: img });
+  }
+  return sjErr_('not_found');
+}
+
+/* action=apAdminPaperFix {key, sid, ok:true} → «학번 확인» 표시 지움
+ *                        {key, sid, to:새 학번} → 그 지원서(글·그림)를 다른 학번으로 옮김. 새 학번에 이미 종이 지원서가 있으면 exists */
+function apAdminPaperFixPost_(data) {
+  const sid = apSid_(data.sid), to = data.to == null ? null : apSid_(data.to);
+  if (!sid || (data.ok !== true && !to) || (data.ok === true && data.to != null) || to === sid) return sjErr_('bad_input');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const blocked = apAdminGate_(data);
+    if (blocked) return blocked;
+    const t = apPdocRows_(), i = apPdocFind_(t.rows, sid);
+    if (i < 0) return sjErr_('not_found');
+    const row = t.rows[i].slice();
+    if (to) {
+      if (apPdocFind_(t.rows, to) >= 0) return sjErr_('exists');
+      row[APD.SID] = to;
+      const sh = apPimgSheet_();
+      apPimgIndex_(sh).forEach(function (r, j) { if (String(r[0]) === sid) sh.getRange(j + 2, 1).setValue(to); });
+    }
+    row[APD.CHECK] = '';
+    row[APD.AT] = new Date();
+    t.sh.getRange(i + 2, 1, 1, AP_PDOC_HEADERS.length).setValues([row]);
+    return json_({ ok: true, papers: apPdocMap_() });
+  } finally { lock.releaseLock(); }
+}
+
+const AP_ROUTES = { apAdminPaperPut: apAdminPaperPutPost_, apAdminPaperDoc: apAdminPaperDocPost_, apAdminPaperImg: apAdminPaperImgPost_, apAdminPaperFix: apAdminPaperFixPost_, apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
 
 /* ── 심사판 전용 비밀번호(2026-12-04) ── */
 /* 관문: 정하기 전이면 no_admin, 틀리면 no_auth(틀린 횟수는 상점 관리와 같은 칸에 셈, 잠그지 않음) */
