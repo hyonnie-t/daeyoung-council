@@ -601,6 +601,9 @@ function apTeacherGate_(data) {
   return { teacher: t };
 }
 const apInScope_ = function (t, sid) { return String(sid).indexOf(t.scope || '') === 0; };
+// 의견판에서 빠지는 신청: 취소·보관 + «불합격»(2026-12-04 효니 «서류 미비나 미제출로 내가 탈락시킨 애들»은 의견판에 안 보이게, 출처: 효니 말 «응, 1번으로 해»).
+// 효니 심사판·숫자 표·심사위원판은 그대로(apHidden_).
+function apOpinionHidden_(r) { return apHidden_(r) || String(r[APC.STATUS]) === '불합격'; }
 // 내가 쓴 의견만(학번 → 목록)
 function apMyOps_(t) {
   const m = {};
@@ -616,7 +619,7 @@ function apOpinionPost_(data) {
   const g = apTeacherGate_(data);
   if (g.err) return g.err;
   const t = g.teacher;
-  const rows = apRows_().rows.filter(function (r) { return !apHidden_(r) && apInScope_(t, r[APC.SID]); }).map(function (r) {
+  const rows = apRows_().rows.filter(function (r) { return !apOpinionHidden_(r) && apInScope_(t, r[APC.SID]); }).map(function (r) {
     const a = apJudgeApp_(r);
     return { sid: a.sid, name: a.name, gender: a.gender, track: a.track, d1: a.d1, d2: a.d2, role: a.role };
   });
@@ -644,7 +647,7 @@ function apOpinionNotePost_(data) {
     if (!apInScope_(t, sid)) return sjErr_('not_found');
     const apps = apRows_().rows.filter(function (r) { return String(r[APC.SID]) === sid; });
     if (!apps.length) return sjErr_('not_found');
-    if (add && !apps.some(function (r) { return !apHidden_(r); })) return sjErr_('not_found');
+    if (add && !apps.some(function (r) { return !apOpinionHidden_(r); })) return sjErr_('not_found');
     const res = apNoteUpdate_(sid, String(apps[apps.length - 1][APC.NAME]), function (row, ops) {
       if (del !== null) {
         const n = ops.length;

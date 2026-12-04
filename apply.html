@@ -674,11 +674,13 @@ async function mockCall(b){
   if(A==='apOpinion'||A==='apOpinionNote'){
     const t=d.teachers.find(x=>x.on&&x.code===norm(b.okey));if(!t)return {ok:false,error:'no_auth'};
     const inS=s=>String(s).startsWith(t.scope||'');
+    const opHid=r=>hidden(r)||r.status==='불합격'; // 불합격(서류 탈락)도 의견판에선 뺌(2026-12-04, Apply.gs apOpinionHidden_)
     const mineOf=s=>((d.notes[s]||{}).ops||[]).filter(o=>o.tid===t.id);
     if(A==='apOpinion'){const m={};Object.keys(d.notes).forEach(s=>{const x=mineOf(s);if(x.length)m[s]=x});
-      return {ok:true,now:Date.now(),teacher:tpub(t),rows:d.rows.filter(r=>!hidden(r)&&inS(r.sid)).map(r=>({sid:r.sid,name:r.name,gender:r.gender,track:r.track,d1:r.d1,d2:r.d2,role:r.role})),mine:m,tones:['좋음','보통','걱정']}}
+      return {ok:true,now:Date.now(),teacher:tpub(t),rows:d.rows.filter(r=>!opHid(r)&&inS(r.sid)).map(r=>({sid:r.sid,name:r.name,gender:r.gender,track:r.track,d1:r.d1,d2:r.d2,role:r.role})),mine:m,tones:['좋음','보통','걱정']}}
     const add=b.addOp,del=b.delOp;
     if(!inS(b.sid)||!d.rows.some(r=>r.sid===b.sid))return {ok:false,error:'not_found'};
+    if(add&&!d.rows.some(r=>r.sid===b.sid&&!opHid(r)))return {ok:false,error:'not_found'};
     if((!add&&del==null)||(add&&del!=null))return {ok:false,error:'bad_input'};
     const n=d.notes[b.sid]||(d.notes[b.sid]={rec:'',paper:'',ops:[],at:0});
     if(del!=null){const k=n.ops.length;n.ops=n.ops.filter(o=>!(o.id===del&&o.tid===t.id));if(n.ops.length===k)return {ok:false,error:'not_found'}}
