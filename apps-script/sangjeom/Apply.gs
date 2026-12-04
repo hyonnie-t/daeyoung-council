@@ -922,10 +922,12 @@ function apAdminPaperImgPost_(data) {
 }
 
 /* action=apAdminPaperFix {key, sid, ok:true} → «학번 확인» 표시 지움
+ *                        {key, sid, name} → 지원서 이름만 고침(스캔 인식이 틀린 이름, 2026-12-04 출처: 효니 말 «학번이 맞는데 이름이 틀린 경우는 어떻게든 수정 못하게 해뒀잖아»). ok·to와 같이 보내도 됨
  *                        {key, sid, to:새 학번} → 그 지원서(글·그림)를 다른 학번으로 옮김. 새 학번에 이미 종이 지원서가 있으면 exists */
 function apAdminPaperFixPost_(data) {
   const sid = apSid_(data.sid), to = data.to == null ? null : apSid_(data.to);
-  if (!sid || (data.ok !== true && !to) || (data.ok === true && data.to != null) || to === sid) return sjErr_('bad_input');
+  const name = data.name == null ? null : String(data.name).replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!sid || (data.ok !== true && !to && !name) || (data.ok === true && data.to != null) || (data.to != null && !to) || to === sid || name === '') return sjErr_('bad_input');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -940,7 +942,8 @@ function apAdminPaperFixPost_(data) {
       const sh = apPimgSheet_();
       apPimgIndex_(sh).forEach(function (r, j) { if (String(r[0]) === sid) sh.getRange(j + 2, 1).setValue(to); });
     }
-    row[APD.CHECK] = '';
+    if (name) row[APD.NAME] = name;
+    if (data.ok === true || to) row[APD.CHECK] = '';
     row[APD.AT] = new Date();
     t.sh.getRange(i + 2, 1, 1, AP_PDOC_HEADERS.length).setValues([row]);
     return json_({ ok: true, papers: apPdocMap_() });
