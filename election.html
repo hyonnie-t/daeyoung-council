@@ -91,6 +91,8 @@ h2{font-size:clamp(20px,3.4vw,24px);margin:0 0 var(--space-2);display:flex;align
 .cal-card img{display:block;width:100%;height:auto}
 .cal-card figcaption{margin-top:var(--space-2);font-size:.9em;color:var(--sub);text-align:center}
 @media (prefers-reduced-motion: reduce){.cal-card a{transition:none}.cal-card a:hover{transform:none}}
+/* 폰에서는 미리보기 크기로 작게, 누르면 크게(2026-12-04 효니 «달력 그림 폰에서 작게 줄여줘») */
+@media(max-width:600px){.cal-card{max-width:200px}.cal-card figcaption{font-size:13px}}
 /* 앞으로 일정 */
 .sched{list-style:none;margin:0;padding:0}
 .sched > li{display:grid;grid-template-columns:9.5em 1fr;gap:var(--space-1) var(--space-3);padding:var(--space-3) 0;border-bottom:1px dashed var(--line)}
