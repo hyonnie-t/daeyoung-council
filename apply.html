@@ -501,7 +501,7 @@ body.stu .done h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-we
  * 2027 학생회 집행부 임원 신청서 + 교사 심사판 (2026-11-14)
  *  - 학생: apply.html — 로그인 없이 학번·이름 + 확인 번호 4자리. 마감 전 «고치기»로 다시 낸다.
  *  - 심사위원: apply.html?judge=1 — 심사위원마다 다른 입장 번호(효니가 심사판에서 만든다). 자기 점수만 매긴다(2026-11-24).
- *  - 선생님: apply.html?teacher=1 — 상점 관리 비밀번호로 연다(sangjeom과 같은 앱스크립트, apps-script/sangjeom/Apply.gs).
+ *  - 선생님: apply.html?teacher=1 — 심사판 전용 비밀번호로 연다(2026-12-04 상점 관리 비밀번호와 나눔. sangjeom과 같은 앱스크립트, apps-script/sangjeom/Apply.gs).
  *  - 시험: ?mock=1 을 붙이면 서버 대신 이 브라우저 안의 가짜 데이터로 돈다(실제 시트에 안 씀).
  *  - 문항은 아래 FORM만 고치면 된다(효니 «초안, 나중에 고칠 수 있게»). 서버는 답을 그대로 저장하므로 문항을 바꿔도 서버는 안 고쳐도 된다.
  *    id는 영어 소문자로 시작(서버 검사), 이미 받은 답이 있으면 id는 바꾸지 말고 label만 고친다.
@@ -580,7 +580,7 @@ const ERR={
   exists:'이 학번으로 이미 낸 신청서가 있어요. 위의 «낸 신청서 고치기»로 고쳐 주세요.',
   not_found:'이 학번으로 낸 신청서가 없어요.',
   no_auth:'비밀번호가 맞지 않아요.',
-  no_admin:'관리 비밀번호를 아직 정하지 않았어요(시트 메뉴 «상점 기록»에서 정해요).',
+  no_admin:'심사판 비밀번호를 아직 정하지 않았어요(시트 메뉴 «상점 기록 → 심사판 비밀번호 정하기»에서 정해요).',
   server:'서버에 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
   net:'연결이 안 돼요. 인터넷을 확인하고 다시 해 주세요.',
   not_ready:'아직 준비 중이에요. 선생님께 말씀드려 주세요.'
@@ -1239,7 +1239,7 @@ function renderLogin(msg){
   DSEL=null;DSHOWN=null;document.body.classList.remove('drawer-on');
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 비밀번호는 test1이에요.</p>':''}
   <header class="top"><h1>임원 신청 심사판</h1><a class="link" href="apply.html${MOCK?'?mock=1':''}">학생 화면</a></header>
-  <form class="card" id="loginForm"><div class="field"><label for="key">상점 관리 비밀번호</label><input type="password" id="key" required autocomplete="current-password"></div>
+  <form class="card" id="loginForm"><div class="field"><label for="key">심사판 비밀번호</label><input type="password" id="key" required autocomplete="current-password"></div>
   <div class="field"><label class="choice"><input type="checkbox" id="keep" ${KEEP?'checked':''}><span>이 기기에 로그인 저장<small>내 폰·내 컴퓨터에서만 켜 주세요. 끝낼 때 «나가기»를 누르면 지워져요.</small></span></label></div>
   <p class="err" style="display:block" role="status">${esc(msg||'')}</p><button class="btn block" style="margin-top:var(--space-3)">열기</button></form>`;
   document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();KEY=document.getElementById('key').value.trim();KEEP=document.getElementById('keep').checked;await loadBoard()});

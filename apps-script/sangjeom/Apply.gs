@@ -4,7 +4,8 @@
  * sjCount_·sjSheet_·sjConfig_·sjAdminGate_를 같이 쓴다. 공개 레포라 비밀번호를 넣지 않는다.
  *  - 학생 apply.html: 로그인 없이 학번·이름과 확인 번호(숫자 4자리)로 낸다. 마감 전에는 같은 학번+확인 번호로 다시 내면 고쳐진다.
  *    확인 번호는 HMAC으로만 저장하고, 같은 학번에서 틀리면 30분에 5번까지만 받는다(4자리라 마구 넣어 보기를 막는다).
- *  - 심사판 apply.html?teacher=1: 상점 관리 비밀번호(sjAdminGate_)로 연다(효니 결정 2026-11-14). 신청 열기·닫기,
+ *  - 심사판 apply.html?teacher=1: 심사판 전용 비밀번호(apAdminGate_)로 연다. 2026-11-14엔 상점 관리 비밀번호를 같이 썼으나 2026-12-04 나눔
+ *    (출처: 효니 말 «나눠줘 상점 교환소 아마 대영제때 쓸 거 같아서 애들 따로 비번 알려주는 게 나을 거 같아»). 시트 메뉴 «상점 기록 > 심사판 비밀번호 정하기». 신청 열기·닫기,
  *    심사 상태·메모를 고친다(«2학년 신규 추가 모집»은 2026-11-24 새 지원서로 없어짐 — 2학년도 늘 신규로 낼 수 있다). 벌점은 시트에 넣지 않는다(심사 때 e알리미에서 성실성 참고로만 본다, 2026-11-11 결정).
  *  - 문항은 apply.html의 FORM이 정한다(효니 «나중에 다시 고칠 수 있게»). 서버는 공통 칸만 검사하고 답은 JSON으로 그대로 둔다.
  *  - 심사위원별 점수(2026-11-24): 심사위원마다 다른 입장 번호로 apply.html?judge=1에서 자기 점수만 매긴다(아래 «심사위원별 점수»).
@@ -21,6 +22,7 @@
 const AP_SHEET = '임원_신청';
 const AP_HEADERS = ['신청ID', '처음 낸 시각', '고친 시각', '학번', '이름', '성별', '지원 구분', '회장 후보', '1지망', '2지망', '부장·차장 희망', '답(읽기용)', '답(JSON)', '확인번호(암호)', '심사 상태', '심사 메모', '고친 횟수'];
 const APC = { ID: 0, AT: 1, EDIT: 2, SID: 3, NAME: 4, GENDER: 5, TRACK: 6, CAND: 7, D1: 8, D2: 9, ROLE: 10, TEXT: 11, JSON: 12, PIN: 13, STATUS: 14, MEMO: 15, EDITS: 16 };
+const AP_ADMIN_PROP = 'APPLY_2027_ADMIN';      // 심사판 전용 비밀번호 HMAC(2026-12-04). 상점 관리 비밀번호로는 못 연다
 const AP_PROP = 'APPLY_2027_JSON';            // {open, g2New(2026-11-24부터 안 씀)}
 const AP_DEADLINE = '2026-12-04T23:59:59+09:00'; // 접수 마감(공고와 같게). 바뀌면 여기와 apply.html DEADLINE을 같이 고친다
 // 시트에 적히는 이름은 이미 받은 신청과 묶어 보려고 그대로 둔다(화면에서는 «기존 임원»으로 보임). lead는 옛 화면용
@@ -198,7 +200,7 @@ function apMinePost_(data) {
 
 /* action=apAdmin {key} → 심사판 전체 */
 function apAdminPost_(data) {
-  const blocked = sjAdminGate_(data, sjConfig_());
+  const blocked = apAdminGate_(data);
   if (blocked) return blocked;
   const cfg = apConfig_();
   const raw = apRows_().rows;
@@ -241,7 +243,7 @@ function apAdminSetPost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const cfg = apConfig_();
     if (typeof data.open === 'boolean') cfg.open = data.open;
@@ -267,7 +269,7 @@ function apAdminMarkPost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const t = apRows_();
     let i = -1;
@@ -426,7 +428,7 @@ function apAdminJudgePost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const list = apJudges_();
     let code = null, j = null;
@@ -527,7 +529,7 @@ function apAdminNotePost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const apps = apRows_().rows.filter(function (r) { return String(r[APC.SID]) === sid; });
     if (!apps.length) return sjErr_('not_found');
@@ -667,7 +669,7 @@ function apAdminTeacherPost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const list = apTeachers_();
     const codes = [];
@@ -726,7 +728,7 @@ function apAdminPaperPost_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const blocked = sjAdminGate_(data, sjConfig_());
+    const blocked = apAdminGate_(data);
     if (blocked) return blocked;
     const names = {};
     apRows_().rows.forEach(function (r) { names[String(r[APC.SID])] = String(r[APC.NAME]); });
@@ -751,3 +753,31 @@ function apAdminPaperPost_(data) {
 }
 
 const AP_ROUTES = { apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
+
+/* ── 심사판 전용 비밀번호(2026-12-04) ── */
+/* 관문: 정하기 전이면 no_admin, 틀리면 no_auth(틀린 횟수는 상점 관리와 같은 칸에 셈, 잠그지 않음) */
+function apAdminGate_(data) {
+  const hash = PropertiesService.getScriptProperties().getProperty(AP_ADMIN_PROP);
+  if (!hash) return sjErr_('no_admin');
+  if (saHmac_('apadmin:' + sjPw_(data && data.key)) !== hash) {
+    sjCount_(SJ_ADMIN_WRONG_KEY, SJ_WRONG_SEC);
+    return sjErr_('no_auth');
+  }
+  return null;
+}
+/* 시트 메뉴(Code.gs onOpen이 붙임): 심사판 비밀번호 정하기·바꾸기. 시트를 열 수 있는 사람만 */
+function apAdminMenu() {
+  const ui = SpreadsheetApp.getUi();
+  const res = ui.prompt('심사판 비밀번호 정하기', SJ_ADMIN_MIN + '글자 이상. 임원 신청 심사판(선생님 의견·심사 메모가 보임)만 여는 비밀번호예요. 상점 관리 비밀번호와 다르게 정해 주세요. 이미 있으면 바뀝니다.', ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  const r = apSetAdminKey_(res.getResponseText());
+  ui.alert(r === 'ok' ? '정했습니다. 심사판에 새 비밀번호로 들어가 주세요.' : r === 'same' ? '상점 관리 비밀번호와 같아요. 다르게 정해 주세요.' : SJ_ADMIN_MIN + '글자 이상으로 다시 정해 주세요.');
+}
+function apSetAdminKey_(value) {
+  const key = sjPw_(value);
+  if (key.length < SJ_ADMIN_MIN || key.length > SJ_PW_MAX) return 'short';
+  const cfg = sjConfig_();
+  if (cfg.adminHash && saHmac_('sjadmin:' + key) === cfg.adminHash) return 'same';
+  PropertiesService.getScriptProperties().setProperty(AP_ADMIN_PROP, saHmac_('apadmin:' + key));
+  return 'ok';
+}

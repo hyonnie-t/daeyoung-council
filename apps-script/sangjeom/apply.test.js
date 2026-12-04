@@ -38,7 +38,7 @@ const ctx = {
 vm.createContext(ctx);
 const src = ['Code.gs', 'Apply.gs'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 // 마감 전 날짜로 시험하려고 AP_DEADLINE만 바꾼다(실제 파일은 그대로)
-vm.runInContext(src.replace(/const AP_DEADLINE = '[^']+'/, "const AP_DEADLINE = '2999-01-01T00:00:00+09:00'") + '\nthis.sjSetAdminKey_=sjSetAdminKey_;', ctx);
+vm.runInContext(src.replace(/const AP_DEADLINE = '[^']+'/, "const AP_DEADLINE = '2999-01-01T00:00:00+09:00'") + '\nthis.sjSetAdminKey_=sjSetAdminKey_;this.apSetAdminKey_=apSetAdminKey_;', ctx);
 
 const results = [];
 const ok = (name, cond) => results.push((cond ? 'PASS ' : 'FAIL ') + name);
@@ -52,7 +52,17 @@ ok('기존 상점 경로 그대로', POST({ action: 'sjAdmin', key: 'x' }).error
 ok('없는 action 거부', POST({ action: 'toString' }).error === 'bad_input');
 ok('apInfo 기본 닫힘', POST({ action: 'apInfo' }).open === false);
 ok('닫혀 있으면 closed', POST(base()).error === 'closed');
-ctx.sjSetAdminKey_(KEY);
+// 심사판 전용 비밀번호(2026-12-04): 상점 관리 비밀번호로는 못 연다
+const SHOP = 'shop-key-5678';
+ctx.sjSetAdminKey_(SHOP);
+ok('심사판 비밀번호 정하기 전엔 no_admin', A({ action: 'apAdmin' }).error === 'no_admin');
+ok('상점 관리와 같은 값은 거부', ctx.apSetAdminKey_(SHOP) === 'same');
+ok('짧은 값 거부', ctx.apSetAdminKey_('abc') === 'short');
+ok('심사판 비밀번호 정하기', ctx.apSetAdminKey_(KEY) === 'ok');
+ok('상점 관리 비밀번호로 심사판 거부', POST({ action: 'apAdmin', key: SHOP }).error === 'no_auth');
+ok('상점 관리 비밀번호로 열기 거부', POST({ action: 'apAdminSet', open: true, key: SHOP }).error === 'no_auth');
+ok('심사판 비밀번호로 상점 관리 거부', POST({ action: 'sjAdmin', key: KEY }).error === 'no_auth');
+ok('상점 관리 비밀번호로 상점 관리 열림', POST({ action: 'sjAdmin', key: SHOP }).ok === true);
 ok('키 없이 열기 거부', POST({ action: 'apAdminSet', open: true, key: 'nope1' }).error === 'no_auth');
 ok('열기', A({ action: 'apAdminSet', open: true }).accepting === true);
 ok('apInfo 열림', POST({ action: 'apInfo' }).open === true);
