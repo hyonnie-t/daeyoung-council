@@ -325,6 +325,7 @@
 - 앱스크립트 배포(push·deploy)는 효니가 그 세션에서 직접 허락한 뒤 (2026-11-30)
 - 표 안 visually-hidden 라벨이 overflow 상자 밖으로 새어 가로 스크롤 생김 → 감싼 상자에 `position:relative` (2026-11-30)
 - 심사판 칩에 `.chip`을 쓰면 다른 화면 `.chip` 스타일과 겹침 → 심사판 칩은 `.ach` (2026-12-04)
+- 내장 브라우저로 `file:///…/apply.html?teacher=1&mock=1`을 열면 data: 사본이 되어 `?teacher=1`이 사라지고 학생 화면이 뜸 → 교사업무 `.claude\launch.json`에 worktree용 http-server 줄을 더해 `preview_start`로 열기(끝나면 줄 지움) (2026-12-04)
 - `git worktree remove`가 OneDrive 잠금으로 Permission denied → 폴더는 남겨 두고 퇴근 점검 `워크트리정리.js`에 맡김 (2026-12-04)
 - 안내 문구만 바꾼 PR도 connect-check 훅이 머지를 막음 → PR 본문에 «연결 점검 해당 없음: 무엇을 봤고 왜» 한 줄 넣고 머지 (2026-12-01)
 - `gh pr merge --delete-branch` 뒤 그 브랜치의 worktree 폴더가 사라짐 → 다음 PR은 worktree를 새로 만들고 `cd 경로 || exit 1`로 시작 (2026-12-01)
