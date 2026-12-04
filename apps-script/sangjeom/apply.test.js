@@ -257,6 +257,20 @@ r = O(c209, { action: 'apOpinionNote', sid: '20901', delOp: tOp });
 ok('선생님: 내 의견 지우기', r.ok && r.mine.length === 0 && A({ action: 'apAdmin' }).notes['20901'].ops.length === 2);
 ok('선생님 의견도 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('수업 땐 조용함'));
 ok('선생님 의견도 학생 화면엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '20901', pin: '1234' })).includes('수업 땐 조용함'));
+{ // 담임/반 칸(선택, 2026-12-04)
+  r = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '보통', text: '숙제를 잘 챙김', by: '  2-9 담임\n국어 ' } });
+  const mine = r.ok && r.mine.find(o => o.text === '숙제를 잘 챙김');
+  ok('담임/반: 저장(줄바꿈 정리)', !!mine && mine.by === '2-9 담임 국어' && mine.who === '2-9 담임');
+  ok('담임/반: 심사판에도 보임', A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.by === '2-9 담임 국어'));
+  r = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '칸 없이', by: '' } });
+  const nb = r.ok && r.mine.find(o => o.text === '칸 없이');
+  ok('담임/반: 비우면 칸 없이 저장', !!nb && !('by' in nb));
+  ok('담임/반: 20자로 자름', (() => { const x = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '긴 칸', by: '가'.repeat(30) } }); return x.ok && x.mine.find(o => o.text === '긴 칸').by.length === 20; })());
+  O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '빈 의견은?', by: '1-1' } });
+  ok('담임/반만 있고 의견 없으면 거부', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: ' ', by: '1-1' } }).error === 'bad_input');
+  // 뒷정리: 이 묶음에서 남긴 것 지우기
+  O(c209, { action: 'apOpinion' }).mine['20901'].filter(o => ['숙제를 잘 챙김', '칸 없이', '긴 칸', '빈 의견은?'].includes(o.text)).forEach(o => O(c209, { action: 'apOpinionNote', sid: '20901', delOp: o.id }));
+}
 { // 불합격(서류 탈락)은 의견판에서 빠지고 새 의견도 못 넣음, 효니 심사판엔 그대로(2026-12-04)
   const fr = A({ action: 'apAdmin' }).rows.find(x => x.sid === '20901');
   const was = fr.status;
