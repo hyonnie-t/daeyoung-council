@@ -233,6 +233,64 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .btabs button .n{font-size:12px;font-weight:700;border-radius:999px;padding:0 6px;line-height:20px;background:var(--surface2);color:var(--text2)}
 .btabs button[aria-pressed=true] .n{background:rgba(255,255,255,.25);color:#fff}
 .btabs button .n.warn{background:var(--warn-soft);color:var(--warn)}
+/* 심사판 다시 짜기(2026-12-04): 탭 이름 아래 하는 일 · 할 일 단추 · 학생 한 줄 표 · 오른쪽 학생 창 */
+.btabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border-radius:12px;padding:var(--space-1) var(--space-3);min-height:48px;line-height:1.3}
+.btabs button b{font-size:15px;display:flex;gap:var(--space-1);align-items:center}
+.btabs button small{font-size:12px;opacity:.8}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.todo{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)}
+.todo button{display:flex;align-items:center;gap:var(--space-2);min-height:44px;border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:0 var(--space-3);font:inherit;font-size:15px;color:var(--text2);cursor:pointer}
+.todo button .n{font-weight:800;font-size:18px;color:var(--text)}
+.todo button.w{background:var(--warn-soft);border-color:#f0cf8f;color:var(--warn)}.todo button.w .n{color:var(--warn)}
+.todo button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;color:var(--accent);font-weight:700}
+.atbl{margin-top:var(--space-2);background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.atbl>.empty{padding:var(--space-4);text-align:center}
+.agrp{background:var(--surface2);padding:var(--space-1) var(--space-3);font-weight:700;font-size:14px;color:var(--text2);border-top:1px solid var(--border)}
+.arow{display:grid;grid-template-columns:minmax(9rem,1.3fr) minmax(8rem,1.2fr) 16.5rem 6.5rem;gap:var(--space-2);align-items:center;padding:var(--space-2) var(--space-3);border-top:1px solid var(--border);cursor:pointer;transition:background .15s}
+.arow:hover{background:#f7f7ff}.arow.sel{background:var(--accent-soft)}
+.arow:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.arow.head{cursor:default;font-size:12px;color:var(--text3);border-top:0;padding-top:var(--space-1);padding-bottom:var(--space-1)}.arow.head:hover{background:none}
+.arow.st-취소,.arow.st-보관{opacity:.55}
+.arow .nm{min-width:0}.arow .nm b{font-size:16px}.arow .nm small{display:block;font-size:12px;color:var(--text3)}
+.arow .wish{font-size:14px}.arow .wish small{color:var(--text3)}
+.arow .achips{display:flex;gap:var(--space-1);flex-wrap:wrap}
+.arow .stc{text-align:right}
+.ach{display:inline-flex;align-items:center;min-height:28px;border:1.5px solid var(--border);background:#fff;border-radius:999px;font:inherit;font-size:13px;padding:0 var(--space-2);white-space:nowrap;color:var(--text2)}
+button.ach{cursor:pointer;min-height:32px}
+.ach.ok{background:var(--good-soft);border-color:#b6e0c1;color:var(--good);font-weight:700}
+.ach.q{background:var(--warn-soft);border-color:#f0cf8f;color:var(--warn);font-weight:700}
+.ach.bad{background:var(--bad-soft);border-color:#f2bcbc;color:var(--bad);font-weight:700}
+.ach.no{color:var(--text3)}.ach.none{border-color:transparent;color:var(--text3)}
+@media (max-width:760px){
+  .arow{grid-template-columns:1fr auto;grid-template-areas:"nm st" "wish wish" "chips chips";row-gap:var(--space-1)}
+  .arow .nm{grid-area:nm}.arow .wish{grid-area:wish}.arow .achips{grid-area:chips}.arow .stc{grid-area:st}
+  .arow.head{display:none}
+}
+.dshade{position:fixed;inset:0;background:rgba(20,20,40,.35);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(28rem,100%);background:#fff;box-shadow:-8px 0 30px rgba(20,20,50,.18);z-index:21;display:flex;flex-direction:column}
+.drawer[hidden],.dshade[hidden]{display:none}
+.drawer>div{display:flex;flex-direction:column;height:100%;min-height:0}
+.drawer.slide{animation:dIn .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes dIn{from{transform:translateX(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.drawer.slide{animation:none}}
+/* 창이 떠도 저장 알림이 보이게(검토 지적) */
+body.drawer-on .toast{z-index:30}
+/* 표가 창 옆으로 비켜 서는 건 1280px부터(1180 태블릿 가로에선 상태 열이 잘려서, 검토 지적) — 그 아래는 창이 위에 덮는다 */
+@media (min-width:1280px){.dshade{display:none}body.drawer-on .wrap.wide{max-width:calc(100vw - 28rem - var(--space-5));margin-left:var(--space-3);margin-right:auto}}
+.drawer .dh{display:flex;gap:var(--space-2);align-items:flex-start;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border)}
+.drawer .dh h2{flex:1;font-size:21px;margin:0}.drawer .dh h2 small{display:block;font-size:13px;font-weight:400;color:var(--text3);margin-top:2px}
+.drawer .dx{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--surface2);font-size:22px;cursor:pointer;color:var(--text2)}
+.drawer .db{flex:1;overflow:auto;padding:var(--space-3) var(--space-4);overscroll-behavior:contain}
+.dsec{margin-bottom:var(--space-4)}.dsec h3{font-size:13px;color:var(--text3);margin:0 0 var(--space-2);font-weight:700}
+.dsec>summary{cursor:pointer;color:var(--accent);font-size:14px;min-height:32px;display:flex;align-items:center}
+.drawer .kv{display:grid;grid-template-columns:5.5rem 1fr;gap:var(--space-1) var(--space-2);font-size:15px;margin:0}.drawer .kv dt{color:var(--text3)}.drawer .kv dd{margin:0}
+.drawer .seg{display:flex}.drawer .seg button{flex:1}
+.drawer .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.drawer .ops{list-style:none;padding:0;margin:0 0 var(--space-2);display:grid;gap:var(--space-1);font-size:14px}
+.drawer .ops li{display:flex;gap:var(--space-2);align-items:center;background:var(--surface2);border-radius:8px;padding:var(--space-1) var(--space-2)}.drawer .ops li>span:nth-child(2){flex:1}
+.drawer .opform input[id^="ow-"]{flex:1 1 6rem}
+.drawer .dctl{display:flex;gap:var(--space-2);margin-bottom:var(--space-2)}.drawer .dctl select,.drawer .dctl input{height:40px;font-size:15px;flex:1;min-width:0}
+.drawer .dfoot2{display:flex;flex-wrap:wrap;gap:var(--space-2);border-top:1px solid var(--border);padding:var(--space-2) var(--space-4)}
 .tpanel.fade{animation:fadein .18s ease-out}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tpanel{animation:none}}
@@ -1141,10 +1199,14 @@ async function oNote(sid,body,okMsg){
 
 /* ═════════════ 교사 심사판 ═════════════ */
 let KEY=sess.get('apply-admin')||'';
-let BOARD=null;let VIEW={by:'dept',status:'',q:''};
-// 심사판 탭(2026-11-30) — 새로고침해도 보던 탭 그대로
-const BTABS=[['list','신청서'],['stat','현황·인원'],['teach','선생님 기록'],['judge','심사위원·점수'],['set','신청 받기']];
-let TAB=BTABS.some(t=>t[0]===sess.get('apply-tab'))?sess.get('apply-tab'):'list';
+let BOARD=null;let VIEW={by:'dept',status:'',q:'',f:''};
+// 심사판 탭(2026-11-30, 2026-12-04 다시 나눔 — 출처: 효니 말 «탭 별로 뭐가 다른지도 모르겠고, 학생 카드도 너무 늘어지고»)
+// 탭 이름 아래에 그 탭에서 하는 일을 적는다. 옛 «선생님 기록» 탭(추천·종이)은 지원자 표 안으로 들어갔다
+const BTABS=[['list','지원자','한 명씩 보고 고르기'],['stat','숫자·인원','몇 명 뽑을지 맞추기'],['score','심사 점수','심사위원이 매긴 점수'],['set','설정','신청 열기·입장 번호']];
+const OLD_TAB={teach:'list',judge:'score'};
+let TAB=(t=>BTABS.some(x=>x[0]===t)?t:'list')(OLD_TAB[sess.get('apply-tab')]||sess.get('apply-tab'));
+// 오른쪽에 열린 학생(신청 id). 다시 그려도 열린 채로. DSHOWN=지금 그려 둔 학생(같으면 미끄러짐·포커스·스크롤을 다시 하지 않음)
+let DSEL=null,DSHOWN=null,DSCROLL=0;
 // 이름 칸에 숫자를 썼거나 한 글자뿐인 신청(예: 이름에 학번 «20724»)
 const nameOdd=n=>/\d/.test(n||'')||String(n||'').trim().length<2;
 // 2026-11-24 전 옛 긴 글 문항(이미 낸 답이 있으면 심사판에 이 이름으로 보임)
@@ -1169,6 +1231,7 @@ const opText=o=>'['+o.tone+'] '+(o.who?o.who+': ':'')+o.text;
 const trackBadge=r=>`<span class="bd ${wantsLead(r)?'lead':''}">${esc(tName(r))}${r.role?' · '+esc(roleShort(r.role)):''}</span>`;
 const nowDept=r=>(r.answers&&r.answers.now_dept)?' <span class="muted">· 지금 '+esc(r.answers.now_dept)+'</span>':'';
 function renderLogin(msg){
+  DSEL=null;DSHOWN=null;document.body.classList.remove('drawer-on');
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 비밀번호는 test1이에요.</p>':''}
   <header class="top"><h1>임원 신청 심사판</h1><a class="link" href="apply.html${MOCK?'?mock=1':''}">학생 화면</a></header>
   <form class="card" id="loginForm"><div class="field"><label for="key">상점 관리 비밀번호</label><input type="password" id="key" required autocomplete="current-password"></div>
@@ -1188,18 +1251,17 @@ function listOf(title,rows){return {title,rows}}
 let LISTS=[];
 function numBtn(title,rows){const i=LISTS.push(listOf(title,rows))-1;return `<button type="button" class="num" data-list="${i}" ${rows.length?'':'disabled'} aria-label="${esc(title)} ${rows.length}명 명단 보기">${rows.length}</button>`}
 function tile(title,rows,hi,sub){const i=LISTS.push(listOf(title,rows))-1;return `<button type="button" class="tile${hi?' hi':''}" data-list="${i}"><b>${rows.length}</b><span>${esc(sub||title)}</span></button>`}
-let OPEN_T=new Set(); // renderBoard가 통째로 다시 그리기 전에 열려 있던 «선생님 기록» 학번
-// 통째로 다시 그려도 아직 저장 안 한 입력(심사 메모·의견 칸·종이 체크)은 남긴다(검토 지적, 2026-11-26)
+// 통째로 다시 그려도 아직 저장 안 한 입력(심사 메모·의견 칸·목표 인원·선생님 이름)은 남긴다(검토 지적, 2026-11-26)
+// 종이 지원서는 2026-12-04부터 한 번 누르면 바로 저장이라 남길 것이 없다
 function keepInputs(){
-  const v={},p={};
+  const v={};
   document.querySelectorAll('input[id^="mm-"],input[id^="ow-"],input[id^="ox-"],select[id^="ot-"],input.tg,textarea#tAddList').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value!==x.defaultValue)v[x.id]=x.value});
-  if(BOARD)paperDirty().forEach(x=>{p[x.dataset.paper]=x.checked});
-  return ()=>{Object.keys(v).forEach(id=>{const x=document.getElementById(id);if(x)x.value=v[id]});
-    document.querySelectorAll('input[data-paper]').forEach(x=>{if(x.dataset.paper in p)x.checked=p[x.dataset.paper]});paperSync()};
+  return ()=>{Object.keys(v).forEach(id=>{const x=document.getElementById(id);if(x)x.value=v[id]})};
 }
 function renderBoard(){
   const restore=keepInputs();
-  LISTS=[];OPEN_T=new Set([...document.querySelectorAll('details[data-tnote][open]')].map(x=>x.dataset.tnote));
+  const db=document.querySelector('#drawer .db');DSCROLL=db?db.scrollTop:0;
+  LISTS=[];
   const all=BOARD.rows,act=live(all);
   const by=k=>act.filter(r=>r.track===TRACKS[k].stored);
   const newer=by('new'),male=newer.filter(r=>r.gender==='남'),oldLead=by('lead');
@@ -1207,21 +1269,22 @@ function renderBoard(){
   const deptRows=DEPTS.map(d=>{const f=act.filter(r=>r.d1===d.name);return `<tr><td>${esc(d.name)}</td><td>${numBtn(d.name+' 1지망 · 1학년',f.filter(r=>r.sid[0]==='1'))}</td><td>${numBtn(d.name+' 1지망 · 2학년',f.filter(r=>r.sid[0]==='2'))}</td><td>${numBtn(d.name+' 1지망 · 부장·차장 희망',f.filter(wantsLead))}</td><td>${numBtn(d.name+' 2지망',act.filter(r=>r.d2===d.name))}</td></tr>`}).join('');
   app.className='wrap wide';
   // 한 줄로 길게 이어지던 9칸을 탭 5개로 나눔(2026-11-30). 숫자는 탭 이름 옆 작은 알약
-  const tabN={list:act.length,odd:act.filter(r=>nameOdd(r.name)).length,teach:act.filter(recTodo).length};
+  const tabN={list:act.length};
   const pane=(k,html)=>`<div class="tpanel" data-panel="${k}" ${TAB===k?'':'hidden'}>${html}</div>`;
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 가짜 학생만 있어요.</p>':''}
   <div class="tbar"><div class="top" style="margin:0"><h1>임원 신청 심사판</h1>
     <div class="row" style="flex:none"><span class="openpill ${BOARD.accepting?'on':'off'}">${BOARD.accepting?'받는 중':'닫힘'}</span><span class="muted">${esc(fmtTime(BOARD.now))} 기준</span><button type="button" class="btn sm line" data-act="reload">새로고침</button></div></div>
-    <nav class="btabs" aria-label="심사판 화면">${BTABS.map(t=>`<button type="button" data-btab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='list'?` <span class="n">${tabN.list}</span>${tabN.odd?` <span class="n warn" title="이름 확인할 신청">이름 ${tabN.odd}</span>`:''}`:''}${t[0]==='teach'&&tabN.teach?` <span class="n warn" title="확인할 것">${tabN.teach}</span>`:''}</button>`).join('')}</nav></div>
+    <nav class="btabs" aria-label="심사판 화면">${BTABS.map(t=>`<button type="button" data-btab="${t[0]}" aria-pressed="${TAB===t[0]}"><b>${t[1]}${t[0]==='list'?` <span class="n">${tabN.list}</span>`:''}</b><small>${t[2]}</small></button>`).join('')}</nav></div>
+  ${boardDrawer()}
   ${pane('set',`<section class="card" aria-labelledby="hCtl"><h2 id="hCtl">신청 받기</h2>
     <div class="row">
       <span style="flex:1;min-width:12rem">${BOARD.accepting?'<b style="color:var(--good)">받는 중</b>':'<b style="color:var(--bad)">닫힘</b>'} <span class="muted">· 마감 ${esc(DEADLINE_TEXT)}${BOARD.past?' (지남)':''}</span></span>
       <button type="button" class="btn sm ${BOARD.open?'ghost':''}" data-act="toggleOpen">${BOARD.open?'신청 닫기':'신청 열기'}</button>
     </div>
     <p class="muted" style="margin-top:var(--space-2)">벌점은 시트에 넣지 않았어요. 서류 심사 때 e알리미에서 성실성 참고로만 봐요.</p>
-    <p class="muted" style="margin-top:var(--space-1)">잘못 낸 신청은 카드의 상태를 <b>«보관»</b>으로 바꾸면 숫자·심사위원판에서 빠지고, 학생이 같은 학번으로 처음부터 새로 낼 수 있어요(원래 신청은 시트에 남아요). <b>«취소»</b>는 다시 못 내요. 이름·성별만 틀렸으면 카드의 <b>«관리 → 이름·성별 고치기»</b>로 바로 고쳐요.</p>
-  </section>`)}
-  ${pane('stat',`<section class="card" aria-labelledby="hNum"><h2 id="hNum">한눈에 보기 <span class="muted">(숫자를 누르면 명단)</span></h2>
+    <p class="muted" style="margin-top:var(--space-1)">잘못 낸 신청은 학생을 열어 심사 상태를 <b>«보관»</b>으로 바꾸면 숫자·심사위원판에서 빠지고, 학생이 같은 학번으로 처음부터 새로 낼 수 있어요(원래 신청은 시트에 남아요). <b>«취소»</b>는 다시 못 내요. 이름·성별만 틀렸으면 학생을 열어 아래 <b>«이름·성별 고치기»</b>로 고쳐요.</p>
+  </section>${judgeSection()}${opinionSection()}`)}
+  ${pane('stat',`${gradeSection(act)}<section class="card" aria-labelledby="hNum"><h2 id="hNum">한눈에 보기 <span class="muted">(숫자를 누르면 명단)</span></h2>
     <div class="tgroup"><h3>신청</h3><div class="tiles">
       ${tile('전체 신청(취소·보관 빼고)',act,true,'전체')}
       ${tile('신규 임원',newer)}
@@ -1249,26 +1312,41 @@ function renderBoard(){
     </div></div>
     <p class="muted" style="margin-top:var(--space-3)">«부장·차장 희망»은 자리에 부장이나 차장을 고른 사람이에요(2학년도 «신규 임원»으로 낼 수 있어요).</p>
   </section>
-  ${gradeSection(act)}
   <section class="card" aria-labelledby="hDeptT"><h2 id="hDeptT">부서별</h2>
     <div style="overflow-x:auto"><table class="dt"><thead><tr><th>부서</th><th>1지망 1학년</th><th>1지망 2학년</th><th>그중 부장·차장 희망</th><th>2지망</th></tr></thead><tbody>${deptRows}</tbody></table></div>
   </section>`)}
-  ${pane('teach',teacherSection(act)+opinionSection())}
-  ${pane('judge',judgeSection()+scoreSection())}
-  ${pane('list',`<section class="card" aria-labelledby="hList"><h2 id="hList">신청서</h2>
+  ${pane('score',judgeLink()+scoreSection())}
+  ${pane('list',`<div class="todo" id="todoBar"></div>
     <div class="filters">
-      <div class="seg" role="group" aria-label="묶어 보기">${[['dept','부서별'],['grade','학년별'],['track','구분별']].map(b=>`<button type="button" data-by="${b[0]}" aria-pressed="${VIEW.by===b[0]}">${b[1]}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="묶어 보기">${[['dept','부서별'],['grade','학년별'],['track','신규·기존']].map(b=>`<button type="button" data-by="${b[0]}" aria-pressed="${VIEW.by===b[0]}">${b[1]}</button>`).join('')}</div>
       <label class="visually-hidden" for="fStatus">심사 상태</label><select id="fStatus"><option value="">상태 전체</option>${BOARD.statuses.map(s=>`<option ${VIEW.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
-      <label class="visually-hidden" for="fQ">이름·학번 찾기</label><input type="search" id="fQ" placeholder="이름·학번" value="${esc(VIEW.q)}">
+      <label class="visually-hidden" for="fQ">이름·학번 찾기</label><input type="search" id="fQ" placeholder="이름·학번 찾기" value="${esc(VIEW.q)}">
       <span class="copy"><button type="button" class="btn sm line" data-copy="filtered" aria-label="지금 보이는 명단 복사">명단 복사</button><span class="tip" role="status"></span></span>
     </div>
-    <div id="groups"></div>
-  </section>`)}`;
-  renderGroups();renderScores();restore();
+    <div id="groups" class="atbl"></div>`)}`;
+  renderGroups();renderScores();renderDrawer();restore();
 }
+// 심사 점수 탭 위 한 줄 — 심사위원 번호는 «설정» 탭에 있다고 알려 준다
+function judgeLink(){
+  const js=(BOARD.judges||[]).filter(j=>j.on);
+  return `<p class="muted" style="margin-bottom:var(--space-2)">심사위원 ${js.length}명 · 심사위원 더하기·입장 번호는 <button type="button" class="linkbtn" data-btab="set">설정</button> 탭에 있어요.</p>`;
+}
+// 지원자 탭 위 «할 일» 단추(2026-12-04) — 누르면 그 학생만 표에 남는다. 취소·보관은 세지 않는다
+const TODOS=[
+  {k:'rec',label:'추천 확인할 학생',fn:recTodo,warn:true},
+  {k:'paper',label:'종이 지원서 아직',fn:r=>!hasPaper(r),warn:true},
+  {k:'odd',label:'이름 확인할 신청',fn:r=>nameOdd(r.name),warn:true,hideZero:true},
+  {k:'worry',label:'걱정 의견 있음',fn:worry,hideZero:true}];
 function filtered(){
-  const q=VIEW.q.trim();
-  return BOARD.rows.filter(r=>(!VIEW.status||r.status===VIEW.status)&&(!q||r.name.includes(q)||r.sid.includes(q)));
+  const q=VIEW.q.trim(),t=TODOS.find(x=>x.k===VIEW.f);
+  return (t?live(BOARD.rows).filter(t.fn):BOARD.rows).filter(r=>(!VIEW.status||r.status===VIEW.status)&&(!q||r.name.includes(q)||r.sid.includes(q)));
+}
+function renderTodo(){
+  const bar=document.getElementById('todoBar');if(!bar)return;const act=live(BOARD.rows);
+  if(VIEW.f&&!TODOS.some(t=>t.k===VIEW.f))VIEW.f='';
+  bar.innerHTML=TODOS.map(t=>{const n=act.filter(t.fn).length;if(!n&&t.hideZero&&VIEW.f!==t.k)return '';
+    return `<button type="button" data-todo="${t.k}" aria-pressed="${VIEW.f===t.k}" class="${t.warn&&n?'w':''}"><span class="n">${n}</span>${t.label}</button>`}).join('')
+    +`<button type="button" data-todo="" aria-pressed="${!VIEW.f}"><span class="n">${act.length}</span>전체 보기</button>`;
 }
 function groupsOf(rows,by=VIEW.by){
   const sortR=a=>a.slice().sort((x,y)=>x.sid.localeCompare(y.sid));
@@ -1277,30 +1355,64 @@ function groupsOf(rows,by=VIEW.by){
   if(by==='track')return Object.keys(TRACKS).map(k=>[TRACKS[k].label,sortR(rows.filter(r=>r.track===TRACKS[k].stored))]).filter((g,i)=>!TRACKS[Object.keys(TRACKS)[i]].legacy||g[1].length);
   return DEPTS.map(d=>[d.name+' (1지망)',sortR(rows.filter(r=>r.d1===d.name))]);
 }
-function apCard(r){
-  const ans=Object.keys(r.answers||{}).map(k=>{const v=r.answers[k];return `<dt>${esc(qLabel[k]||k)}</dt><dd>${esc(v===true?'예':v===false?'아니오':v)}</dd>`}).join('');
-  const id=esc(r.id);
-  // 이름 칸에 학번·숫자를 쓴 신청(2026-11-30 «20724»)은 눈에 띄게 — «관리 → 이름·성별 고치기»로 고친다
-  const badName=nameOdd(r.name);
-  return `<article class="ap reveal st-${esc(r.status)}" data-id="${id}">
-    <header class="aph"><div class="who"><b>${esc(r.name)}</b><span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.gender)} · ${esc(fmtTime(r.at))}${r.edits?' · 고침 '+r.edits+'번':''}</span></div>
-      <span class="stpill st-${esc(r.status)}">${esc(r.status)}</span></header>
-    <div class="badges">${badName?'<span class="bd dirty">이름 확인</span>':''}${r.cand?'<span class="bd cand">회장 후보</span>':''}${isRec(r)?'<span class="bd">교사 추천</span>':''}${recTodo(r)?'<span class="bd dirty">추천? 확인 필요</span>':''}${trackBadge(r)}${noteBadges(r)}</div>
-    <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}${nowDept(r)}</div>
-    <div class="ctl"><label class="visually-hidden" for="st-${id}">${esc(r.name)} 심사 상태</label>
-      <select id="st-${id}" data-status="${id}">${BOARD.statuses.map(s=>`<option ${s===r.status?'selected':''}>${esc(s)}</option>`).join('')}</select>
-      <label class="visually-hidden" for="mm-${id}">${esc(r.name)} 심사 메모</label><input type="text" id="mm-${id}" maxlength="300" placeholder="심사 메모" value="${esc(r.memo)}">
-      <button type="button" class="btn sm line" data-act="memo" data-id="${id}">저장</button></div>
-    <div class="afoot">
-      <details data-tnote="${esc(r.sid)}"><summary>선생님 기록·작년 이력${noteCount(r)}</summary>${noteBox(r)}</details>
-      <details><summary>답 보기</summary><dl class="ans">${ans||'<dd>답이 없어요</dd>'}</dl></details>
-      <details${badName?' open':''}><summary>관리</summary><div class="tools">
-        <button type="button" class="btn xs line" data-act="fixInfo" data-id="${id}">이름·성별 고치기</button>
-        <span class="copy"><button type="button" class="btn xs ghost" data-copy="one" data-id="${id}" aria-label="${esc(r.name)} 신청서 복사">신청서 복사</button><span class="tip" role="status"></span></span>
-        <button type="button" class="btn xs ghost" data-act="resetPin" data-id="${id}" ${r.pinless?'disabled':''}>${r.pinless?'확인 번호 풀림':'확인 번호 풀기'}</button></div></details>
-    </div>
-  </article>`;
+/* ── 지원자 표 한 줄(2026-12-04, 출처: 효니 말 «학생 카드도 너무 늘어지고, 화면들이 쭉 늘어지는 느낌») ──
+ * 한 줄 = 학생 한 명. 추천·종이는 줄에서 바로 보이고, 줄을 누르면 오른쪽 창(boardDrawer)에 그 학생 전부가 열린다 */
+const recChip=r=>isRec(r)?'<span class="ach ok">추천 ✓</span>':noteOf(r).rec==='아님'?'<span class="ach no">추천 아님</span>':recTodo(r)?'<span class="ach q">추천? 확인</span>':'<span class="ach none">추천 —</span>';
+const paperChip=r=>`<button type="button" class="ach ${hasPaper(r)?'ok':''}" data-act="paperOne" data-sid="${esc(r.sid)}" aria-pressed="${hasPaper(r)}" aria-label="${esc(r.name)} 종이 지원서 ${hasPaper(r)?'받음 — 누르면 아직으로':'아직 — 누르면 받음으로'}">${hasPaper(r)?'종이 ✓':'종이 아직'}</button>`;
+const opChip=r=>{const n=noteOf(r).ops.length;return n?`<span class="ach ${worry(r)?'bad':''}">의견 ${n}</span>`:'<span class="ach none">의견 —</span>'};
+function apRow(r){
+  const id=esc(r.id),h=histOf(r);
+  const sub=[sidLabel(r.sid),r.gender,tName(r)].concat(h.length?['작년 '+h.map(x=>x.result||'지원').join('·')]:[]).join(' · ');
+  return `<div class="arow st-${esc(r.status)}${DSEL===r.id?' sel':''}" data-open="${id}" role="button" tabindex="0" aria-label="${esc(r.name)} 열기">
+    <span class="nm"><b>${esc(r.name)}</b>${nameOdd(r.name)?' <span class="bd dirty">이름 확인</span>':''}${r.cand?' <span class="bd cand">회장 후보</span>':''}<small>${esc(sub)}</small></span>
+    <span class="wish">${esc(r.d1)}${r.d2?` <small>/ ${esc(r.d2)}</small>`:''} <small>· ${esc(roleShort(r.role)||'자리 없음')}</small></span>
+    <span class="achips">${recChip(r)}${paperChip(r)}${opChip(r)}</span>
+    <span class="stc"><span class="stpill st-${esc(r.status)}">${esc(r.status)}</span></span>
+  </div>`;
 }
+/* ── 오른쪽 학생 창(2026-12-04) — 예전 카드의 «선생님 기록·답 보기·관리» 접힘 3개를 한 화면에 모았다.
+ * 입력 id(mm-·ow-·ot-·ox-)와 data-status·data-opform은 예전 카드와 같게 둬서 저장·keepInputs가 그대로 돈다 */
+function boardDrawer(){return `<div class="dshade" id="dShade" hidden></div><aside class="drawer" id="drawer" aria-label="학생 한 명" hidden><div id="drawerIn"></div></aside>`}
+function renderDrawer(){
+  const box=document.getElementById('drawer'),shade=document.getElementById('dShade');if(!box)return;
+  const r=DSEL&&BOARD.rows.find(x=>x.id===DSEL);
+  if(!r){DSEL=null;DSHOWN=null;box.hidden=true;shade.hidden=true;document.body.classList.remove('drawer-on');return}
+  const n=noteOf(r),h=histOf(r),sid=esc(r.sid),id=esc(r.id),tones=(BOARD.tones||['좋음','보통','걱정']);
+  const ans=Object.keys(r.answers||{}).map(k=>{const v=r.answers[k];return `<dt>${esc(qLabel[k]||k)}</dt><dd>${esc(v===true?'예':v===false?'아니오':v)}</dd>`}).join('');
+  const seg=(act,cur,opts)=>`<div class="seg">${opts.map(o=>`<button type="button" data-act="${act}" data-sid="${sid}" data-v="${o[0]}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`;
+  document.getElementById('drawerIn').innerHTML=`
+  <div class="dh"><h2>${esc(r.name)}<small>${esc(sidLabel(r.sid))} · ${esc(r.gender)} · ${esc(tName(r))} · ${esc(fmtTime(r.at))} 냄${r.edits?' · 고침 '+r.edits+'번':''}</small></h2>
+    <button type="button" class="dx" data-act="dClose" aria-label="닫기">×</button></div>
+  <div class="db">
+    <section class="dsec"><h3>지원</h3><dl class="kv"><dt>1지망</dt><dd><b>${esc(r.d1)}</b> · ${esc(roleShort(r.role)||'자리 없음')}</dd><dt>2지망</dt><dd>${esc(r.d2||'없음')}</dd>${r.answers&&r.answers.now_dept?`<dt>지금 부서</dt><dd>${esc(r.answers.now_dept)}</dd>`:''}<dt>회장 후보</dt><dd>${r.cand?'<b>함</b>':'안 함'}</dd><dt>작년</dt><dd>${h.length?h.map(x=>esc(histText(x))).join('<br>'):'작년 지원 명단에 없어요'}</dd></dl></section>
+    <section class="dsec"><h3>교사 추천 <span class="muted">· 학생 답: ${esc(r.answers&&r.answers.rec||'없음')}</span></h3>${seg('recSet',n.rec,[['확인','추천 맞음'],['아님','추천 아님'],['','확인 안 함']])}</section>
+    <section class="dsec"><h3>종이 지원서 ${n.paper?'<span class="muted">· '+esc(n.paper)+' 받음</span>':''}</h3>${seg('paperSet',n.paper?'1':'',[['1','받음'],['','아직']])}</section>
+    <section class="dsec"><h3>선생님 의견 ${n.ops.length}</h3>
+      <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
+      <form class="opform" data-opform="${sid}">
+        <label class="visually-hidden" for="ow-${sid}">누가</label><input id="ow-${sid}" maxlength="20" placeholder="누가(예: 2-6 담임)">
+        <label class="visually-hidden" for="ot-${sid}">평판</label><select id="ot-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+        <label class="visually-hidden" for="ox-${sid}">의견</label><input id="ox-${sid}" maxlength="300" placeholder="들은 내용 한 줄">
+        <button class="btn xs line">더하기</button></form></section>
+    <section class="dsec"><h3>심사</h3>
+      <div class="dctl"><label class="visually-hidden" for="st-${id}">심사 상태</label><select id="st-${id}" data-status="${id}">${BOARD.statuses.map(s=>`<option ${s===r.status?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+      <div class="dctl"><label class="visually-hidden" for="mm-${id}">심사 메모</label><input type="text" id="mm-${id}" maxlength="300" placeholder="심사 메모" value="${esc(r.memo)}"><button type="button" class="btn sm line" data-act="memo" data-id="${id}">메모 저장</button></div></section>
+    <details class="dsec"><summary>학생이 낸 답 전부</summary><dl class="ans">${ans||'<dd>답이 없어요</dd>'}</dl></details>
+  </div>
+  <div class="dfoot2"><button type="button" class="btn xs ghost" data-act="fixInfo" data-id="${id}">이름·성별 고치기</button>
+    <span class="copy"><button type="button" class="btn xs ghost" data-copy="one" data-id="${id}" aria-label="${esc(r.name)} 신청서 복사">신청서 복사</button><span class="tip" role="status"></span></span>
+    <button type="button" class="btn xs ghost" data-act="resetPin" data-id="${id}" ${r.pinless?'disabled':''}>${r.pinless?'확인 번호 풀림':'확인 번호 풀기'}</button></div>`;
+  // 같은 학생을 다시 그릴 때(저장 뒤)는 미끄러짐·포커스 없이 보던 곳 그대로(검토 지적)
+  const fresh=DSHOWN!==r.id;DSHOWN=r.id;box.hidden=false;shade.hidden=false;document.body.classList.add('drawer-on');
+  if(fresh){box.classList.remove('slide');void box.offsetWidth;box.classList.add('slide');const x=box.querySelector('.dx');if(x)x.focus({preventScroll:true})}
+  else{const db=box.querySelector('.db');if(db)db.scrollTop=DSCROLL}
+}
+// 다른 학생으로 바꾸거나 닫을 때 쓰던 메모·의견은 맡아 뒀다가 그 학생을 다시 열면 채운다(검토 지적, 저장은 안 함)
+const DKEEP={};
+function stashDrawer(){document.querySelectorAll('#drawer input[id^="mm-"],#drawer input[id^="ow-"],#drawer input[id^="ox-"],#drawer select[id^="ot-"]').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value!==x.defaultValue)DKEEP[x.id]=x.value})}
+function unstashDrawer(){Object.keys(DKEEP).forEach(k=>{const x=document.getElementById(k);if(x){x.value=DKEEP[k];delete DKEEP[k]}})}
+function openDrawer(id){if(DSEL&&DSEL!==id)stashDrawer();DSEL=id;document.querySelectorAll('.arow.sel').forEach(x=>x.classList.remove('sel'));const row=document.querySelector(`.arow[data-open="${CSS.escape(id)}"]`);if(row)row.classList.add('sel');renderDrawer();unstashDrawer()}
+function closeDrawer(){stashDrawer();const id=DSEL;DSEL=null;renderDrawer();document.querySelectorAll('.arow.sel').forEach(x=>x.classList.remove('sel'));const row=id&&document.querySelector(`.arow[data-open="${CSS.escape(id)}"]`);if(row)row.focus({preventScroll:true})}
 /* ── 선생님 기록·작년 이력(2026-11-26) — 심사판에만 보인다(심사위원판·학생 화면 X) ── */
 function noteBadges(r){
   const n=noteOf(r),h=histOf(r),w=n.ops.filter(o=>o.tone==='걱정').length;
@@ -1327,22 +1439,6 @@ function noteBox(r){
       <button class="btn xs line">더하기</button></form>
   </div>`;
 }
-function teacherSection(act){
-  const todo=act.filter(recTodo),rows=act.slice().sort((a,b)=>a.sid.localeCompare(b.sid));
-  return `<section class="card" aria-labelledby="hTeach"><h2 id="hTeach">선생님 기록 <span class="muted">(심사판에만 보여요)</span></h2>
-    ${todo.length?`<div class="warnbox"><p><b>교사 추천 확인 필요 ${todo.length}명</b> — 학생이 «추천받았어요»를 골랐어요. 맞는지 한 명씩 눌러 주세요.</p>
-      <ul class="recq">${todo.map(r=>`<li><span><b>${esc(r.name)}</b> <span class="muted">${esc(r.sid)}</span></span><span class="row"><button type="button" class="btn xs" data-act="recOne" data-sid="${esc(r.sid)}" data-v="확인">추천 맞음</button><button type="button" class="btn xs line" data-act="recOne" data-sid="${esc(r.sid)}" data-v="아님">추천 아님</button></span></li>`).join('')}</ul>
-      ${todo.length>1?`<p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn xs line" data-act="recAllNo">남은 ${todo.length}명 모두 «추천 아님»</button></p>`:''}
-      <p class="muted" style="margin-top:var(--space-1)">학생이 고른 답은 그대로 남아요. 나중에 바꾸려면 카드의 «선생님 기록»에서 고르면 돼요.</p></div>`
-      :'<p class="muted">교사 추천은 선생님이 카드에서 «추천 맞음»으로 확인한 학생만 숫자에 들어가요.</p>'}
-    <h3 style="margin-top:var(--space-3)">종이 지원서 체크 <span class="muted">· 낸 ${act.filter(hasPaper).length} / ${act.length}명</span></h3>
-    <div class="paper" id="paperBox">${rows.map(r=>`<label class="pchk"><input type="checkbox" data-paper="${esc(r.sid)}" ${hasPaper(r)?'checked':''}><span><b>${esc(r.name)}</b> <span class="muted">${esc(r.sid)}</span></span></label>`).join('')||'<p class="empty">없어요</p>'}</div>
-    <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="paperSave" id="paperSave" disabled>바뀐 것 저장</button><span class="muted" id="paperMsg">받은 학생을 체크하고 한 번에 저장해요. 받은 날은 저장한 날로 적혀요.</span></p>
-  </section>`;
-}
-function paperDirty(){return [...document.querySelectorAll('input[data-paper]')].filter(x=>{const r=BOARD.rows.find(y=>y.sid===x.dataset.paper);return r&&x.checked!==hasPaper(r)})}
-function paperSync(){const d=paperDirty(),b=document.getElementById('paperSave');if(!b)return;b.disabled=!d.length;b.textContent=d.length?'바뀐 '+d.length+'명 저장':'바뀐 것 저장'}
-
 /* ── 학년·성별 인원 조정(2026-11-30, 출처: 효니 말 «학년 구분도 들어가면 좋겠어… 1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 +
  *    정말 괜찮은 여자애들만… 기존 학생회 임원은 되도록 그대로 올릴 예정인데 인원 조정 부분에서 고민이 많아») ──
  * 지금 학년 + 구분으로 묶는다. 옛 구분 «부장·차장»은 «지금 임원인가요?» 답으로 기존/신규(고치기 화면과 같은 기준).
@@ -1425,12 +1521,12 @@ async function noteOp(sid,body,okMsg){
 }
 function renderGroups(){
   const box=document.getElementById('groups');if(!box)return;
-  const rows=filtered();
-  // 다시 그려도 열어 둔 «선생님 기록»은 열린 채로(의견을 이어 적을 때)
-  const openSids=new Set([...OPEN_T,...[...document.querySelectorAll('details[data-tnote][open]')].map(x=>x.dataset.tnote)]);OPEN_T=new Set();
-  box.innerHTML=groupsOf(rows).map(([name,list])=>`<div class="group"><h3>${esc(name)} <span class="bd">${list.length}명</span></h3>${list.length?`<div class="cards">${list.map(apCard).join('')}</div>`:'<p class="empty">없어요</p>'}</div>`).join('');
-  box.querySelectorAll('details[data-tnote]').forEach(x=>{if(openSids.has(x.dataset.tnote))x.open=true});
-  observeReveal(box);
+  const rows=filtered();renderTodo();
+  // 학생 한 줄씩 표로(2026-12-04). 빈 묶음은 숨겨 화면이 길어지지 않게 한다
+  const gs=groupsOf(rows).filter(g=>g[1].length);
+  box.innerHTML=gs.length?`<div class="arow head" aria-hidden="true"><span>학생</span><span>지망 · 자리</span><span class="achips">추천 · 종이 · 의견</span><span>상태</span></div>`
+    +gs.map(([name,list])=>`<div class="agrp">${esc(name)} <span class="muted">· ${list.length}명</span></div>${list.map(apRow).join('')}`).join('')
+    :`<p class="empty">${VIEW.f?'해당하는 학생이 없어요 👍':'없어요'}</p>`;
 }
 // HEAD와 rowText 칸 수를 같게(14칸). 지금 부서는 «답»에 있어 한 명 복사(oneText)에 나온다.
 // 교사 추천 칸은 선생님 확인 기준(추천/추천 아님/확인 필요/빈칸), 의견은 한 칸에 « / »로 이어 붙임(2026-11-26)
@@ -1527,8 +1623,9 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const act=b.dataset.act;
   if(b.dataset.list!=null){showList(+b.dataset.list);return}
+  if(b.dataset.todo!=null){VIEW.f=b.dataset.todo;renderGroups();return}
   if(b.dataset.btab){TAB=b.dataset.btab;sess.set('apply-tab',TAB);
-    document.querySelectorAll('[data-btab]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    document.querySelectorAll('.btabs [data-btab]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btab===TAB?'true':'false'));
     document.querySelectorAll(".tpanel").forEach(p=>{p.hidden=p.dataset.panel!==TAB;p.classList.toggle("fade",!p.hidden)});
     observeReveal(document.querySelector('.tpanel:not([hidden])'));window.scrollTo({top:0});return}
   // 이름·성별 고치기(2026-11-30 효니 «20724 … 신청서 수정할 수 없어?»). 학번은 선생님 기록이 학번으로 묶여 있어 여기서 안 바꾼다
@@ -1632,35 +1729,29 @@ document.addEventListener('click',async e=>{
     if(!await ask('이 의견을 지울까요?','<p>지우면 되돌릴 수 없어요.</p>','지우기',true))return;
     b.disabled=true;await noteOp(b.dataset.sid,{delOp:b.dataset.op},'의견을 지웠어요.');b.disabled=false;return;
   }
-  if(act==='recOne'){
-    const v=b.dataset.v;b.disabled=true;
-    const ok=await noteOp(b.dataset.sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':'«추천 아님»으로 했어요.');
+  // 지원자 표·오른쪽 창(2026-12-04): 추천·종이는 한 번 누르면 바로 저장
+  if(act==='dClose'){closeDrawer();return}
+  if(act==='recSet'){
+    const v=b.dataset.v;if((noteOf({sid:b.dataset.sid}).rec||'')===v)return;b.disabled=true;
+    const ok=await noteOp(b.dataset.sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':v==='아님'?'«추천 아님»으로 했어요.':'확인 안 함으로 돌렸어요.');
     if(!ok)b.disabled=false;return;
   }
-  if(act==='recAllNo'){
-    const todo=live(BOARD.rows).filter(recTodo),sids=[...new Set(todo.map(r=>r.sid))];if(!sids.length)return;
-    if(!await ask(sids.length+'명을 «추천 아님»으로 할까요?','<p>'+todo.map(r=>esc(r.name)+' ('+esc(r.sid)+')').join(', ')+'</p><p>학생이 고른 답은 그대로 남고, 교사 추천 숫자·명단 복사에서만 빠져요. 카드에서 언제든 바꿀 수 있어요.</p>','추천 아님으로'))return;
-    b.disabled=true;let done=0;
-    for(const s of sids){const r=await call({action:'apAdminNote',key:KEY,sid:s,rec:'아님'});if(r.ok){BOARD.notes=BOARD.notes||{};BOARD.notes[s]=r.note;done++}}
-    renderBoard();toast(done===sids.length?done+'명을 «추천 아님»으로 했어요.':done+'명만 바꿨어요. 새로고침 뒤 다시 해 주세요.');return;
-  }
-  if(act==='paperSave'){
-    const d=paperDirty();if(!d.length)return;const set={};d.forEach(x=>{set[x.dataset.paper]=x.checked});
-    b.disabled=true;const r=await call({action:'apAdminPaper',key:KEY,set});b.disabled=false;
-    if(!r.ok){toast(r.error==='not_found'?'신청서를 찾지 못한 학번이 있어요. 새로고침해 주세요.':errText(r.error));return}
-    BOARD.notes=r.notes;renderBoard();toast('종이 지원서 '+d.length+'명 저장했어요.');return;
+  if(act==='paperSet'||act==='paperOne'){
+    const sid=b.dataset.sid,cur=hasPaper({sid}),to=act==='paperOne'?!cur:b.dataset.v==='1';if(to===cur)return;
+    b.disabled=true;const r=await call({action:'apAdminPaper',key:KEY,set:{[sid]:to}});
+    if(!r.ok){b.disabled=false;toast(r.error==='not_found'?'신청서를 찾지 못했어요. 새로고침해 주세요.':errText(r.error));return}
+    BOARD.notes=r.notes;renderBoard();toast(to?'종이 지원서 받음으로 했어요.':'종이 지원서 «아직»으로 돌렸어요.');return;
   }
   if(act==='memo'){const v=document.getElementById('mm-'+b.dataset.id).value;b.disabled=true;await mark(b.dataset.id,{memo:v},'메모를 저장했어요.');b.disabled=false;return}
   if(act==='resetPin'){
     const r=BOARD.rows.find(x=>x.id===b.dataset.id);if(!r)return;
     if(!await ask('확인 번호를 풀까요?','<p>'+esc(r.name)+' 학생이 확인 번호를 잊었을 때만 써요. 풀면 학생이 다음에 «고치기»에서 넣는 번호가 새 확인 번호가 돼요. 학생이 고치기 전까지는 누구나 이 학번으로 신청서를 열 수 있으니, 학생에게 바로 고치라고 알려 주세요.</p>','풀기',true))return;
-    if(await mark(r.id,{resetPin:true},'확인 번호를 풀었어요.'))renderGroups();
+    if(await mark(r.id,{resetPin:true},'확인 번호를 풀었어요.'))renderBoard();
   }
 });
 document.addEventListener('change',async e=>{
   const s=e.target.closest('select[data-status]');if(s){s.disabled=true;const ok=await mark(s.dataset.status,{status:s.value},s.value==='보관'?'보관했어요. 이 학생은 같은 학번으로 새로 낼 수 있어요.':'«'+s.value+'»로 바꿨어요.');s.disabled=false;if(ok)renderBoard();else{const r=BOARD.rows.find(x=>x.id===s.dataset.status);if(r)s.value=r.status}return}
   const rs=e.target.closest('select[data-rec]');if(rs){const sid=rs.dataset.rec,v=rs.value;rs.disabled=true;const ok=await noteOp(sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':v==='아님'?'«추천 아님»으로 했어요.':'확인 안 함으로 돌렸어요.');if(!ok){rs.disabled=false;rs.value=(BOARD.notes&&BOARD.notes[sid]||NOTE0).rec}return}
-  if(e.target.matches('input[data-paper]')){paperSync();return}
   if(e.target.id==='fStatus'){VIEW.status=e.target.value;renderGroups()}
   if(e.target.id==='sDept'){SV.dept=e.target.value;renderScores()}
   if(e.target.id==='jOnly'){JV.only=e.target.value;renderJudgeGroups()}
@@ -1693,6 +1784,16 @@ document.addEventListener('submit',async e=>{
   const inp=document.getElementById('jName'),name=inp.value.trim();if(!name)return;
   const btn=e.target.querySelector('button');btn.disabled=true;const r=await judgeOp({op:'add',name});btn.disabled=false;if(!r)return;
   await showCode(r.judge.name,r.code);renderBoard();
+});
+// 지원자 표 줄을 누르거나 Enter → 오른쪽에 그 학생(줄 안 «종이» 단추는 따로), 어두운 바탕·Esc → 닫기(2026-12-04)
+document.addEventListener('click',e=>{
+  if(e.target.closest('#dShade')){closeDrawer();return}
+  const row=e.target.closest('.arow[data-open]');if(row&&!e.target.closest('button'))openDrawer(row.dataset.open);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&DSEL&&!document.querySelector('dialog[open]')){closeDrawer();return}
+  if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest&&e.target.closest('.arow[data-open]');
+  if(row&&e.target===row){e.preventDefault();openDrawer(row.dataset.open)}
 });
 // 점수표 줄을 누르거나 Enter → 항목별 점수
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sapp]');if(tr)showScoreDetail(tr.dataset.sapp)});
