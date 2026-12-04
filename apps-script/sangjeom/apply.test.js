@@ -335,7 +335,9 @@ ok('종이: 다시 올리면 덮어씀(1쪽, 남는 옛 줄 비움)', r.ok && r.
 const imgRows = sheets['임원_종이그림'].rows.length;
 pput({ sid: '20207', imgs: [JPG(6)] });
 ok('종이: 다른 학번은 비운 줄을 다시 씀', sheets['임원_종이그림'].rows.length === imgRows);
-ok('종이: 학번 확인 «맞음»', A({ action: 'apAdminPaperFix', sid: '10305', ok: true }).papers['10305'].check === '');
+ok('종이: 이름만 고치기(확인 표시는 그대로)', (r = A({ action: 'apAdminPaperFix', sid: '10305', name: ' 고친 이름 ' })).ok && r.papers['10305'].name === '고친 이름' && r.papers['10305'].check === '확인 필요');
+ok('종이: 빈 이름은 bad_input', A({ action: 'apAdminPaperFix', sid: '10305', name: '  ' }).error === 'bad_input');
+ok('종이: 학번 확인 «맞음»+이름', (r = A({ action: 'apAdminPaperFix', sid: '10305', ok: true, name: '명단 이름' })).papers['10305'].check === '' && r.papers['10305'].name === '명단 이름');
 ok('종이: 옮길 학번에 이미 있으면 exists', A({ action: 'apAdminPaperFix', sid: '10305', to: '20207' }).error === 'exists');
 r = A({ action: 'apAdminPaperFix', sid: '10305', to: '10306' });
 ok('종이: 다른 학번으로 옮기기(글·그림 같이)', r.ok && r.papers['10306'] && !r.papers['10305'] && A({ action: 'apAdminPaperImg', sid: '10306', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'not_found');
