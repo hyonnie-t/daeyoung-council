@@ -119,7 +119,56 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
   section{margin-top:var(--space-4);scroll-margin-top:56px}
   .rows li{grid-template-columns:1fr;gap:0}
 }
-@media print{.cover-banner,nav.tabs{display:none}.rv{opacity:1;transform:none}.card{box-shadow:none}}
+/* 오늘 요약 카드 (2026-12-04 UI 검토): 투표까지 며칠·지금·다음 일정 */
+.today{background:var(--card);border:2px solid var(--pink);border-radius:18px;box-shadow:var(--shadow);
+  padding:var(--space-3);margin:var(--space-3) 0 0;text-align:left;display:grid;gap:var(--space-2)}
+.today[hidden]{display:none}
+.today .dd{display:flex;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
+.today .dd b{font-size:28px;line-height:1.2;color:var(--pink-d);letter-spacing:-.5px}
+.today .dd span{color:var(--sub);font-size:15px}
+.today .it{display:grid;grid-template-columns:auto 1fr;gap:var(--space-2);align-items:start;padding-top:var(--space-2);border-top:1px dashed var(--line)}
+.today .it em{font-style:normal;font-weight:800;font-size:13px;padding:2px var(--space-2);border-radius:999px;white-space:nowrap}
+.today .it .e-now{background:var(--mint);color:var(--mint-d)}
+.today .it .e-next{background:var(--lemon);color:var(--lemon-d)}
+.today .it small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;color:var(--sub);font-size:14.5px;margin-top:2px}
+.today a{color:var(--pink-d);font-weight:700;font-size:14.5px}
+/* 탭: 지금 보는 칸 표시 */
+nav.tabs a[aria-current="true"]{background:var(--pink-d);border-color:var(--pink-d);color:#fff}
+@media (prefers-color-scheme: dark){nav.tabs a[aria-current="true"]{color:#1f1b23}}
+/* 지금 기준: 주제별 묶음 */
+.grp{margin:0 0 var(--space-2);font-size:16px;color:var(--ink);display:flex;align-items:center;gap:var(--space-2)}
+.sub{margin:var(--space-1) 0 0;padding-left:var(--space-3)}
+.sub li{display:list-item!important;border:0!important;padding:2px 0!important}
+.rows .src{white-space:nowrap;display:inline-block;margin:0 0 0 var(--space-1);padding:0 var(--space-2);border-radius:999px;background:var(--line);font-size:12px;vertical-align:1px}
+/* 일정: 오늘·다음 표시 */
+.sched li.on{background:var(--mint);margin:0 calc(-1 * var(--space-2));padding-left:var(--space-2);padding-right:var(--space-2);border-radius:12px;border-bottom-color:transparent}
+.sched li.on .me{background:var(--card)}
+.sched li.nx{outline:2px dashed var(--lemon-d);outline-offset:-2px;margin:0 calc(-1 * var(--space-2));padding-left:var(--space-2);padding-right:var(--space-2);border-radius:12px}
+.badge{display:inline-block;font-size:12.5px;font-weight:800;padding:0 var(--space-2);border-radius:999px;margin-right:var(--space-1);vertical-align:1px}
+.b-now{background:var(--mint-d);color:var(--card)}
+.b-next{background:var(--lemon);color:var(--lemon-d)}
+/* 회의별: 지난 회의는 접어 둠 */
+.mchips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0 0 var(--space-3)}
+.mchips a{text-decoration:none;color:var(--lav-d);background:var(--lav);font-weight:700;font-size:14px;padding:var(--space-1) var(--space-3);border-radius:999px}
+details.mt{margin-bottom:var(--space-3);scroll-margin-top:64px}
+details.mt > summary{list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  padding:var(--space-3);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;font-weight:800;font-size:18px;min-height:48px}
+details.mt > summary::-webkit-details-marker{display:none}
+details.mt > summary:after{content:"펼치기 ▾";margin-left:auto;font-size:13.5px;font-weight:700;color:var(--sub)}
+details.mt[open] > summary{margin-bottom:var(--space-3);border-color:var(--pink-d)}
+details.mt[open] > summary:after{content:"접기 ▴"}
+details.mt[open] > .card{animation:mtIn .25s ease-out both}
+@keyframes mtIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+details.inner > summary{cursor:pointer;font-weight:800;font-size:17px;min-height:40px;display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+details.inner[open] > summary{margin-bottom:var(--space-2)}
+@media (prefers-reduced-motion: reduce){details.mt[open] > .card{animation:none}}
+@media(max-width:600px){
+  .cover-banner{aspect-ratio:3/1}
+  .today .dd b{font-size:24px}
+  details.mt > summary{font-size:16.5px}
+  .sched li.on,.sched li.nx{margin:0 calc(-1 * var(--space-1));padding-left:var(--space-1);padding-right:var(--space-1)}
+}
+@media print{.cover-banner,nav.tabs,.today,.mchips{display:none}.rv{opacity:1;transform:none}.card{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -129,42 +178,72 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
   <figure class="cover-banner"><img src="election-cover.webp" width="1200" height="671" alt="" decoding="async"></figure>
   <h1>🗳️ 선관위 회의 결정 모음</h1>
   <p>2027학년도 학생회장·부회장 선거관리위원회 · 1~4차 회의록의 결정만 모았어요 (2026. 12. 4. 기준)</p>
+  <div class="today" id="today" hidden></div>
 </header>
 
 <nav class="tabs" aria-label="바로 가기">
-  <a href="#now">📌 지금</a>
+  <a href="#now">📌 지금 기준</a>
   <a href="#sched">🗓️ 일정</a>
-  <a href="#m4">4차</a>
-  <a href="#m3">3차</a>
-  <a href="#m2">2차</a>
-  <a href="#m1">1차</a>
+  <a href="#meet">📝 회의별</a>
   <a href="#next">⏭️ 다음</a>
 </nav>
 
 <section id="now">
   <h2>📌 지금 기준 한눈에</h2>
-  <p class="lead">회의마다 바뀐 것을 합쳐, 지금 따르는 결정만 적었어요. 회의에서 바뀌면 여기도 바뀌어요.</p>
+  <p class="lead">회의마다 바뀐 것을 합쳐, 지금 따르는 결정만 주제별로 적었어요. 회색 꼬리표는 정한 회의예요.</p>
   <div class="card now rv">
+    <h3 class="grp">🗳️ 등록·투표</h3>
     <ul class="rows">
       <li><b>투표</b><span>전자투표(교실 PC 학급투표프로그램), 3학년 회장단은 <span class="k">다득표 순위</span>로 뽑음 <small class="src">1차</small></span></li>
       <li><b>후보 등록</b><span>12. 4.(금) 16:30 마감. 결과: 3학년 회장단 남 1·여 1, 2학년 부회장 남 3·여 1 <small class="src">4차 안내</small></span></li>
       <li><b>추가 등록</b><span>하지 않음. 12. 9.(수) 입후보 결과 공고가 최종 <small class="src">담당 선생님 12. 1.</small></span></li>
+      <li><b>소견 발표</b><span><span class="k">12. 28.(월) 5교시</span>. 공통 질문 2개(질문마다 1분 답변, 미리 공지)와 현장 즉석 질문 1개(2·3학년 같음). 3학년은 찬반 토론, 2학년은 상황별 질의, 반론 1회씩 <small class="src">4차</small></span></li>
+    </ul>
+  </div>
+  <div class="card now rv">
+    <h3 class="grp">📝 공약·포스터·영상</h3>
+    <ul class="rows">
+      <li><b>공약</b><span>모든 후보 <span class="k">2개</span>로 같게 <small class="src">3차</small></span></li>
+      <li><b>공약 점검</b><span>선관위원 전원(위원장 진행), 후보와 같은 반 위원은 그 후보 점검에서 빠짐. <span class="k">12. 7.(월)~8.(화) 심의 → 12. 9.(수) 아침까지 후보에게 알림(의견지)</span> → 12. 11.(금) 16:30 후보 답 <small class="src">2·4차</small></span></li>
       <li><b>포스터·영상</b><span><span class="k">12. 11.(금) 23:59까지 패들렛</span> 제출(USB는 16:30까지 창의인성교육부). 등록 때는 내지 않음 <small class="src">3차</small></span></li>
       <li><b>홍보 영상</b><span>1분 30초 이내(꼭 필요하면 2분까지). 2분 넘으면 다시 줄여 내게 함 <small class="src">1차</small></span></li>
       <li><b>영상 트는 날</b><span><span class="k">12. 18.(금) 6교시 유권자 교육 때 모든 후보 영상을 한 번에 방송으로 보냄</span>(회장단 → 부회장, 각각 기호 순). 방송이 안 되는 반은 학생회 임원이 예비 USB로 틀고, 공약은 담임 선생님이 읽어 줌. 아침 조회에는 틀지 않음 <small class="src">담당 선생님 12. 1.·12. 2.</small></span></li>
-      <li><b>공약</b><span>모든 후보 <span class="k">2개</span>로 같게 <small class="src">3차</small></span></li>
-      <li><b>공약 점검</b><span>선관위원 전원(위원장 진행), 후보와 같은 반 위원은 그 후보 점검에서 빠짐. <span class="k">12. 7.(월)~8.(화) 심의 → 12. 9.(수) 아침까지 후보에게 알림(의견지)</span> → 12. 11.(금) 16:30 후보 답 <small class="src">2·4차</small></span></li>
-      <li><b>선거운동 기간</b><span><span class="k">12. 17.(목) ~ 12. 24.(목)</span>. 12. 28. 투표일에는 선거운동을 하지 않음 <small class="src">4차</small></span></li>
-      <li><b>선거운동 시각</b><span>등교 <span class="k">08:10~08:30</span>, 점심 <span class="k">12:50~13:15</span>, 교내에서만(원안 그대로) <small class="src">2·3·4차</small></span></li>
-      <li><b>선거운동 장소</b><span><span class="k">중앙 현관 앞 보도블록 구간(양쪽 현관문 사이)에서만</span>. 실내 선거운동은 소음 등 때문에 제한. 구역은 나누지 않고 후보별 위치는 그날 먼저 온 순서(선착순) <small class="src">4차</small></span></li>
+      <li><b>벽보</b><div><span class="k">12. 17.(목) 아침 등교 시간에 부착</span>(미리 붙이지 않음) <small class="src">1·2·3·4차</small>
+        <ul class="sub">
+          <li>모든 후보 같은 수량, 출력은 담당 교사. 선거운동이 끝나도 투표 끝(12. 28.)까지 그대로 둠</li>
+          <li>장소: 중앙 현관 쪽 계단 게시판 옆</li>
+          <li>크기: 회장단 A1, 2학년 부회장 A2(제출은 모든 후보 A1 세로)</li>
+          <li>1명당 2종까지, 외주 금지, AI는 과하지 않게, 얼굴은 본인임을 알아볼 수 있게</li>
+          <li>벽보 사진 촬영 금지</li>
+        </ul></div></li>
+    </ul>
+  </div>
+  <div class="card now rv">
+    <h3 class="grp">📣 선거운동 규칙</h3>
+    <ul class="rows">
+      <li><b>기간</b><span><span class="k">12. 17.(목) ~ 12. 24.(목)</span>. 12. 28. 투표일에는 선거운동을 하지 않음 <small class="src">4차</small></span></li>
+      <li><b>시각</b><span>등교 <span class="k">08:10~08:30</span>, 점심 <span class="k">12:50~13:15</span>, 교내에서만(원안 그대로) <small class="src">2·3·4차</small></span></li>
+      <li><b>장소</b><span><span class="k">중앙 현관 앞 보도블록 구간(양쪽 현관문 사이)에서만</span>. 실내 선거운동은 소음 등 때문에 제한. 구역은 나누지 않고 후보별 위치는 그날 먼저 온 순서(선착순) <small class="src">4차</small></span></li>
       <li><b>선거운동원</b><span>후보별 4명 이내. 개인 이름 없이 <span class="k">«선거운동원» 이름표</span>를 달아야 함(위반 확인용) <small class="src">2·4차</small></span></li>
-      <li><b>손팻말·소리</b><span>손팻말은 크기 제한 없음, 학생회가 빌려줄 수 있음. 반짝이는 물건·야광봉은 허용, <span class="k">노래 부르기·틀기는 금지</span>. 확성기·스피커·악기, 길 막기·따라다니기·팔 잡기, 물건·음식 나눠 주기도 금지(원안) <small class="src">4차</small></span></li>
-      <li><b>협조문 처리 기준</b><span>경고(다툼·정해진 곳 밖 운동·가벼운 위반·추천서 서명 거짓) / 등록 무효(금품·음식물, 사탕·간식·스티커도 금품, 공정성을 해친 큰 위반) / 당선 무효(선거 뒤 밝혀지면), 당선 뒤 교내봉사 이상 징계 → 자격 정지·해임(규정 제20조). 위원 혼자 주지 않고 회의로만, 후보 설명을 먼저 듣고 결과는 종이로. 12. 6.~17. 심의엔 창의인성교육부장 함께. <span class="k">경고 2번이면 등록 무효 여부를 심의</span>(자동 무효 아님). 운동원·가족·친구의 위반도 후보가 시켰거나 알고도 막지 않았으면 후보 책임 <small class="src">4차</small></span></li>
-      <li><b>순찰·신고</b><span>선거운동 기간 위원 2명씩 순찰(날짜별 당번은 위원장이 안내). 위반 신고는 선거관리위원장·창의인성교육부장 선생님이 받음 <small class="src">4차</small></span></li>
-      <li><b>학급 방문 유세</b><span>아침 조회 때 총 3일, 모든 후보 같은 횟수. 순서: 회장단 1→2→3학년, 2학년 부회장 2→3→1학년. <span class="k">날짜는 5차 회의에서</span> <small class="src">2·3·4차</small></span></li>
-      <li><b>소견 발표</b><span>12. 28.(월) 5교시. 공통 질문 2개(질문마다 1분 답변, 미리 공지)와 현장 즉석 질문 1개(2·3학년 같음). 3학년은 찬반 토론, 2학년은 상황별 질의, 반론 1회씩 <small class="src">4차</small></span></li>
-      <li><b>벽보</b><span><span class="k">12. 17.(목) 아침 등교 시간에 부착</span>(미리 붙이지 않음), 모든 후보 같은 수량, 출력은 담당 교사. 선거운동이 끝나도 투표 끝(12. 28.)까지 그대로 둠. 장소는 중앙 현관 쪽 계단 게시판 옆. 게시 크기는 회장단 A1, 2학년 부회장 A2(제출은 모든 후보 A1 세로). 1명당 2종까지, 외주 금지, AI는 과하지 않게, 얼굴은 본인임을 알아볼 수 있게. 사진 촬영 금지 <small class="src">1·2·3·4차</small></span></li>
+      <li><b>되는 것</b><span>손팻말(크기 제한 없음, 학생회가 빌려줄 수 있음), 반짝이는 물건·야광봉 <small class="src">4차</small></span></li>
+      <li><b>안 되는 것</b><span><span class="k">노래 부르기·틀기</span>, 확성기·스피커·악기, 길 막기·따라다니기·팔 잡기, 물건·음식 나눠 주기(원안) <small class="src">4차</small></span></li>
       <li><b>온라인 운동</b><span>개인 SNS·단톡·DM 홍보, 포스터 공유 <span class="k">모두 금지</span>. 선관위 공식 SNS 소개도 안 함 <small class="src">1차</small></span></li>
+      <li><b>학급 방문 유세</b><span>아침 조회 때 총 3일, 모든 후보 같은 횟수. 순서: 회장단 1→2→3학년, 2학년 부회장 2→3→1학년. <span class="k">날짜는 5차 회의에서</span> <small class="src">2·3·4차</small></span></li>
+    </ul>
+  </div>
+  <div class="card now rv">
+    <h3 class="grp">⚖️ 어기면 · 선관위가 하는 일</h3>
+    <ul class="rows">
+      <li><b>처리 기준</b><div>공명선거 협조문 기준 <small class="src">4차</small>
+        <ul class="sub">
+          <li><span class="k">경고</span>: 다툼·정해진 곳 밖 운동·가벼운 위반·추천서 서명 거짓</li>
+          <li><span class="k">등록 무효</span>: 금품·음식물(사탕·간식·스티커도 금품), 공정성을 해친 큰 위반</li>
+          <li><span class="k">당선 무효</span>: 선거 뒤 밝혀지면. 당선 뒤 교내봉사 이상 징계 → 자격 정지·해임(규정 제20조)</li>
+          <li><span class="k">경고 2번이면 등록 무효 여부를 심의</span>(자동 무효 아님)</li>
+          <li>운동원·가족·친구의 위반도 후보가 시켰거나 알고도 막지 않았으면 후보 책임</li>
+        </ul></div></li>
+      <li><b>정하는 법</b><span>위원 혼자 주지 않고 회의로만, 후보 설명을 먼저 듣고 결과는 종이로. 12. 6.~17. 심의엔 창의인성교육부장 함께 <small class="src">4차</small></span></li>
+      <li><b>순찰·신고</b><span>선거운동 기간 위원 2명씩 순찰(날짜별 당번은 위원장이 안내). 위반 신고는 선거관리위원장·창의인성교육부장 선생님이 받음 <small class="src">4차</small></span></li>
       <li><b>위원 역할</b><span>포스터 제출 관리 1명, 영상 제출 관리 1명. 공약 점검·벽보 부착·선거운동 확인은 전원 <small class="src">3차</small></span></li>
       <li><b>선거 사무 보조</b><span>학생회 임원 4명. 선관위원이 아니고 의결권 없음. 벽보·경고문 부착, 안내 게시, 준비물 운반, 순찰 동행만 함(공약·경고 심의, 개표 입회는 안 함) <small class="src">4차</small></span></li>
       <li><b>위원 임기</b><span>당선증 교부일 <span class="k">2027. 1. 5.</span>까지 <small class="src">2차</small></span></li>
@@ -174,7 +253,7 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
 
 <section id="sched">
   <h2>🗓️ 앞으로 일정</h2>
-  <p class="lead">선거 계획·회의 결정에 따른 날짜예요. 초록 칸이 선관위가 할 일이에요. 지난 일정은 흐리게 보여요.</p>
+  <p class="lead">선거 계획·회의 결정에 따른 날짜예요. <span class="k">🙋 초록 칸</span>이 선관위가 할 일이에요. 진행 중인 일은 초록 바탕, 다음 일은 노란 점선으로 보이고 지난 일정은 흐려져요.</p>
   <div class="card rv">
     <figure class="cal-card"><a href="election-dec-calendar.png" target="_blank" rel="noopener"><img src="election-dec-calendar.png" width="1080" height="1350" loading="lazy" decoding="async" alt="선관위 12월 일정표: 12. 7. 아침 공약 모음 받기, 12. 8. 방과후 후보·운동원 교육과 기호 추첨·공약 점검 회의, 12. 9. 아침 의견지·입후보 공고, 12. 9.~11. 공약 점검(후보 답 11일 16:30까지), 12. 11. 포스터·영상 마감(USB 16:30, 패들렛 23:59)과 점검 모임, 12. 14.~16. 기말고사로 쉼, 12. 16. 방과후 점검 모임, 12. 17. 아침 벽보 붙이기·선거운동 시작, 12. 18. 6교시 후보 영상 방송·회의록과 기록지 전달"></a>
       <figcaption>12. 7.~12. 18. 선관위 일정 달력 · 누르면 크게 보여요</figcaption></figure>
@@ -182,30 +261,30 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
   <div class="card rv">
     <p class="sched-month">12월 첫 주 · 등록 마감과 4차 회의</p>
     <ul class="sched">
-      <li data-end="2026-12-04"><span class="d">12. 4.(금)</span><span><span class="w">4차 회의 (끝남)</span> — 소견 발표 방식, 선거운동 기간·장소·방법, 협조문 처리 기준, 순찰·신고, 공약 점검·벽보 부착을 정함 <span class="opt">(아래 «4차 회의»)</span></span></li>
+      <li data-end="2026-12-04" data-done><span class="d">12. 4.(금)</span><span><span class="w">4차 회의 (끝남)</span> — 소견 발표 방식, 선거운동 기간·장소·방법, 협조문 처리 기준, 순찰·신고, 공약 점검·벽보 부착을 정함 <span class="opt">(아래 «4차 회의»)</span></span></li>
       <li data-end="2026-12-04"><span class="d">12. 4.(금) 16:30</span><span><span class="w">후보 등록 마감</span>(포스터·영상 뺀 서류)
         <span class="me">선거 안내 포스터(일정·투표하는 태도) 게시를 도와요(12. 7.). 공약 점검 준비</span></span></li>
     </ul>
     <p class="sched-month">12월 둘째 주 · 교육과 공약 점검</p>
     <ul class="sched">
-      <li data-end="2026-12-09"><span class="d">12. 8.(화) 방과후<br>12. 9.(수) 공고</span><span><span class="w">후보자·운동원 교육, 기호 추첨</span> → 입후보 결과 공고(추가 등록 없음) (진행: 창의인성교육부장 선생님)
-        <span class="me">위원장·위원이 교육·추첨을 도움. 4차에서 정한 선거운동 장소·방법·처리 기준을 모든 후보에게 같은 문구로 안내. 못 온 후보 기호는 위원장이 대신 뽑기</span></span></li>
-      <li data-end="2026-12-11"><span class="d">12. 7.(월) ~ 12. 11.(금)</span><span><span class="w">공약 점검</span> (공약심의위원회)
+      <li data-start="2026-12-07" data-end="2026-12-11"><span class="d">12. 7.(월) ~ 12. 11.(금)</span><span><span class="w">공약 점검</span> (공약심의위원회)
         <span class="me">12. 7.~8. 심의 → 12. 9.(수) 아침까지 후보에게 의견지로 알림 → 12. 11. 16:30 후보 답(종이). 같은 반 위원은 그 후보 점검에서 빠짐</span></span></li>
+      <li data-start="2026-12-08" data-end="2026-12-09"><span class="d">12. 8.(화) 방과후<br>12. 9.(수) 공고</span><span><span class="w">후보자·운동원 교육, 기호 추첨</span> → 입후보 결과 공고(추가 등록 없음) (진행: 창의인성교육부장 선생님)
+        <span class="me">위원장·위원이 교육·추첨을 도움. 4차에서 정한 선거운동 장소·방법·처리 기준을 모든 후보에게 같은 문구로 안내. 못 온 후보 기호는 위원장이 대신 뽑기</span></span></li>
       <li data-end="2026-12-11"><span class="d">12. 11.(금) 23:59</span><span><span class="w">포스터·영상 제출 마감</span>(패들렛, USB는 16:30)
         <span class="me">포스터 담당·영상 담당 위원이 제출 확인. 영상 2분 넘으면 줄여 내게 함</span></span></li>
-      <li data-end="2026-12-16"><span class="d">12. 14.(월) ~ 12. 16.(수)</span><span><span class="w">1·2학년 기말고사</span> <span class="opt">선거운동 없음</span></span></li>
+      <li data-start="2026-12-14" data-end="2026-12-16"><span class="d">12. 14.(월) ~ 12. 16.(수)</span><span><span class="w">1·2학년 기말고사</span> <span class="opt">선거운동 없음</span></span></li>
     </ul>
     <p class="sched-month">12월 셋째·넷째 주 · 선거운동</p>
     <ul class="sched">
-      <li data-end="2026-12-24"><span class="d">12. 17.(목) ~ 12. 24.(목)</span><span><span class="w">선거운동 기간</span> — 등교 08:10~08:30, 점심 12:50~13:15, 중앙 현관 앞 보도블록, 등록된 운동원(4명 이내, «선거운동원» 이름표)만. 12. 28. 투표일엔 선거운동 없음
+      <li data-start="2026-12-17" data-end="2026-12-24"><span class="d">12. 17.(목) ~ 12. 24.(목)</span><span><span class="w">선거운동 기간</span> — 등교 08:10~08:30, 점심 12:50~13:15, 중앙 현관 앞 보도블록, 등록된 운동원(4명 이내, «선거운동원» 이름표)만. 12. 28. 투표일엔 선거운동 없음
         <span class="me">12. 17. 아침 등교 시간에 벽보 붙이기(미리 X, 모든 후보 같은 수량, 출력은 담당 교사). 위원 2명씩 순찰, 위반 신고는 위원장·창의인성교육부장 선생님께. 벽보는 투표 끝(12. 28.)까지 둠</span></span></li>
       <li data-end="2026-12-18"><span class="d">12. 18.(금) 6교시</span><span><span class="w">유권자 교육</span> — 모든 후보 홍보 영상을 한 번에 방송으로 보냄(회장단 → 부회장, 기호 순), 공약은 담임 선생님이 읽어 줌, 질문 모으기, 공명선거 협조문 안내
         <span class="me">방송이 안 되는 반은 학생회 임원이 예비 USB로 틀기. 모인 질문을 질의응답 질문으로 정리</span></span></li>
       <li data-end="2026-12-24"><span class="d">12. 18.(금) ~ 24.(목) 중</span><span><span class="w">5차 회의</span> <span class="opt">담당 선생님이 돌아온 뒤</span> — 공통 질문 내용·공지 일시, 사회 등 역할, 생방송/녹화, 학급 방문 유세 날짜 <span class="opt">(아래 «다음 회의»)</span></span></li>
-      <li data-end="2026-12-24"><span class="d">12. 21.(월) ~ 24.(목) 중 3일</span><span><span class="w">학급 방문 유세</span>(아침 조회) — 회장단 1→2→3학년, 부회장 2→3→1학년 <span class="opt">상황에 따라 2일</span>
+      <li data-start="2026-12-21" data-end="2026-12-24"><span class="d">12. 21.(월) ~ 24.(목) 중 3일</span><span><span class="w">학급 방문 유세</span>(아침 조회) — 회장단 1→2→3학년, 부회장 2→3→1학년 <span class="opt">상황에 따라 2일</span>
         <span class="me">질서 확인. 날짜는 5차 회의에서 정해 담임 선생님·후보에게 안내</span></span></li>
-      <li data-end="2026-12-24"><span class="d">12. 23.(수) ~ 24.(목)</span><span><span class="w">투표 준비</span> — 선거인 명부 확정(12. 23. 기준), 교실 PC 점검·모의투표, 후보별 참관인 신고(12. 23.까지)
+      <li data-start="2026-12-23" data-end="2026-12-24"><span class="d">12. 23.(수) ~ 24.(목)</span><span><span class="w">투표 준비</span> — 선거인 명부 확정(12. 23. 기준), 교실 PC 점검·모의투표, 후보별 참관인 신고(12. 23.까지)
         <span class="me">질의응답 질문 확정(공통 질문 2개는 미리 공지)</span></span></li>
     </ul>
     <p class="sched-month">선거 날과 그 뒤</p>
@@ -213,7 +292,7 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li data-end="2026-12-28"><span class="d">12. 28.(월) 5~6교시</span><span><span class="w">선거 날</span> — 선거운동 없음. 5교시 소견 발표·질의응답 방송(공통 질문 2개+즉석 1개, 3학년 찬반 토론·2학년 상황별 질의), 6교시 교실 PC 투표(회장단 → 2학년 부회장 차례로 2번). PC가 안 되면 시청각실 예비 투표소
         <span class="me">학급 개표 결과지 봉투를 받아 참관인 입회 아래 공개 집계</span></span></li>
       <li data-end="2026-12-29"><span class="d">12. 29.(화)</span><span><span class="w">결과 확정·당선 공고</span> (지도교사 확인 → 교장 결재)</span></li>
-      <li data-end="2026-12-31"><span class="d">12. 29.(화) ~ 31.(목) 16:30</span><span><span class="w">재검표 요청 기간</span> <span class="opt">후보가 선관위에 서면으로</span>
+      <li data-start="2026-12-29" data-end="2026-12-31"><span class="d">12. 29.(화) ~ 31.(목) 16:30</span><span><span class="w">재검표 요청 기간</span> <span class="opt">후보가 선관위에 서면으로</span>
         <span class="me">요청이 오면 1. 4.(월)까지 처리</span></span></li>
       <li data-end="2027-01-05"><span class="d">2027. 1. 5.(화) 아침 조회</span><span><span class="w">당선증 수여</span> — 선관위원장 이름. 선관위 임기 끝</span></li>
     </ul>
@@ -221,8 +300,13 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
   </div>
 </section>
 
-<section id="m4">
-  <h2>4차 회의 <span class="pill">2026. 12. 4.(금) · 7명 전원 · 모든 안건 찬성 7</span></h2>
+<section id="meet">
+  <h2>📝 회의별 결정</h2>
+  <p class="lead">회의록에서 정한 그대로예요. 가장 최근 회의만 펼쳐 두었어요. 제목을 누르면 펼치고 접혀요.</p>
+  <nav class="mchips" aria-label="회의 고르기"><a href="#m4">4차 · 12. 4.</a><a href="#m3">3차 · 12. 1.</a><a href="#m2">2차 · 11. 16.</a><a href="#m1">1차 · 11. 5.</a></nav>
+
+<details class="mt" id="m4" open>
+  <summary>4차 회의 <span class="pill">2026. 12. 4.(금) · 7명 전원 · 모든 안건 찬성 7</span></summary>
   <div class="card rv">
     <h3>안내</h3>
     <ul class="dec">
@@ -250,9 +334,9 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li><span class="k">벽보 부착</span>: 12. 17.(목) 아침 등교 시간에 모든 후보 같은 수량으로 붙임, 출력은 담당 교사. 선거운동이 끝나도 투표 끝까지 그대로 둠</li>
     </ol>
   </div>
-  <div class="card rv">
-    <h3>📰 4차 회의 전 카드뉴스 <span class="pill">10장 · 회의 전 자료</span></h3>
-    <p class="lead">회의 전에 돌려 본 자료예요. 안에 있는 «추천안»(구역 돌기표 등)은 회의에서 그대로 정해지지 않았어요. 실제 결정은 위 «결정» 카드를 보세요.</p>
+  <details class="card inner">
+    <summary>📰 4차 회의 전 카드뉴스 <span class="pill">10장 · 회의 전 자료</span></summary>
+    <p class="lead">회의 전에 돌려 본 자료예요. 안에 있는 «추천안»(구역 돌기표 등)은 회의에서 그대로 정해지지 않았어요. 실제 결정은 위 «결정» 카드를 보세요. <span class="k">옆으로 밀면 10장</span>을 넘겨 볼 수 있어요.</p>
     <div class="cards" role="list">
       <a role="listitem" href="election-m4/card1.png" target="_blank" rel="noopener"><img src="election-m4/card1.png" width="1080" height="1080" loading="lazy" decoding="async" alt="1. 선관위 4차 회의 안건 — 12. 4.(금)까지 점심시간에 정해요"></a>
       <a role="listitem" href="election-m4/card2.png" target="_blank" rel="noopener"><img src="election-m4/card2.png" width="1080" height="1080" loading="lazy" decoding="async" alt="2. 안건 한눈에 보기"></a>
@@ -265,11 +349,11 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <a role="listitem" href="election-m4/card9.png" target="_blank" rel="noopener"><img src="election-m4/card9.png" width="1080" height="1080" loading="lazy" decoding="async" alt="9. 안건 6 — 벽보 순서, 영상은 12. 18. 6교시 교실에서 한 번에"></a>
       <a role="listitem" href="election-m4/card10.png" target="_blank" rel="noopener"><img src="election-m4/card10.png" width="1080" height="1080" loading="lazy" decoding="async" alt="10. 회의 전에 준비해 와요"></a>
     </div>
-  </div>
-</section>
+  </details>
+</details>
 
-<section id="m3">
-  <h2>3차 회의 <span class="pill">2026. 12. 1.(화) 점심 · 7명 전원</span></h2>
+<details class="mt" id="m3">
+  <summary>3차 회의 <span class="pill">2026. 12. 1.(화) 점심 · 7명 전원</span></summary>
   <div class="card rv">
     <h3>안내</h3>
     <ul class="dec">
@@ -287,10 +371,10 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li><span class="k">공약 2개</span>로 모두 같게 <span class="tag t-vote">찬성 4 · 반대 3</span></li>
     </ol>
   </div>
-</section>
+</details>
 
-<section id="m2">
-  <h2>2차 회의 <span class="pill">2026. 11. 16.(월) · 7명 전원</span></h2>
+<details class="mt" id="m2">
+  <summary>2차 회의 <span class="pill">2026. 11. 16.(월) · 7명 전원</span></summary>
   <div class="card rv">
     <h3>안내</h3>
     <ul class="dec">
@@ -318,10 +402,10 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li><span class="k">선관위 공약 안내 벽보</span>: 만들지 않음(한 문장으로 줄이면 뜻이 달라질 수 있어서). 후보 포스터와 12. 18. 유권자 교육으로 대신</li>
     </ol>
   </div>
-</section>
+</details>
 
-<section id="m1">
-  <h2>1차 회의 <span class="pill">2026. 11. 5.(목) · 4명 출석(재적 7명)</span></h2>
+<details class="mt" id="m1">
+  <summary>1차 회의 <span class="pill">2026. 11. 5.(목) · 4명 출석(재적 7명)</span></summary>
   <div class="card rv">
     <h3>약속(사전교육)</h3>
     <ul class="dec">
@@ -344,6 +428,7 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
       <li><span class="k">후보와의 관계</span>: 위원이 후보에게 개인적으로 조언하지 않고, 필요한 건 회의를 거쳐 전달. 하지 말아야 할 일(SNS 홍보, 상대 비난)은 꾸준히 안내</li>
     </ol>
   </div>
+</details>
 </section>
 
 <section id="next">
@@ -364,13 +449,86 @@ footer{margin-top:var(--space-6);text-align:center;color:var(--sub);font-size:13
 </div>
 
 <script>
-/* 지난 일정 흐리게: data-end 날짜가 오늘보다 앞이면 .pass */
+/* 일정 표시: 지난 일(.pass) 흐리게, 진행 중(.on)·다음(.nx) 꼬리표, 맨 위 «오늘» 카드.
+   data-start가 없으면 data-end 하루짜리. ?d=2026-12-18 로 날짜를 바꿔 미리 볼 수 있음 */
 (function(){
-  var t = new Date(); var today = t.getFullYear()*10000 + (t.getMonth()+1)*100 + t.getDate();
-  document.querySelectorAll('.sched li[data-end]').forEach(function(li){
-    if (Number(li.dataset.end.replace(/-/g,'')) < today) li.classList.add('pass');
+  function num(s){ return Number(String(s).replace(/-/g,'')); }
+  var q = (location.search.match(/[?&]d=(\d{4}-\d{2}-\d{2})/) || [])[1];
+  var t = q ? new Date(q + 'T00:00:00') : new Date();
+  if (isNaN(t)) t = new Date();
+  var today = t.getFullYear()*10000 + (t.getMonth()+1)*100 + t.getDate();
+  var lis = Array.prototype.slice.call(document.querySelectorAll('.sched li[data-end]'));
+  var on = [], next = null;
+  lis.forEach(function(li){
+    var e = num(li.dataset.end), s = num(li.dataset.start || li.dataset.end);
+    if (e < today || li.hasAttribute('data-done')) { li.classList.add('pass'); return; }
+    if (s <= today) { on.push(li); return; }
+    if (!next || s < num(next.dataset.start || next.dataset.end)) next = li;
+  });
+  function badge(li, cls, txt){
+    var w = li.querySelector('.w'); if (!w) return;
+    var b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = txt;
+    w.parentNode.insertBefore(b, w);
+  }
+  on.forEach(function(li){ li.classList.add('on'); badge(li, 'b-now', li.dataset.start ? '진행 중' : '오늘'); });
+  if (next) { next.classList.add('nx'); badge(next, 'b-next', '다음'); }
+
+  var box = document.getElementById('today'); if (!box) return;
+  function txt(el){ return el ? (el.innerText || el.textContent).replace(/\s*\n\s*/g,' · ').replace(/\s+/g,' ').trim() : ''; }
+  function item(li, cls, label){
+    var d = txt(li.querySelector('.d')), w = txt(li.querySelector('.w')), me = txt(li.querySelector('.me'));
+    return '<div class="it"><em class="' + cls + '">' + label + '</em><div><b>' + d + '</b> ' + w +
+      (me ? '<small>🙋 선관위: ' + me + '</small>' : '') + '</div></div>';
+  }
+  var vote = new Date(2026, 11, 28), base = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  var dd = Math.round((vote - base) / 864e5);
+  var head = dd > 0 ? '<b>투표까지 D-' + dd + '</b>' : dd === 0 ? '<b>오늘 투표 날!</b>' : '<b>선거가 끝났어요</b>';
+  var html = '<div class="dd">' + head + '<span>오늘 ' + (t.getMonth()+1) + '. ' + t.getDate() + '.(' + '일월화수목금토'[t.getDay()] + ')</span></div>';
+  on.forEach(function(li){ html += item(li, 'e-now', '지금'); });
+  if (next) html += item(next, 'e-next', '다음');
+  html += '<a href="#sched">전체 일정 보기 →</a>';
+  box.innerHTML = html; box.hidden = false;
+})();
+/* 회의 칩·주소(#m3 등)로 오면 그 회의를 펼침, 인쇄할 땐 모두 펼침 */
+(function(){
+  function openHash(){
+    var el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === 'DETAILS' && !el.open) { el.open = true; el.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', openHash); openHash();
+  document.querySelectorAll('.mchips a').forEach(function(a){
+    a.addEventListener('click', function(){ var d = document.getElementById(a.getAttribute('href').slice(1)); if (d) d.open = true; });
+  });
+  window.addEventListener('beforeprint', function(){
+    document.querySelectorAll('details').forEach(function(d){ d.open = true; });
   });
 })();
+/* 탭: 지금 보고 있는 칸에 색. 화면 위쪽(탭 바로 아래)을 지난 마지막 칸, 맨 아래면 마지막 탭 */
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('nav.tabs a'));
+  var secs = tabs.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var cur = -1;
+  function set(i){
+    if (i === cur) return; cur = i;
+    tabs.forEach(function(a, k){ if (k === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    var a = tabs[i], nav = a && a.parentNode;
+    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - 16;
+  }
+  function pick(){
+    var de = document.documentElement;
+    if (window.scrollY + window.innerHeight >= de.scrollHeight - 4) return set(tabs.length - 1);
+    var i = 0;
+    secs.forEach(function(s, k){ if (s && s.getBoundingClientRect().top <= 140) i = k; });
+    set(i);
+  }
+  window.addEventListener('scroll', pick, { passive: true });
+  tabs.forEach(function(a, k){ a.addEventListener('click', function(){ set(k); }); });
+  pick();
+})();
+/* 접힌 회의를 펼치면 안의 카드를 바로 보이게(떠오름 효과 대기 없이) */
+document.querySelectorAll('details').forEach(function(d){
+  d.addEventListener('toggle', function(){ if (d.open) d.querySelectorAll('.rv').forEach(function(e){ e.classList.add('show'); }); });
+});
 (function(){
   var els = document.querySelectorAll('.rv');
   if (!('IntersectionObserver' in window)) { els.forEach(function(e){ e.classList.add('show'); }); return; }
