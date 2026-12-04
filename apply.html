@@ -173,6 +173,9 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .opform select{width:auto;flex:none}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:var(--space-2) var(--space-3);font-size:14px}
 .warnbox .muted{color:var(--warn)}
+.recq{list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;gap:var(--space-1)}
+.recq li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2);background:#fff;border-radius:8px;padding:var(--space-1) var(--space-2);color:var(--text)}
+.recq .row{gap:var(--space-1)}
 /* 학년·성별 인원 조정 표, 선생님 의견 받기(2026-11-30) */
 .gt th,.gt td{padding:var(--space-1) var(--space-2);white-space:nowrap}
 .gt td.gsep,.gt th.gsep{border-left:1px solid var(--border)}
@@ -1327,8 +1330,10 @@ function noteBox(r){
 function teacherSection(act){
   const todo=act.filter(recTodo),rows=act.slice().sort((a,b)=>a.sid.localeCompare(b.sid));
   return `<section class="card" aria-labelledby="hTeach"><h2 id="hTeach">선생님 기록 <span class="muted">(심사판에만 보여요)</span></h2>
-    ${todo.length?`<div class="warnbox"><p><b>교사 추천 확인 필요 ${todo.length}명</b> — 학생이 «추천받았어요»를 골랐지만 선생님 확인 전이에요: ${todo.map(r=>esc(r.name)).join(', ')}</p>
-      <p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn sm" data-act="recAllNo">이 ${todo.length}명 모두 «추천 아님»</button><span class="muted">한 명씩은 카드의 «선생님 기록»에서 바꿔요. 학생이 고른 답은 그대로 남아요.</span></p></div>`
+    ${todo.length?`<div class="warnbox"><p><b>교사 추천 확인 필요 ${todo.length}명</b> — 학생이 «추천받았어요»를 골랐어요. 맞는지 한 명씩 눌러 주세요.</p>
+      <ul class="recq">${todo.map(r=>`<li><span><b>${esc(r.name)}</b> <span class="muted">${esc(r.sid)}</span></span><span class="row"><button type="button" class="btn xs" data-act="recOne" data-sid="${esc(r.sid)}" data-v="확인">추천 맞음</button><button type="button" class="btn xs line" data-act="recOne" data-sid="${esc(r.sid)}" data-v="아님">추천 아님</button></span></li>`).join('')}</ul>
+      ${todo.length>1?`<p class="row" style="margin-top:var(--space-2)"><button type="button" class="btn xs line" data-act="recAllNo">남은 ${todo.length}명 모두 «추천 아님»</button></p>`:''}
+      <p class="muted" style="margin-top:var(--space-1)">학생이 고른 답은 그대로 남아요. 나중에 바꾸려면 카드의 «선생님 기록»에서 고르면 돼요.</p></div>`
       :'<p class="muted">교사 추천은 선생님이 카드에서 «추천 맞음»으로 확인한 학생만 숫자에 들어가요.</p>'}
     <h3 style="margin-top:var(--space-3)">종이 지원서 체크 <span class="muted">· 낸 ${act.filter(hasPaper).length} / ${act.length}명</span></h3>
     <div class="paper" id="paperBox">${rows.map(r=>`<label class="pchk"><input type="checkbox" data-paper="${esc(r.sid)}" ${hasPaper(r)?'checked':''}><span><b>${esc(r.name)}</b> <span class="muted">${esc(r.sid)}</span></span></label>`).join('')||'<p class="empty">없어요</p>'}</div>
@@ -1626,6 +1631,11 @@ document.addEventListener('click',async e=>{
   if(act==='delOp'){
     if(!await ask('이 의견을 지울까요?','<p>지우면 되돌릴 수 없어요.</p>','지우기',true))return;
     b.disabled=true;await noteOp(b.dataset.sid,{delOp:b.dataset.op},'의견을 지웠어요.');b.disabled=false;return;
+  }
+  if(act==='recOne'){
+    const v=b.dataset.v;b.disabled=true;
+    const ok=await noteOp(b.dataset.sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':'«추천 아님»으로 했어요.');
+    if(!ok)b.disabled=false;return;
   }
   if(act==='recAllNo'){
     const todo=live(BOARD.rows).filter(recTodo),sids=[...new Set(todo.map(r=>r.sid))];if(!sids.length)return;
