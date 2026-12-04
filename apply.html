@@ -1198,7 +1198,12 @@ async function oNote(sid,body,okMsg){
 }
 
 /* ═════════════ 교사 심사판 ═════════════ */
-let KEY=sess.get('apply-admin')||'';
+// 이 기기에 로그인 저장(2026-12-04, 출처: 효니 말 «로컬에 로그인 저장 기능 넣고 싶어»). 체크하면 localStorage에 남아 탭·브라우저를 닫아도 바로 열린다.
+// 비밀번호가 바뀌어 no_auth가 오면 저장한 값도 지우고 로그인 화면으로 간다. 시험 모드는 따로 저장(실제 값과 섞이지 않게)
+const KEEP_KEY='apply-admin-keep'+(MOCK?'-mock':'');
+let KEY=sess.get('apply-admin')||store.get(KEEP_KEY)||'';
+let KEEP=!!store.get(KEEP_KEY);
+function adminOut(msg){sess.del('apply-admin');store.del(KEEP_KEY);KEY='';KEEP=false;BOARD=null;renderLogin(msg)}
 let BOARD=null;let VIEW={by:'dept',status:'',q:'',f:''};
 // 심사판 탭(2026-11-30, 2026-12-04 다시 나눔 — 출처: 효니 말 «탭 별로 뭐가 다른지도 모르겠고, 학생 카드도 너무 늘어지고»)
 // 탭 이름 아래에 그 탭에서 하는 일을 적는다. 옛 «선생님 기록» 탭(추천·종이)은 지원자 표 안으로 들어갔다
@@ -1235,13 +1240,15 @@ function renderLogin(msg){
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 비밀번호는 test1이에요.</p>':''}
   <header class="top"><h1>임원 신청 심사판</h1><a class="link" href="apply.html${MOCK?'?mock=1':''}">학생 화면</a></header>
   <form class="card" id="loginForm"><div class="field"><label for="key">상점 관리 비밀번호</label><input type="password" id="key" required autocomplete="current-password"></div>
+  <div class="field"><label class="choice"><input type="checkbox" id="keep" ${KEEP?'checked':''}><span>이 기기에 로그인 저장<small>내 폰·내 컴퓨터에서만 켜 주세요. 끝낼 때 «나가기»를 누르면 지워져요.</small></span></label></div>
   <p class="err" style="display:block" role="status">${esc(msg||'')}</p><button class="btn block" style="margin-top:var(--space-3)">열기</button></form>`;
-  document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();KEY=document.getElementById('key').value.trim();await loadBoard()});
+  document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();KEY=document.getElementById('key').value.trim();KEEP=document.getElementById('keep').checked;await loadBoard()});
 }
 async function loadBoard(silent){
-  const r=await call({action:'apAdmin',key:KEY});
-  if(!r.ok){if(r.error==='no_auth'||r.error==='no_admin'){sess.del('apply-admin');KEY='';renderLogin(errText(r.error))}else toast(errText(r.error));return}
-  sess.set('apply-admin',KEY);BOARD=r;renderBoard();if(silent!==true)toast('새로 불러왔어요 · '+fmtTime(Date.now()));
+  const sent=KEY;const r=await call({action:'apAdmin',key:sent});
+  if(KEY!==sent)return; // 기다리는 사이 «나가기»를 눌렀으면 늦게 온 응답은 버린다(검토 지적)
+  if(!r.ok){if(r.error==='no_auth'||r.error==='no_admin'){const keep=KEEP;adminOut(errText(r.error)+(store.get(KEEP_KEY)?' 저장해 둔 비밀번호는 지웠어요.':''));if(keep){KEEP=true;const c=document.getElementById('keep');if(c)c.checked=true}}else if(!BOARD)renderLogin(errText(r.error));else toast(errText(r.error));return}
+  sess.set('apply-admin',KEY);if(KEEP)store.set(KEEP_KEY,KEY);else store.del(KEEP_KEY);BOARD=r;renderBoard();if(silent!==true)toast('새로 불러왔어요 · '+fmtTime(Date.now()));
 }
 const grade=r=>r.sid[0]+'학년';
 // 취소·보관은 숫자·심사에서 뺀다(보관은 잘못 낸 신청 — 학생이 같은 학번으로 새로 낼 수 있음, 2026-11-25)
@@ -1273,7 +1280,7 @@ function renderBoard(){
   const pane=(k,html)=>`<div class="tpanel" data-panel="${k}" ${TAB===k?'':'hidden'}>${html}</div>`;
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 가짜 학생만 있어요.</p>':''}
   <div class="tbar"><div class="top" style="margin:0"><h1>임원 신청 심사판</h1>
-    <div class="row" style="flex:none"><span class="openpill ${BOARD.accepting?'on':'off'}">${BOARD.accepting?'받는 중':'닫힘'}</span><span class="muted">${esc(fmtTime(BOARD.now))} 기준</span><button type="button" class="btn sm line" data-act="reload">새로고침</button></div></div>
+    <div class="row" style="flex:none"><span class="openpill ${BOARD.accepting?'on':'off'}">${BOARD.accepting?'받는 중':'닫힘'}</span><span class="muted">${esc(fmtTime(BOARD.now))} 기준</span><button type="button" class="btn sm line" data-act="reload">새로고침</button><button type="button" class="btn sm ghost" data-act="aOut">나가기</button></div></div>
     <nav class="btabs" aria-label="심사판 화면">${BTABS.map(t=>`<button type="button" data-btab="${t[0]}" aria-pressed="${TAB===t[0]}"><b>${t[1]}${t[0]==='list'?` <span class="n">${tabN.list}</span>`:''}</b><small>${t[2]}</small></button>`).join('')}</nav></div>
   ${boardDrawer()}
   ${pane('set',`<section class="card" aria-labelledby="hCtl"><h2 id="hCtl">신청 받기</h2>
@@ -1718,6 +1725,7 @@ document.addEventListener('click',async e=>{
   if(act==='cancelEdit'){EDIT=null;renderStudent();return}
   if(act==='again'){renderStudent();window.scrollTo(0,0);return}
   if(act==='reload')return loadBoard();
+  if(act==='aOut'){adminOut('');return}
   if(act==='toggleOpen'){
     const to=!BOARD.open;
     if(!await ask(to?'신청을 열까요?':'신청을 닫을까요?',to?'<p>학생들이 바로 낼 수 있어요. 마감('+esc(DEADLINE_TEXT)+')이 지나면 열어 둬도 받지 않아요.</p>':'<p>닫으면 학생이 새로 내거나 고칠 수 없어요. 다시 열 수 있어요.</p>',to?'열기':'닫기'))return;
