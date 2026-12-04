@@ -301,10 +301,12 @@ ok('종이: JPEG 아닌 그림 거부', pput({ imgs: ['iVBORw0KGgo='] }).error =
 ok('종이: 9쪽 넘게 거부', pput({ imgs: Array(9).fill(JPG(4)) }).error === 'bad_input');
 ok('종이: 점수 6 거부', pput({ draft: { motive: { score: 6 } } }).error === 'bad_input');
 ok('종이: 양식 모르면 거부', pput({ form: '부장' }).error === 'bad_input');
+ok('종이: 빈 칸(null)은 빈 글자로 받음', pput({ doc: { 답: { q: 'a' }, 지망2: null } }).ok && A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.doc.지망2 === '');
 ok('종이: __proto__ 키 거부', pput({ doc: JSON.parse('{"답":{"__proto__":{"x":"1"}}}') }).error === 'bad_input');
 r = pput();
 ok('종이: 올리기(합계 7, 2쪽)', r.ok && r.paper.total === 7 && r.paper.pages === 2 && !r.paper.doc);
-ok('종이: 큰 그림은 칸 여러 개로 나뉨', sheets['임원_종이그림'].rows[1][2] === 3 && sheets['임원_종이그림'].rows[1][3].length === 45000);
+ok('종이: 큰 그림은 칸 여러 개로 나뉨', sheets['임원_종이그림'].rows[1][2] === 3 && sheets['임원_종이그림'].rows[1][3].length === 45001);
+ok('종이: 칸마다 앞머리 i(+·=로 시작해 수식이 되지 않게)', sheets['임원_종이그림'].rows[1].slice(3, 6).every(c => c.charAt(0) === 'i'));
 let pb = A({ action: 'apAdmin' });
 ok('종이: 심사판에 요약만(글·그림 없음)', pb.papers['10305'].pages === 2 && !JSON.stringify(pb.papers).includes('하고 싶어요') && !JSON.stringify(pb).includes('/9j/'));
 ok('종이: 글 읽기', A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.doc.답['1. 동기'] === '하고 싶어요');

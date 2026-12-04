@@ -1504,7 +1504,8 @@ const pLabel=k=>{const st=((BOARD&&BOARD.stages)||[]).find(s=>s.id==='doc');cons
 const pChip=r=>{const p=paperOf(r);return !p?'':p.check?'<span class="ach q">학번 확인</span>':`<span class="ach" title="Claude 1차 서류 초안">초안 ${p.total}</span>`};
 async function pDoc(sid){
   if(PDOC[sid])return PDOC[sid];
-  if(!PLOAD[sid])PLOAD[sid]=call({action:'apAdminPaperDoc',key:KEY,sid}).then(r=>{delete PLOAD[sid];if(r.ok){PDOC[sid]=r.paper;return r.paper}if(r.error==='no_auth')adminOut('비밀번호가 바뀌었어요. 다시 들어와 주세요.');else toast(errText(r.error));return null});
+  const k0=KEY; // 응답 전에 나가기 했으면 받은 글을 버린다(나가기 → 메모리 비움)
+  if(!PLOAD[sid])PLOAD[sid]=call({action:'apAdminPaperDoc',key:KEY,sid}).then(r=>{delete PLOAD[sid];if(KEY!==k0||!BOARD)return null;if(r.ok){PDOC[sid]=r.paper;return r.paper}if(r.error==='no_auth')adminOut('비밀번호가 바뀌었어요. 다시 들어와 주세요.');else toast(errText(r.error));return null});
   return PLOAD[sid];
 }
 function pDraftHtml(d){
@@ -1569,6 +1570,7 @@ async function openViewer(sid){
 let PUP=null; // {items, name, sel:{}, drop:{}, map:{원래 학번: 올릴 학번}, prog:{}, running}
 const SID_RE=/^[12](0[1-9]|1[0-5])(0[1-9]|[1-3]\d|40)$/;
 const upRow=sid=>BOARD.rows.find(x=>x.sid===sid&&x.status!=='보관')||null;
+const upLive=sid=>live(BOARD.rows).find(x=>x.sid===sid)||null; // «불합격» 바꾸기는 살아 있는 신청만(취소한 신청을 되살리지 않게)
 const upSid=it=>(PUP&&PUP.map[it.sid])||it.sid; // 같은 이름 신청으로 맞춘 학번
 const upNeedCheck=it=>{const r=upRow(upSid(it));return !!it.check||upSid(it)!==it.sid||!r||(it.name&&r.name!==it.name)};
 // 신청 명단에 그 학번이 없거나 학번 모양이 틀린 지원서 → 같은 이름 신청이 딱 하나이고 그 학번을 다른 지원서가 안 쓰면 그 학번을 제안
@@ -1587,7 +1589,7 @@ async function pLoadFile(f){
 function pLoadBundle(j,name){
   if(!j||j.kind!=='apply2027-paper'||!Array.isArray(j.items)){toast('종이 지원서 묶음 파일이 아니에요.');return}
   const map=upSuggest(j.items),sel={},drop={};
-  j.items.forEach(it=>{const s=map[it.sid]||it.sid;sel[it.sid]=SID_RE.test(s);if(it.drop&&upRow(s))drop[it.sid]=true});
+  j.items.forEach(it=>{const s=map[it.sid]||it.sid;sel[it.sid]=SID_RE.test(s);if(it.drop&&upLive(s))drop[it.sid]=true});
   PUP={items:j.items,name:name||'',sel,drop,map,prog:{},running:false};
   const box=document.getElementById('pUp');if(box)box.innerHTML=pUpHtml();
 }
@@ -1596,14 +1598,14 @@ function pUpHtml(){
   const st={ok:'✅ 올림',err:'⚠️ 실패',up:'올리는 중…'};
   const rows=PUP.items.map(it=>{const s=upSid(it),r=upRow(s),diff=upNeedCheck(it),ok=SID_RE.test(s);
     const sidCell=s!==it.sid?`<s>${esc(it.sidRaw||it.sid)}</s> → <b>${esc(s)}</b><br><small class="muted">같은 이름 신청</small>`:esc(it.sidRaw||it.sid);
-    return `<tr class="${diff?'diff':''}"><td><input type="checkbox" class="pupSel" value="${esc(it.sid)}" ${PUP.sel[it.sid]?'checked':''} ${PUP.running||!ok?'disabled':''} aria-label="${esc(s)} 올리기"></td><td>${sidCell}</td><td>${esc(it.name)}</td><td>${r?esc(r.name)+(r.name!==it.name?' ≠':''):'<b>신청 없음</b>'}</td><td>${esc(it.form)}</td><td>${(it.imgs||[]).length}</td><td>${PITEMS.reduce((a,k)=>a+(it.draft&&it.draft[k]?it.draft[k].score:0),0)}</td><td class="w">${!ok?'<b>학번 모양이 틀려 못 올림</b>':diff?'학번 확인':''}${it.drop?' · '+esc(it.drop):''}</td><td id="pg-${esc(it.sid)}">${st[PUP.prog[it.sid]]||(BOARD.papers&&BOARD.papers[s]?'이미 있음(덮어씀)':'')}</td></tr>`}).join('');
-  const drops=PUP.items.filter(it=>it.drop&&upRow(upSid(it)));
-  const lost=PUP.items.filter(it=>it.drop&&!upRow(upSid(it)));
+    return `<tr class="${diff?'diff':''}"><td><input type="checkbox" class="pupSel" value="${esc(it.sid)}" ${PUP.sel[it.sid]?'checked':''} ${PUP.running||!ok?'disabled':''} aria-label="${esc(s)} 올리기"></td><td>${sidCell}</td><td>${esc(it.name)}</td><td>${r?esc(r.name)+(r.name!==it.name?' ≠':''):'<b>신청 없음</b>'}</td><td>${esc(it.form)}</td><td>${(it.imgs||[]).length}</td><td>${PITEMS.reduce((a,k)=>a+(Number(it.draft&&it.draft[k]&&it.draft[k].score)||0),0)}</td><td class="w">${!ok?'<b>학번 모양이 틀려 못 올림</b>':diff?'학번 확인':''}${it.drop?' · '+esc(it.drop):''}</td><td id="pg-${esc(it.sid)}">${st[PUP.prog[it.sid]]||(BOARD.papers&&BOARD.papers[s]?'이미 있음(덮어씀)':'')}</td></tr>`}).join('');
+  const drops=PUP.items.filter(it=>it.drop&&upLive(upSid(it)));
+  const lost=PUP.items.filter(it=>it.drop&&!upLive(upSid(it)));
   const n=PUP.items.filter(it=>PUP.sel[it.sid]).length;
   return `<p style="margin-top:var(--space-3)"><b>${esc(PUP.name)}</b> · ${PUP.items.length}명. 노란 줄은 «학번 확인 필요»로 올라가요(손글씨 학번이 흐림·신청 명단과 이름 다름·신청 없음).</p>
     <div style="overflow-x:auto;position:relative"><table class="pup"><thead><tr><th>올림</th><th>학번</th><th>지원서 이름</th><th>신청 명단</th><th>양식</th><th>쪽</th><th>초안</th><th>표시</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${drops.map(it=>{const r=upRow(upSid(it));return `<label class="choice" style="margin-top:var(--space-2)"><input type="checkbox" class="pupDrop" value="${esc(it.sid)}" ${PUP.drop[it.sid]?'checked':''} ${PUP.running?'disabled':''}><span><b>${esc(r.sid)} ${esc(r.name)}</b>: 심사 상태 «${esc(r.status)}» → <b>«불합격»</b>, 심사 메모에 «${esc(it.drop)}로 탈락» 더하기</span></label>`}).join('')}
-    ${lost.map(it=>`<p class="pwarn" style="margin-top:var(--space-2)">${esc(it.sidRaw||it.sid)} ${esc(it.name)} «${esc(it.drop)}»: 같은 학번·이름 신청을 못 찾았어요. 지원자 탭에서 이 학생을 찾아 심사 상태를 직접 «불합격»으로 바꿔 주세요.</p>`).join('')}
+    ${drops.map(it=>{const r=upLive(upSid(it));return `<label class="choice" style="margin-top:var(--space-2)"><input type="checkbox" class="pupDrop" value="${esc(it.sid)}" ${PUP.drop[it.sid]?'checked':''} ${PUP.running?'disabled':''}><span><b>${esc(r.sid)} ${esc(r.name)}</b>: 심사 상태 «${esc(r.status)}» → <b>«불합격»</b>, 심사 메모에 «${esc(it.drop)}로 탈락» 더하기</span></label>`}).join('')}
+    ${lost.map(it=>`<p class="pwarn" style="margin-top:var(--space-2)">${esc(it.sidRaw||it.sid)} ${esc(it.name)} «${esc(it.drop)}»: ${upRow(upSid(it))?'신청이 «'+esc(upRow(upSid(it)).status)+'» 상태라 그대로 둬요. 필요하면':'같은 학번·이름 신청을 못 찾았어요.'} 지원자 탭에서 이 학생을 찾아 심사 상태를 직접 «불합격»으로 바꿔 주세요.</p>`).join('')}
     <div class="row" style="margin-top:var(--space-3)"><button type="button" class="btn sm" data-act="pUpGo" ${PUP.running||!n?'disabled':''}>${PUP.running?'올리는 중…':n+'명 올리기'}</button><button type="button" class="btn sm ghost" data-act="pUpClear" ${PUP.running?'disabled':''}>그만두기</button></div>`;
 }
 function paperUpSection(){
@@ -1618,7 +1620,7 @@ function paperUpSection(){
   </section>`;
 }
 async function pUpRun(){
-  const list=PUP.items.filter(it=>PUP.sel[it.sid]&&SID_RE.test(upSid(it))),drops=PUP.items.filter(it=>it.drop&&PUP.drop[it.sid]&&upRow(upSid(it)));
+  const list=PUP.items.filter(it=>PUP.sel[it.sid]&&SID_RE.test(upSid(it))),drops=PUP.items.filter(it=>it.drop&&PUP.drop[it.sid]&&upLive(upSid(it)));
   const moved=list.filter(it=>upSid(it)!==it.sid);
   if(!await ask(list.length+'명 종이 지원서를 올릴까요?',`<ul class="sum"><li>옮긴 글·Claude 초안·스캔 ${list.reduce((a,it)=>a+(it.imgs||[]).length,0)}쪽 → 시트 «임원_종이지원서»·«임원_종이그림»</li><li>«학번 확인 필요» 표시 ${list.filter(upNeedCheck).length}명</li>${moved.map(it=>`<li>${esc(it.sidRaw||it.sid)} → ${esc(upSid(it))} (같은 이름 «${esc(it.name)}» 신청)</li>`).join('')}<li>이미 있는 학번 ${list.filter(it=>BOARD.papers&&BOARD.papers[upSid(it)]).length}명은 덮어써요</li>${drops.map(it=>`<li>${esc(upSid(it))} ${esc(upRow(upSid(it)).name)}: 심사 상태 «불합격», 메모 «${esc(it.drop)}로 탈락»</li>`).join('')}</ul><p class="muted" style="margin-top:var(--space-2)">한 명에 몇 초씩 걸려요. 끝날 때까지 이 화면을 닫지 말아 주세요.</p>`,'올리기'))return;
   PUP.running=true;document.getElementById('pUp').innerHTML=pUpHtml();
@@ -1628,12 +1630,14 @@ async function pUpRun(){
     PUP.prog[it.sid]='up';if(cell())cell().textContent='올리는 중…';
     const s=upSid(it);
     const r=await call({action:'apAdminPaperPut',key:KEY,sid:s,name:it.name,form:it.form,check:upNeedCheck(it),doc:it.doc,draft:it.draft,imgs:it.imgs||[]},120000);
+    if(!PUP||!BOARD)return; // 올리는 중에 나가기 함
     if(r.ok){PUP.prog[it.sid]='ok';okN++;BOARD.papers=BOARD.papers||{};BOARD.papers[s]=r.paper;delete PDOC[s];Object.keys(PIMG).forEach(k=>{if(k.startsWith(s+':'))delete PIMG[k]});PUP.sel[it.sid]=false}
     else{PUP.prog[it.sid]='err';bad++;if(r.error==='no_auth'){PUP.running=false;adminOut('비밀번호가 바뀌었어요. 다시 들어와 주세요.');return}}
     if(cell())cell().textContent=PUP.prog[it.sid]==='ok'?'✅ 올림':'⚠️ 실패';
   }
-  for(const it of drops){const r=upRow(upSid(it));if(!r)continue;
-    if(await mark(r.id,{status:'불합격',memo:(r.memo?r.memo+' / ':'')+it.drop+'로 탈락'},it.sid+' «불합격»으로 바꿨어요.'))PUP.drop[it.sid]=false}
+  for(const it of drops){if(!PUP||!BOARD)return;const r=upLive(upSid(it));if(!r)continue;
+    if(await mark(r.id,{status:'불합격',memo:(r.memo?r.memo+' / ':'')+it.drop+'로 탈락'},it.sid+' «불합격»으로 바꿨어요.')&&PUP)PUP.drop[it.sid]=false}
+  if(!PUP||!BOARD)return;
   PUP.running=false;
   const skip=PUP.items.filter(it=>!SID_RE.test(upSid(it)));
   if(!bad&&!skip.length)PUP=null;

@@ -773,6 +773,7 @@ const AP_PIMG_HEADERS = ['학번', '쪽', '조각 수', '그림(JPEG base64, 45,
 const AP_PIMG_CHUNK = 45000;   // 칸 하나 50,000자 한도 아래
 const AP_PIMG_MAXCH = 10;      // 쪽 하나 450,000자(JPEG 약 330KB)까지
 const AP_PIMG_MAXPAGES = 8;
+const AP_PIMG_PRE = 'i';       // 조각 앞머리(시트 수식 변환 막기)
 const AP_PDOC_FORMS = ['신규', '기존'];
 const AP_PDOC_ITEMS = ['motive', 'plan', 'solve', 'drive']; // AP_STAGES 1차 서류 항목과 같다
 const AP_PDOC_MAX = 30000;     // 옮긴 글 JSON 한 칸
@@ -810,7 +811,8 @@ function apPdocFind_(rows, sid) { for (let j = 0; j < rows.length; j++) if (Stri
 function apPclean_(v, depth) {
   if (typeof v === 'string') return v.slice(0, 3000);
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  if (depth > 4 || v == null || typeof v !== 'object') return null;
+  if (v == null) return '';       // 빈 칸(null)은 빈 글자로. 학생 하나가 통째로 거절되지 않게
+  if (depth > 4 || typeof v !== 'object') return null;
   if (Array.isArray(v)) { const a = []; for (let i = 0; i < v.length && i < 40; i++) { const x = apPclean_(v[i], depth + 1); if (x === null) return null; a.push(x); } return a; }
   const o = {}, ks = Object.keys(v);
   if (ks.length > 40) return null;
@@ -869,7 +871,8 @@ function apAdminPaperPutPost_(data) {
     const width = 3 + AP_PIMG_MAXCH;
     imgs.forEach(function (b, n) {
       const parts = [];
-      for (let p = 0; p < b.length; p += AP_PIMG_CHUNK) parts.push(b.slice(p, p + AP_PIMG_CHUNK));
+      // 조각마다 앞에 'i'를 붙인다: base64 조각이 '+'·'='로 시작하면 시트가 수식으로 바꿔 그림이 깨지므로(읽을 때 뗌)
+      for (let p = 0; p < b.length; p += AP_PIMG_CHUNK) parts.push(AP_PIMG_PRE + b.slice(p, p + AP_PIMG_CHUNK));
       const line = [sid, n + 1, parts.length].concat(parts);
       while (line.length < width) line.push('');
       const at = mine.length ? mine.shift() : blank.length ? blank.shift() : -1;
@@ -903,7 +906,8 @@ function apAdminPaperImgPost_(data) {
     if (String(idx[j][0]) !== sid || Number(idx[j][1]) !== n) continue;
     const parts = Math.min(Number(idx[j][2]) || 0, AP_PIMG_MAXCH);
     if (!parts) break;
-    return json_({ ok: true, sid: sid, n: n, img: sh.getRange(j + 2, 4, 1, parts).getValues()[0].join('') });
+    const img = sh.getRange(j + 2, 4, 1, parts).getValues()[0].map(function (c) { c = String(c); return c.charAt(0) === AP_PIMG_PRE ? c.slice(1) : c; }).join('');
+    return json_({ ok: true, sid: sid, n: n, img: img });
   }
   return sjErr_('not_found');
 }
