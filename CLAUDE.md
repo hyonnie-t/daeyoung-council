@@ -264,3 +264,6 @@
 - 표 안 visually-hidden 라벨이 overflow 상자 밖으로 새어 가로 스크롤 생김 → 감싼 상자에 `position:relative` (2026-11-30)
 - 심사판 칩에 `.chip`을 쓰면 다른 화면 `.chip` 스타일과 겹침 → 심사판 칩은 `.ach` (2026-12-04)
 - `git worktree remove`가 OneDrive 잠금으로 Permission denied → 폴더는 남겨 두고 퇴근 점검 `워크트리정리.js`에 맡김 (2026-12-04)
+- 안내 문구만 바꾼 PR도 connect-check 훅이 머지를 막음 → PR 본문에 «연결 점검 해당 없음: 무엇을 봤고 왜» 한 줄 넣고 머지 (2026-12-01)
+- `gh pr merge --delete-branch` 뒤 그 브랜치의 worktree 폴더가 사라짐 → 다음 PR은 worktree를 새로 만들고 `cd 경로 || exit 1`로 시작 (2026-12-01)
+- git fetch·worktree 때 `.git/worktrees/dc-*` «Permission denied» 오류가 줄줄이 나옴 → 옛 worktree 찌꺼기(OneDrive 잠금)라 무시해도 fetch·push는 됨 (2026-12-01)
