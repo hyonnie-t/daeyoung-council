@@ -556,6 +556,7 @@ function apAdminNotePost_(data) {
 function apNewOp_(o) {
   const x = { id: 'o' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), who: o.who, tone: o.tone, text: o.text, at: Date.now() };
   if (o.tid) x.tid = o.tid; // 선생님이 직접 넣은 의견(그 선생님만 지울 수 있음, 효니 심사판은 모두)
+  if (o.by) x.by = o.by; // 의견판 «담임/반» 칸(선택, 2026-12-04 효니 «담임/반 입력(선택) 한 줄 의견(필수)»)
   return x;
 }
 // 한 학번 기록 줄을 읽어 mutate(row, ops) → {ops} 또는 {err}로 고쳐 쓴다. 잠금은 부르는 쪽이 잡는다
@@ -635,7 +636,7 @@ function apOpinionNotePost_(data) {
   if (data.addOp != null) {
     const o = data.addOp;
     if (typeof o !== 'object') return sjErr_('bad_input');
-    add = { tone: AP_TONES.indexOf(o.tone) >= 0 ? o.tone : '', text: sjPlain_(o.text, 300) };
+    add = { tone: AP_TONES.indexOf(o.tone) >= 0 ? o.tone : '', text: sjPlain_(o.text, 300), by: sjPlain_(o.by, 20) };
     if (!add.tone || !add.text) return sjErr_('bad_input');
   }
   const del = data.delOp == null ? null : String(data.delOp);
@@ -658,7 +659,7 @@ function apOpinionNotePost_(data) {
       }
       if (add) {
         if (ops.length >= AP_OPS_MAX) return { err: 'bad_input' };
-        ops.push(apNewOp_({ who: sjPlain_(t.name, 20), tone: add.tone, text: add.text, tid: t.id }));
+        ops.push(apNewOp_({ who: sjPlain_(t.name, 20), tone: add.tone, text: add.text, tid: t.id, by: add.by }));
       }
       return { ops: ops };
     });

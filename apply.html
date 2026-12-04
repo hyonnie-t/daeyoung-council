@@ -197,6 +197,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .oform{display:flex;gap:var(--space-2);flex-wrap:wrap}
 .oform select{height:40px;font-size:15px;width:auto;flex:none}
 .oform input{height:40px;font-size:15px;flex:1 1 12rem}
+.oform input.oby{flex:0 1 9rem;min-width:7rem}
 .myops{list-style:none;padding:0;display:grid;gap:var(--space-1);font-size:14px}
 .myops li{display:flex;gap:var(--space-2);align-items:center}
 .myops li>span:nth-child(2){flex:1}
@@ -730,7 +731,8 @@ async function mockCall(b){
     if(del!=null){const k=n.ops.length;n.ops=n.ops.filter(o=>!(o.id===del&&o.tid===t.id));if(n.ops.length===k)return {ok:false,error:'not_found'}}
     if(add){const text=String(add.text||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,300);if(!['좋음','보통','걱정'].includes(add.tone)||!text)return {ok:false,error:'bad_input'};
       if(!d.rows.some(r=>r.sid===b.sid&&!hidden(r)))return {ok:false,error:'not_found'};
-      n.ops.push({id:'o'+Date.now(),who:t.name,tone:add.tone,text,at:Date.now(),tid:t.id})}
+      const by=String(add.by||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,20);
+      n.ops.push(Object.assign({id:'o'+Date.now(),who:t.name,tone:add.tone,text,at:Date.now(),tid:t.id},by?{by}:{}))}
     n.at=Date.now();mockSave(d);return {ok:true,sid:b.sid,mine:mineOf(b.sid)};
   }
   if(!adminOk)return {ok:false,error:'no_auth'};
@@ -1193,7 +1195,7 @@ async function jSave(id,btn){
 
 /* ═════════════ 선생님 의견판(?opinion=1, 2026-11-30) ═════════════
  * 담임·학년부장이 자기 입장 번호로 들어와 범위 안 지원자에게 의견만 남긴다. 다른 선생님 의견·심사 상태·점수는 안 보인다. */
-let OKEY=sess.get('apply-opinion')||'';let OB=null;let OV={q:'',only:''};
+let OKEY=sess.get('apply-opinion')||'';let OB=null;let OV={q:'',only:'',g:'',c:''}; // g 학년 '1'·'2', c 반 '103'처럼 학년+반(2026-12-04 학년·반 거르기)
 function renderOpinionLogin(msg){
   app.className='wrap';
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 심사판(?teacher=1&mock=1, 비밀번호 test1)의 «선생님 의견 받기»에서 만든 번호로 들어와요.</p>':''}
@@ -1211,18 +1213,22 @@ async function loadOpinion(silent){
 }
 const myOps=sid=>(OB.mine&&OB.mine[sid])||[];
 function renderOpinion(){
+  // 새로고침 뒤 고른 학년·반 지원자가 다 빠졌으면(불합격 등) 거르기를 푼다
+  if(OV.g&&!oGrades().includes(OV.g))OV.g='';
+  if(OV.c&&!oClasses().includes(OV.c))OV.c='';
   const done=OB.rows.filter(r=>myOps(r.sid).length).length;
   app.className='wrap wide';
   app.innerHTML=`${MOCK?'<p class="banner">시험 모드예요. 가짜 학생만 있어요.</p>':''}
   <div class="tbar"><div class="top" style="margin:0"><h1>선생님 의견 · ${esc(OB.teacher.name)}</h1>
     <div class="row" style="flex:none"><button type="button" class="btn sm line" data-act="oReload">새로고침</button><button type="button" class="btn sm ghost" data-act="oOut">나가기</button></div></div></div>
   <section class="card" aria-labelledby="hOIntro"><h2 id="hOIntro">2027 학생회 임원 지원 학생 <span class="muted">(${esc(scopeText(OB.teacher.scope))})</span></h2>
-    <p>평소 학급·수업에서 본 모습을 한 줄로 남겨 주세요. 서류·면접 심사 때 참고해요. <b>의견 맨 앞에 담임 반이나 과목을 적어 주세요</b>(예: 1-3 담임, 2학년 국어).</p>
+    <p>평소 학급·수업에서 본 모습을 한 줄로 남겨 주세요. 서류·면접 심사 때 참고해요. <b>담임/반</b> 칸(예: 1-3 담임, 2학년 국어)은 적지 않아도 돼요.</p>
     <p class="muted" style="margin-top:var(--space-2)">학생과 학생 심사위원(회장단)에게는 보이지 않아요. 같은 입장 번호로 들어온 선생님끼리는 남긴 의견이 여기 함께 보이고 지울 수도 있어요.</p>
     <p class="prog" role="status" style="margin-top:var(--space-2)"><b id="oDone">${done}</b> / ${OB.rows.length}명 의견 남김</p>
   </section>
   <section class="card" aria-labelledby="hOList"><h2 id="hOList">지원자</h2>
     <div class="filters">
+      ${oGradeSel()}${oClassSel()}
       <label class="visually-hidden" for="oOnly">남긴 것</label><select id="oOnly"><option value="">모두</option><option value="todo" ${OV.only==='todo'?'selected':''}>아직 안 남김</option><option value="done" ${OV.only==='done'?'selected':''}>남김</option></select>
       <label class="visually-hidden" for="oQ">이름·학번 찾기</label><input type="search" id="oQ" placeholder="이름·학번" value="${esc(OV.q)}">
     </div>
@@ -1230,27 +1236,40 @@ function renderOpinion(){
   </section>`;
   renderOpinionGroups();
 }
+// 학년·반 거르기(2026-12-04, 출처: 효니 말 «학년별로 보거나 반별로 보거나»). 목록은 받은 지원자에서 뽑는다(범위가 반이면 그 반만 나옴)
+const oGrades=()=>[...new Set(OB.rows.map(r=>r.sid[0]))].sort();
+const oClasses=()=>[...new Set(OB.rows.filter(r=>!OV.g||r.sid[0]===OV.g).map(r=>r.sid.slice(0,3)))].sort();
+const clsName=c=>c[0]+'학년 '+Number(c.slice(1))+'반';
+function oGradeSel(){const gs=oGrades();if(gs.length<2)return '';
+  return `<label class="visually-hidden" for="oG">학년</label><select id="oG"><option value="">모든 학년</option>${gs.map(g=>`<option value="${g}" ${OV.g===g?'selected':''}>${g}학년</option>`).join('')}</select>`}
+function oClassSel(){const cs=oClasses();if(cs.length<2&&!OV.c)return '';
+  return `<label class="visually-hidden" for="oC">반</label><select id="oC"><option value="">${OV.g?OV.g+'학년 ':''}모든 반</option>${cs.map(c=>`<option value="${c}" ${OV.c===c?'selected':''}>${clsName(c)}</option>`).join('')}</select>`}
+// 학년을 바꾸면 반 목록도 바뀌므로 반 칸만 다시 그린다
+function oSyncClassSel(){const old=document.getElementById('oC'),html=oClassSel();
+  if(old){if(html){const t=document.createElement('div');t.innerHTML=html;old.previousElementSibling.remove();old.replaceWith(...t.childNodes)}else{old.previousElementSibling.remove();old.remove()}}
+  else if(html){const g=document.getElementById('oG');if(g)g.insertAdjacentHTML('afterend',html)}}
 function oCard(r){
   const ops=myOps(r.sid),sid=esc(r.sid),tones=OB.tones||['좋음','보통','걱정'];
   return `<article class="ap" data-osid="${sid}">
     <header><div><b>${esc(r.name)}</b> <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.gender)}</span></div>
       <div class="badges">${trackBadge(r)}<span class="bd${ops.length?' pass':''}">${ops.length?'의견 '+ops.length:'아직'}</span></div></header>
     <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}</div>
-    ${ops.length?`<ul class="myops">${ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span><span>${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="oDel" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')}</ul>`:''}
+    ${ops.length?`<ul class="myops">${ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span><span>${o.by?'<b>'+esc(o.by)+'</b> · ':''}${esc(o.text)}</span><button type="button" class="btn xs ghost" data-act="oDel" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')}</ul>`:''}
     <form class="oform" data-oform="${sid}">
       <label class="visually-hidden" for="oT-${sid}">${esc(r.name)} 평가</label><select id="oT-${sid}"><option value="">평가 고르기</option>${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
-      <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 의견</label><input id="oX-${sid}" maxlength="300" placeholder="담임 반·과목 먼저 + 한 줄 의견">
+      <label class="visually-hidden" for="oB-${sid}">담임/반 (선택)</label><input id="oB-${sid}" class="oby" maxlength="20" placeholder="담임/반 (선택)">
+      <label class="visually-hidden" for="oX-${sid}">${esc(r.name)} 한 줄 의견 (필수)</label><input id="oX-${sid}" maxlength="300" placeholder="한 줄 의견 (필수)">
       <button class="btn xs line">남기기</button></form>
   </article>`;
 }
 function renderOpinionGroups(){
   const box=document.getElementById('ogroups');if(!box)return;
   // 다시 그려도 쓰던 글은 남긴다
-  const keep={};box.querySelectorAll('input[id^="oX-"],select[id^="oT-"]').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value)keep[x.id]=x.value});
+  const keep={};box.querySelectorAll('input[id^="oX-"],input[id^="oB-"],select[id^="oT-"]').forEach(x=>{if(x.tagName==='SELECT'?x.selectedIndex!==0:x.value)keep[x.id]=x.value});
   const q=OV.q.trim();
-  const rows=OB.rows.filter(r=>(!q||r.name.includes(q)||r.sid.includes(q))&&(!OV.only||(myOps(r.sid).length?'done':'todo')===OV.only)).sort((a,b)=>a.sid.localeCompare(b.sid));
+  const rows=OB.rows.filter(r=>(!q||r.name.includes(q)||r.sid.includes(q))&&(!OV.g||r.sid[0]===OV.g)&&(!OV.c||r.sid.startsWith(OV.c))&&(!OV.only||(myOps(r.sid).length?'done':'todo')===OV.only)).sort((a,b)=>a.sid.localeCompare(b.sid));
   const cls=[...new Set(rows.map(r=>r.sid.slice(0,3)))];
-  box.innerHTML=cls.map(c=>{const list=rows.filter(r=>r.sid.startsWith(c));return `<div class="group"><h3>${c[0]}학년 ${Number(c.slice(1))}반 <span class="bd">${list.length}명</span></h3><div class="cards">${list.map(oCard).join('')}</div></div>`}).join('')||'<p class="empty">없어요</p>';
+  box.innerHTML=cls.map(c=>{const list=rows.filter(r=>r.sid.startsWith(c));return `<div class="group"><h3>${clsName(c)} <span class="bd">${list.length}명</span></h3><div class="cards">${list.map(oCard).join('')}</div></div>`}).join('')||'<p class="empty">없어요</p>';
   Object.keys(keep).forEach(id=>{const x=document.getElementById(id);if(x)x.value=keep[id]});
 }
 // 한 학생 카드만 다시 그려 다른 카드에 쓰던 글은 그대로 둔다
@@ -1303,7 +1322,7 @@ const histText=h=>`${h.year+1}학년도 모집(${h.sid[0]}학년 ${h.sid}) ${h.d
 const isFail=h=>/탈락|불합격/.test(h.result||''); // 엑셀 표기가 달라도 잡게(검토 지적)
 const isPick=h=>!isFail(h)&&/선발|합격/.test(h.result||''); // 작년 선발 = 지금 임원(2026-11-26 효니: «작년에도 지원» 대신 현재 임원·작년 탈락으로 나눔)
 const histShort=r=>histOf(r).map(h=>(h.year+1)+' '+(h.result||'?')).join(', ');
-const opText=o=>'['+o.tone+'] '+(o.who?o.who+': ':'')+o.text;
+const opText=o=>'['+o.tone+'] '+(o.who?o.who+(o.by?'('+o.by+')':'')+': ':(o.by?o.by+': ':''))+o.text;
 // 구분·자리 배지(부장·차장을 바라면 진하게). 심사판·심사위원판 같이 씀
 const trackBadge=r=>`<span class="bd ${wantsLead(r)?'lead':''}">${esc(tName(r))}${r.role?' · '+esc(roleShort(r.role)):''}</span>`;
 const nowDept=r=>(r.answers&&r.answers.now_dept)?' <span class="muted">· 지금 '+esc(r.answers.now_dept)+'</span>':'';
@@ -1469,7 +1488,7 @@ function renderDrawer(){
     <section class="dsec"><h3>종이 지원서 ${n.paper?'<span class="muted">· '+esc(n.paper)+' 받음</span>':''}</h3>${seg('paperSet',n.paper?'1':'',[['1','받음'],['','아직']])}</section>
     ${pSec(r)}
     <section class="dsec"><h3>선생님 의견 ${n.ops.length}</h3>
-      <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
+      <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${o.by?'<b>'+esc(o.by)+'</b> · ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
       <form class="opform" data-opform="${sid}">
         <label class="visually-hidden" for="ow-${sid}">누가</label><input id="ow-${sid}" maxlength="20" placeholder="누가(예: 2-6 담임)">
         <label class="visually-hidden" for="ot-${sid}">평판</label><select id="ot-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
@@ -1670,7 +1689,7 @@ function noteBox(r){
     <div class="trow"><span class="tl">종이 지원서</span><span>${n.paper?'<b style="color:var(--good)">받음</b> <span class="muted">'+esc(n.paper)+'</span>':'<span class="muted">아직 — «선생님 기록» 탭의 종이 지원서 체크에서 표시해요</span>'}</span></div>
     <div class="trow"><span class="tl">작년 이력</span><span>${h.length?h.map(x=>esc(histText(x))).join('<br>'):'<span class="muted">작년 지원 명단에 없어요</span>'}</span></div>
     <div class="tl" style="margin-top:var(--space-2)">선생님 의견 <span class="muted">(누가 · 좋음/보통/걱정 · 한 줄)</span></div>
-    <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
+    <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${o.by?'<b>'+esc(o.by)+'</b> · ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
     <form class="opform" data-opform="${sid}">
       <label class="visually-hidden" for="ow-${sid}">누가</label><input id="ow-${sid}" maxlength="20" placeholder="누가(예: 2-6 담임)">
       <label class="visually-hidden" for="ot-${sid}">평판</label><select id="ot-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
@@ -2011,6 +2030,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='sDept'){SV.dept=e.target.value;renderScores()}
   if(e.target.id==='jOnly'){JV.only=e.target.value;renderJudgeGroups()}
   if(e.target.id==='oOnly'){OV.only=e.target.value;renderOpinionGroups()}
+  if(e.target.id==='oG'){OV.g=e.target.value;if(OV.c&&OV.g&&OV.c[0]!==OV.g)OV.c='';oSyncClassSel();renderOpinionGroups()}
+  if(e.target.id==='oC'){OV.c=e.target.value;renderOpinionGroups()}
   // 점수를 고르거나 메모를 바꾸면 «저장 안 함»을 보여 준다
   const jc=e.target.closest('.pts')&&e.target.closest('[data-app]');if(jc){const t=jc.querySelector('[data-state]');t.textContent='저장 안 함';t.className='bd dirty'}
 });
@@ -2025,7 +2046,8 @@ document.addEventListener('submit',async e=>{
   if(oo){e.preventDefault();const sid=oo.dataset.oform,tone=document.getElementById('oT-'+sid).value,text=document.getElementById('oX-'+sid).value.trim();
     if(!tone){toast('좋음·보통·걱정 중 하나를 골라 주세요.');document.getElementById('oT-'+sid).focus();return}
     if(!text){toast('의견을 한 줄 적어 주세요.');document.getElementById('oX-'+sid).focus();return}
-    const btn=oo.querySelector('button');btn.disabled=true;const ok=await oNote(sid,{addOp:{tone,text}},'의견을 남겼어요.');if(!ok)btn.disabled=false;return}
+    const by=document.getElementById('oB-'+sid).value.trim();
+    const btn=oo.querySelector('button');btn.disabled=true;const ok=await oNote(sid,{addOp:{tone,text,by}},'의견을 남겼어요.');if(!ok)btn.disabled=false;return}
   // 선생님 의견 더하기(2026-11-26)
   const of=e.target.closest('form[data-opform]');
   if(of){e.preventDefault();const sid=of.dataset.opform,who=document.getElementById('ow-'+sid).value.trim(),tone=document.getElementById('ot-'+sid).value,text=document.getElementById('ox-'+sid).value.trim();
