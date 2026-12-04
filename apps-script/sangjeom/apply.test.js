@@ -278,7 +278,10 @@ ok('선생님 의견도 학생 화면엔 안 감', !JSON.stringify(POST({ action
   ok('불합격: 의견판 목록에서 빠짐', !O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
   ok('불합격: 새 의견 못 넣음', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: 'x' } }).error === 'not_found');
   ok('불합격: 효니 심사판엔 그대로', A({ action: 'apAdmin' }).rows.some(x => x.sid === '20901' && x.status === '불합격'));
+  ok('불합격: 심사위원판 목록에서 빠짐', !J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === fr.id));
+  ok('불합격: 심사위원이 못 매김', J({ action: 'apJudgeScore', jkey: re.code, app: fr.id, stage: 'doc', scores: { motive: 3, plan: 3, solve: 3, drive: 3 } }).error === 'not_found');
   ok('불합격: 보류는 의견판에 그대로', A({ action: 'apAdminMark', id: fr.id, status: '보류' }).ok && O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
+  ok('불합격: 보류면 심사위원판에 다시 보임', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === fr.id));
   A({ action: 'apAdminMark', id: fr.id, status: was });
 }
 const tid = tc.codes[2].id;

@@ -692,10 +692,10 @@ async function mockCall(b){
   const sv=x=>{const st=MOCK_STAGES.find(t=>t.id===x.stage);const ok=it=>Number.isInteger(x.scores[it.id]);return Object.assign({},x,{total:st?st.items.reduce((a,it)=>a+(ok(it)?x.scores[it.id]:0),0):0,full:!!st&&st.items.every(ok)})};
   if(A==='apJudge'||A==='apJudgeScore'){
     const j=jOf(b.jkey);if(!j)return {ok:false,error:'no_auth'};
-    if(A==='apJudge')return {ok:true,now:Date.now(),judge:{id:j.id,name:j.name,on:true},stages:MOCK_STAGES,rows:d.rows.filter(r=>!hidden(r)).map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id).map(sv)};
+    if(A==='apJudge')return {ok:true,now:Date.now(),judge:{id:j.id,name:j.name,on:true},stages:MOCK_STAGES,rows:d.rows.filter(r=>!hidden(r)&&r.status!=='불합격').map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id).map(sv)};
     const st=MOCK_STAGES.find(t=>t.id===b.stage);if(!st||!b.scores||typeof b.scores!=='object')return {ok:false,error:'bad_input'};
     const sc={};for(const it of st.items){const n=Number(b.scores[it.id]);if(!Number.isInteger(n)||n<1||n>it.max)return {ok:false,error:'bad_input'};sc[it.id]=n}
-    const a=d.rows.find(r=>r.id===b.app);if(!a||hidden(a))return {ok:false,error:'not_found'};
+    const a=d.rows.find(r=>r.id===b.app);if(!a||hidden(a)||a.status==='불합격')return {ok:false,error:'not_found'}; // 불합격은 심사위원판에서도 뺌(2026-12-04, Apply.gs apOpinionHidden_)
     let x=d.scores.find(y=>y.app===b.app&&y.judge===j.id&&y.stage===st.id);if(!x){x={app:b.app,judge:j.id,stage:st.id};d.scores.push(x)}
     Object.assign(x,{scores:sc,memo:String(b.memo||'').slice(0,300),at:Date.now()});mockSave(d);return {ok:true,score:sv(x)};
   }

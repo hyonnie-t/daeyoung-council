@@ -386,7 +386,7 @@ function apJudgeApp_(r) {
 function apJudgePost_(data) {
   const g = apJudgeGate_(data);
   if (g.err) return g.err;
-  const apps = apRows_().rows.filter(function (r) { return !apHidden_(r); }).map(apJudgeApp_);
+  const apps = apRows_().rows.filter(function (r) { return !apOpinionHidden_(r); }).map(apJudgeApp_);
   const mine = apScoreRows_().rows.filter(function (r) { return String(r[APS.JID]) === g.judge.id; }).map(apScoreView_);
   return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(g.judge), stages: AP_STAGES, rows: apps, mine: mine });
 }
@@ -409,7 +409,7 @@ function apJudgeScorePost_(data) {
     const g = apJudgeGate_(data);
     if (g.err) return g.err;
     const a = apRows_().rows.filter(function (r) { return String(r[APC.ID]) === String(data.app); })[0];
-    if (!a || apHidden_(a)) return sjErr_('not_found');
+    if (!a || apOpinionHidden_(a)) return sjErr_('not_found');
     const t = apScoreRows_();
     let i = -1;
     for (let j = 0; j < t.rows.length; j++) {
@@ -605,7 +605,8 @@ function apTeacherGate_(data) {
 }
 const apInScope_ = function (t, sid) { return String(sid).indexOf(t.scope || '') === 0; };
 // 의견판에서 빠지는 신청: 취소·보관 + «불합격»(2026-12-04 효니 «서류 미비나 미제출로 내가 탈락시킨 애들»은 의견판에 안 보이게, 출처: 효니 말 «응, 1번으로 해»).
-// 효니 심사판·숫자 표·심사위원판은 그대로(apHidden_).
+// 심사위원판(apJudge 목록·apJudgeScore 저장)도 같은 규칙(2026-12-04, 출처: 효니 말 «김민건 서류 미제출로 탈락시킨 앤데 왜 이러냐?», «응, 고쳐서 배포해»).
+// 효니 심사판·숫자 표는 그대로(apHidden_). 불합격 전에 매긴 심사위원 점수는 시트에 남고 심사판 «점수 모아 보기»는 지금처럼 보임.
 function apOpinionHidden_(r) { return apHidden_(r) || String(r[APC.STATUS]) === '불합격'; }
 // 내가 쓴 의견만(학번 → 목록)
 function apMyOps_(t) {
