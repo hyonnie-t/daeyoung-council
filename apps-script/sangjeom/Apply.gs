@@ -855,9 +855,11 @@ function apAdminPaperPutPost_(data) {
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let step = '비밀번호';
   try {
     const blocked = apAdminGate_(data);
     if (blocked) return blocked;
+    step = '글 탭';
     const total = AP_PDOC_ITEMS.reduce(function (a, k) { return a + (draft[k] ? draft[k].score : 0); }, 0);
     const t = apPdocRows_();
     const row = [sid, sjText_(data.name, 20), form, data.check === true ? '확인 필요' : '', docText, JSON.stringify(draft), total, imgs.length, new Date()];
@@ -865,6 +867,7 @@ function apAdminPaperPutPost_(data) {
     if (i >= 0) t.sh.getRange(i + 2, 1, 1, AP_PDOC_HEADERS.length).setValues([row]);
     else t.sh.appendRow(row);
     // 그림: 이 학번의 옛 줄을 앞에서부터 다시 쓰고, 남는 옛 줄은 비운다(줄 지우기는 느리고 다른 학번 줄 번호를 흔든다)
+    step = '그림 탭';
     const sh = apPimgSheet_();
     const idx = apPimgIndex_(sh);
     const mine = [], blank = [];
@@ -876,12 +879,17 @@ function apAdminPaperPutPost_(data) {
       for (let p = 0; p < b.length; p += AP_PIMG_CHUNK) parts.push(AP_PIMG_PRE + b.slice(p, p + AP_PIMG_CHUNK));
       const line = [sid, n + 1, parts.length].concat(parts);
       while (line.length < width) line.push('');
+      step = '그림 ' + (n + 1) + '쪽';
       const at = mine.length ? mine.shift() : blank.length ? blank.shift() : -1;
       if (at >= 0) sh.getRange(at + 2, 1, 1, width).setValues([line]);
       else sh.appendRow(line);
     });
     mine.forEach(function (j) { const empty = []; for (let c = 0; c < width; c++) empty.push(''); sh.getRange(j + 2, 1, 1, width).setValues([empty]); });
     return json_({ ok: true, paper: apPdocView_(row, false) });
+  } catch (err) {
+    // 비밀번호를 통과한 심사판에만 오류 글을 돌려준다(올리기 실패 까닭을 화면에서 보게, 2026-12-04)
+    console.error('apAdminPaperPut: ' + err);
+    return sjErr_('server', { msg: String((err && err.message) || err).slice(0, 200), step: step });
   } finally { lock.releaseLock(); }
 }
 
