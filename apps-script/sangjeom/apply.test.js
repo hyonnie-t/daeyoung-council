@@ -257,6 +257,16 @@ r = O(c209, { action: 'apOpinionNote', sid: '20901', delOp: tOp });
 ok('선생님: 내 의견 지우기', r.ok && r.mine.length === 0 && A({ action: 'apAdmin' }).notes['20901'].ops.length === 2);
 ok('선생님 의견도 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('수업 땐 조용함'));
 ok('선생님 의견도 학생 화면엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '20901', pin: '1234' })).includes('수업 땐 조용함'));
+{ // 불합격(서류 탈락)은 의견판에서 빠지고 새 의견도 못 넣음, 효니 심사판엔 그대로(2026-12-04)
+  const fr = A({ action: 'apAdmin' }).rows.find(x => x.sid === '20901');
+  const was = fr.status;
+  ok('불합격: 상태 바꿈', A({ action: 'apAdminMark', id: fr.id, status: '불합격' }).ok);
+  ok('불합격: 의견판 목록에서 빠짐', !O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
+  ok('불합격: 새 의견 못 넣음', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: 'x' } }).error === 'not_found');
+  ok('불합격: 효니 심사판엔 그대로', A({ action: 'apAdmin' }).rows.some(x => x.sid === '20901' && x.status === '불합격'));
+  ok('불합격: 보류는 의견판에 그대로', A({ action: 'apAdminMark', id: fr.id, status: '보류' }).ok && O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
+  A({ action: 'apAdminMark', id: fr.id, status: was });
+}
 const tid = tc.codes[2].id;
 r = A({ action: 'apAdminTeacher', op: 'toggle', id: tid, on: false });
 ok('선생님 끄면 못 들어옴, 쓴 의견은 남음', r.ok && O(call_, { action: 'apOpinion' }).error === 'no_auth' && A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.who === '전체 선생님'));
