@@ -301,7 +301,8 @@
 | 말로 쪼개기(AI 업무 분해) | `docs/features.md` "말로 쪼개기", 백엔드는 `hyonnie-t/history26_backend`(`mode=cheer`, `action=breakdown`) |
 
 ## 막히는 곳
-- 앱스크립트 배포 전 «편집기 == main» 확인: `학생회상점_앱스크립트.mjs check`는 파일 이름이 `Apply.gs`여야 함(다른 이름이면 «파일이 하나가 아님») → `git show origin/main:apps-script/sangjeom/Apply.gs`를 임시 폴더에 `Apply.gs`로 두고 check (2026-12-01)
+- 앱스크립트 배포 전 «편집기 == main» 확인: `학생회상점_앱스크립트.mjs check`는 파일 이름이 `Apply.gs`여야 함(다른 이름이면 «파일이 하나가 아님») → `git show origin/main:apps-script/sangjeom/Apply.gs`를 임시 폴더에 `Apply.gs`로 두고 check. PowerShell `>`·`Out-File`로 만든 사본은 BOM·한글이 바뀌어 늘 false → `[IO.File]::WriteAllText(…, UTF8Encoding $false)`나 worktree 원본으로 (2026-12-01·12-04)
+- deploy·push 직후 check가 옛 버전·false로 나옴 → API 반영이 1~2분 늦음, 다시 deploy하지 말고 잠시 뒤 check만. 세 번째도 «편집기 == 이 파일: false»면 다른 세션이 같은 편집기에 push한 것(12-04 PR 113↔114) → `git for-each-ref --sort=-committerdate refs/remotes/origin`으로 최근 브랜치 판을 기준 파일로 check, 맞으면 덮지 말고 그 세션과 순서 맞추기(먼저 병합·배포 → main 합쳐 다음 버전) (2026-12-04)
 - 이 CLAUDE.md는 CRLF라 node로 문자열을 찾아 고칠 때 `\n`으로 찾으면 못 찾음 → 줄끝을 보고 맞춤 (2026-12-01)
 - PR 병합 훅(connect-check)은 명령 실행 전에 PR 본문을 봄 → `gh pr edit`(점검 줄)과 `gh pr merge`는 따로 실행 (2026-11-25·12-01)
 - 앱스크립트 편집기 Code.gs가 레포와 다를 수 있음(12-04 인형 점수 6/8/10 옛 값) → push 전 `check`로 비교, 다르면 효니 결정이 든 레포 쪽이 기준 (2026-12-04)
