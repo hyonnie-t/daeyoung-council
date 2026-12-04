@@ -291,6 +291,37 @@ body.drawer-on .toast{z-index:30}
 .drawer .opform input[id^="ow-"]{flex:1 1 6rem}
 .drawer .dctl{display:flex;gap:var(--space-2);margin-bottom:var(--space-2)}.drawer .dctl select,.drawer .dctl input{height:40px;font-size:15px;flex:1;min-width:0}
 .drawer .dfoot2{display:flex;flex-wrap:wrap;gap:var(--space-2);border-top:1px solid var(--border);padding:var(--space-2) var(--space-4)}
+/* 종이 지원서 옮긴 글·스캔(2026-12-04) — 심사판에서만 */
+.pdraft{list-style:none;padding:0;margin:0 0 var(--space-2);display:grid;gap:var(--space-1);font-size:14px}
+.pdraft li{display:grid;grid-template-columns:2rem 1fr;gap:var(--space-2);align-items:start;background:var(--surface2);border-radius:8px;padding:var(--space-1) var(--space-2)}
+.pdraft .sc{font-size:18px;font-weight:900;color:var(--accent);text-align:center;line-height:1.4}
+.pdraft small{display:block;color:var(--text3);font-size:12px;font-weight:700}
+.pwarn{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:var(--space-2) var(--space-3);font-size:14px;margin-bottom:var(--space-2)}
+.pwarn .row{margin-top:var(--space-2)}.pwarn input{height:40px;font-size:15px;flex:1 1 6rem;min-width:0}
+.pnotes{font-size:13px;color:var(--text2);margin:0 0 var(--space-2);padding-left:var(--space-4)}
+dialog.pview{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;margin:0}
+.pv{display:flex;flex-direction:column;height:100%}
+.pvh{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border)}
+.pvh h2{flex:1 1 12rem;margin:0;font-size:19px}.pvh h2 small{font-size:13px;font-weight:400;color:var(--text3);margin-left:var(--space-2)}
+.pvb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.pvb>div{padding:var(--space-3)}
+.pvb[data-show=text] .pvscan,.pvb[data-show=scan] .pvtext{display:none}
+@media (min-width:1000px){.pvh .seg{display:none}.pvb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);overflow:hidden}.pvb>div{overflow:auto;overscroll-behavior:contain}.pvb[data-show] .pvscan,.pvb[data-show] .pvtext{display:block}.pvtext{border-right:1px solid var(--border)}}
+.pvtext{font-size:15px;line-height:1.65}
+.pvtext h3{font-size:15px;margin:var(--space-4) 0 var(--space-2);color:var(--accent)}
+.pvtext h3:first-child{margin-top:0}
+.pvtext dl{margin:0;display:grid;gap:var(--space-1)}.pvtext dt{font-size:13px;font-weight:700;color:var(--text3)}.pvtext dd{margin:0 0 var(--space-2);white-space:pre-wrap}
+.pvtext dl dl{padding-left:var(--space-3);border-left:2px solid var(--surface2)}
+.pvtext .pa{white-space:pre-wrap;margin:0}
+.pvscan{background:var(--surface2)}
+.pvscan figure{margin:0 0 var(--space-3)}.pvscan figcaption{font-size:12px;color:var(--text3);margin-bottom:var(--space-1)}
+.pvscan img{display:block;width:100%;height:auto;border-radius:6px;background:#fff;box-shadow:var(--sh);cursor:zoom-in}
+.pvscan.zoom img{width:180%;max-width:none;cursor:zoom-out}
+.pvscan .ph{aspect-ratio:992/1403;background:#fff;border-radius:6px;display:grid;place-items:center;color:var(--text3);font-size:14px}
+.pup{width:100%;border-collapse:collapse;font-size:14px;margin-top:var(--space-2)}
+.pup th,.pup td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--surface2);text-align:left;white-space:nowrap}
+.pup td.w{white-space:normal}
+.pup tr.diff td{background:var(--warn-soft)}
 .tpanel.fade{animation:fadein .18s ease-out}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tpanel{animation:none}}
@@ -495,6 +526,16 @@ body.stu .done h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-we
   </div>
 </dialog>
 
+<!-- 심사판: 종이 지원서 옮긴 글·스캔 크게 보기(2026-12-04) -->
+<dialog id="pvDlg" class="pview" aria-labelledby="pvTitle">
+  <div class="pv">
+    <div class="pvh"><h2 id="pvTitle"></h2>
+      <div class="seg" role="group" aria-label="보기"><button type="button" data-pvshow="text" aria-pressed="true">옮긴 글</button><button type="button" data-pvshow="scan" aria-pressed="false">스캔</button></div>
+      <form method="dialog"><button class="btn sm ghost">닫기</button></form></div>
+    <div class="pvb" id="pvBody" data-show="text"><div class="pvtext" id="pvText"></div><div class="pvscan" id="pvScan"></div></div>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 /* ═════════════════════════════════════════════════
@@ -629,6 +670,9 @@ function mockDb(){let d=null;try{d=JSON.parse(store.get(MOCK_KEY)||'null')}catch
   }return d}
 function mockSave(d){store.set(MOCK_KEY,JSON.stringify(d))}
 const MOCK_STAGES=[{"id":"doc","label":"1차 서류","items":[{"id":"motive","label":"지원 동기·역할 이해","max":5,"hint":"지원한 부서·자리에서 할 일을 알고, 하고 싶은 까닭이 자기 말로 적혀 있는가"},{"id":"plan","label":"행사 평가·기획(우리 학교에 맞게)","max":5,"hint":"우리 학교 장소·시간·학생 수에 맞게 실제로 할 수 있는 기획인가, 지난 행사의 좋은 점·고칠 점을 짚었는가"},{"id":"solve","label":"갈등 해결 경험","max":5,"hint":"언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가"},{"id":"drive","label":"주도성·성실성 사례","max":5,"hint":"시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가"}]},{"id":"talk","label":"2차 면접","items":[{"id":"real","label":"서류 내용 확인(진정성)","max":5,"hint":"서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가"},{"id":"coop","label":"협업 상황 판단(공통 질문)","max":5,"hint":"모두에게 같은 상황 질문: 부원 사이 다툼·뒷말·일 미루기가 생기면 학생회 전체를 위해 어떻게 할지 구체적으로 답하는가"},{"id":"respect","label":"존중·말투","max":5,"hint":"다른 학생·다른 의견을 말할 때 깎아내리지 않고 존중하는 말로 하는가"},{"id":"duty","label":"책임감·약속","max":5,"hint":"회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가"},{"id":"speak","label":"말하기·소통","max":5,"hint":"질문을 알아듣고 요점 있게 답하는가"}]},{"id":"dept","label":"3차 부서 면접","items":[{"id":"task","label":"부서 실습","max":5,"hint":"부서 과제를 정해진 시간 안에 해냈는가(결과물로)"},{"id":"know","label":"부서 일 이해","max":5,"hint":"이 부서가 1년 동안 하는 일을 알고 있는가"},{"id":"team","label":"함께 일하기","max":5,"hint":"실습 중 다른 지원자·선배와 나누고 돕는가(본 행동으로)"}]}];
+// 시험 모드 가짜 스캔: 글자만 적은 흰 종이 JPEG(실제 학생 그림 없음)
+const MOCK_IMG={};
+function mockScan(name,n){const c=document.createElement('canvas');c.width=496;c.height=702;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,496,702);g.strokeStyle='#999';g.strokeRect(24,24,448,654);g.fillStyle='#333';g.font='bold 28px sans-serif';g.fillText('시험용 가짜 스캔 '+n+'쪽',48,90);g.font='20px sans-serif';g.fillText(name,48,130);for(let y=180;y<660;y+=36){g.beginPath();g.moveTo(48,y);g.lineTo(448,y);g.stroke()}return c.toDataURL('image/jpeg',0.7).split(',')[1]}
 async function mockCall(b){
   await new Promise(r=>setTimeout(r,250));
   const d=mockDb(),A=b.action,adminOk=b.key==='test1';
@@ -711,7 +755,30 @@ async function mockCall(b){
   const MOCK_HISTORY={'20408':[{year:2025,sid:'10408',gender:'남',dept:'자율질서부',result:'탈락',rec:'',demerit:'2',note:''}],'20519':[{year:2025,sid:'10519',gender:'여',dept:'홍보기획부',result:'선발',rec:'',demerit:'',note:''}]};
   const noteOf=s=>d.notes[s]||(d.notes[s]={rec:'',paper:'',ops:[],at:0});
   const today=()=>new Date().toISOString().slice(0,10);
-  if(A==='apAdmin')return {ok:true,now:Date.now(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','최종 선발','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
+  // 종이 지원서(2026-12-04) — Apply.gs apAdminPaper*와 같은 규칙. 글은 가짜 db에, 그림은 이 탭 메모리(MOCK_IMG)에만
+  if(!d.papersSeeded){d.papersSeeded=true;d.papers=d.papers||{};
+    const fakeDoc=(n,form)=>({doc:{'답':{'1. 학생회에 지원하는 이유':'시험용 글이에요. '+n+'의 지원 동기를 옮겨 적은 자리예요.','2. 올해 학생회 행사 중 2가지':{'학생의 날':{'좋았던 점':'체험이 많았다.','바꾸고 싶은 점':'줄이 길었다.'}},'5. 친구들과 의견이 부딪힌 경험':{'무슨 일':'모둠 과제','내 행동':'역할을 나눴다','배운 점':'먼저 묻기'}},'특이':['시험용 가짜 지원서'],'지망1':'알림부','지망2':'홍보기획부','자리':'부원'},
+      draft:{motive:{score:3,why:'부서 일과 동기를 이었으나 사례가 짧음'},plan:{score:4,why:'고칠 점이 구체적'},solve:{score:3,why:'내 행동은 있으나 돌아봄 약함'},drive:{score:2,why:'사례가 일반적'}},form,name:n});
+    [['10101','시험학생가','신규',true],['20107','시험학생바','기존',false]].forEach(x=>{const f=fakeDoc(x[1],x[2]);d.papers[x[0]]={sid:x[0],name:x[1],form:x[2],check:x[3]?'확인 필요':'',total:12,pages:2,at:Date.now(),doc:f.doc,draft:f.draft}});
+    mockSave(d)}
+  d.papers=d.papers||{};
+  const psum=p=>({sid:p.sid,name:p.name,form:p.form,check:p.check,total:p.total,pages:p.pages,at:p.at});
+  const pmap=()=>Object.fromEntries(Object.keys(d.papers).map(s=>[s,psum(d.papers[s])]));
+  if(A==='apAdminPaperPut'){
+    if(!/^[12]\d{4}$/.test(b.sid||'')||!['신규','기존'].includes(b.form)||!b.doc||!Array.isArray(b.imgs)||b.imgs.length>8||b.imgs.some(x=>typeof x!=='string'||!x.startsWith('/9j/')||x.length>450000))return {ok:false,error:'bad_input'};
+    const dr={};for(const k of PITEMS){const x=b.draft&&b.draft[k];if(!x)continue;if(!Number.isInteger(x.score)||x.score<1||x.score>5)return {ok:false,error:'bad_input'};dr[k]={score:x.score,why:String(x.why||'').slice(0,400)}}
+    d.papers[b.sid]={sid:b.sid,name:String(b.name||'').slice(0,20),form:b.form,check:b.check===true?'확인 필요':'',total:PITEMS.reduce((a,k)=>a+(dr[k]?dr[k].score:0),0),pages:b.imgs.length,at:Date.now(),doc:b.doc,draft:dr};
+    Object.keys(MOCK_IMG).forEach(k=>{if(k.startsWith(b.sid+':'))delete MOCK_IMG[k]});b.imgs.forEach((x,i)=>{MOCK_IMG[b.sid+':'+(i+1)]=x});
+    mockSave(d);return {ok:true,paper:psum(d.papers[b.sid])};
+  }
+  if(A==='apAdminPaperDoc'){const p=d.papers[b.sid];return p?{ok:true,paper:p}:{ok:false,error:'not_found'}}
+  if(A==='apAdminPaperImg'){const p=d.papers[b.sid];if(!p||!(b.n>=1&&b.n<=p.pages))return {ok:false,error:'not_found'};return {ok:true,sid:b.sid,n:b.n,img:MOCK_IMG[b.sid+':'+b.n]||mockScan(p.name,b.n)}}
+  if(A==='apAdminPaperFix'){const p=d.papers[b.sid];if(!p)return {ok:false,error:'not_found'};
+    if(b.ok===true)p.check='';
+    else{if(!/^[12]\d{4}$/.test(b.to||'')||b.to===b.sid)return {ok:false,error:'bad_input'};if(d.papers[b.to])return {ok:false,error:'exists'};
+      delete d.papers[b.sid];p.sid=b.to;p.check='';d.papers[b.to]=p;Object.keys(MOCK_IMG).forEach(k=>{if(k.startsWith(b.sid+':')){MOCK_IMG[b.to+k.slice(b.sid.length)]=MOCK_IMG[k];delete MOCK_IMG[k]}})}
+    mockSave(d);return {ok:true,papers:pmap()}}
+  if(A==='apAdmin')return {ok:true,now:Date.now(),papers:pmap(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','최종 선발','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
   if(A==='apAdminNote'){
     if(!d.rows.some(x=>x.sid===b.sid))return {ok:false,error:'not_found'};
     if(b.rec!=null&&!['','확인','아님'].includes(b.rec))return {ok:false,error:'bad_input'};
@@ -1205,7 +1272,10 @@ async function oNote(sid,body,okMsg){
 const KEEP_KEY='apply-admin-keep'+(MOCK?'-mock':'');
 let KEY=sess.get('apply-admin')||store.get(KEEP_KEY)||'';
 let KEEP=!!store.get(KEEP_KEY);
-function adminOut(msg){sess.del('apply-admin');store.del(KEEP_KEY);KEY='';KEEP=false;BOARD=null;renderLogin(msg)}
+function adminOut(msg){sess.del('apply-admin');store.del(KEEP_KEY);KEY='';KEEP=false;BOARD=null;
+  // 종이 지원서 글·스캔은 메모리에서도 지운다(2026-12-04)
+  [PDOC,PIMG].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));PUP=null;PV=null;const pv=document.getElementById('pvDlg');if(pv&&pv.open)pv.close();
+  renderLogin(msg)}
 let BOARD=null;let VIEW={by:'dept',status:'',q:'',f:''};
 // 심사판 탭(2026-11-30, 2026-12-04 다시 나눔 — 출처: 효니 말 «탭 별로 뭐가 다른지도 모르겠고, 학생 카드도 너무 늘어지고»)
 // 탭 이름 아래에 그 탭에서 하는 일을 적는다. 옛 «선생님 기록» 탭(추천·종이)은 지원자 표 안으로 들어갔다
@@ -1292,7 +1362,7 @@ function renderBoard(){
     </div>
     <p class="muted" style="margin-top:var(--space-2)">벌점은 시트에 넣지 않았어요. 서류 심사 때 e알리미에서 성실성 참고로만 봐요.</p>
     <p class="muted" style="margin-top:var(--space-1)">잘못 낸 신청은 학생을 열어 심사 상태를 <b>«보관»</b>으로 바꾸면 숫자·심사위원판에서 빠지고, 학생이 같은 학번으로 처음부터 새로 낼 수 있어요(원래 신청은 시트에 남아요). <b>«취소»</b>는 다시 못 내요. 이름·성별만 틀렸으면 학생을 열어 아래 <b>«이름·성별 고치기»</b>로 고쳐요.</p>
-  </section>${judgeSection()}${opinionSection()}`)}
+  </section>${paperUpSection()}${judgeSection()}${opinionSection()}`)}
   ${pane('stat',`${gradeSection(act)}<section class="card" aria-labelledby="hNum"><h2 id="hNum">한눈에 보기 <span class="muted">(숫자를 누르면 명단)</span></h2>
     <div class="tgroup"><h3>신청</h3><div class="tiles">
       ${tile('전체 신청(취소·보관 빼고)',act,true,'전체')}
@@ -1345,7 +1415,8 @@ const TODOS=[
   {k:'rec',label:'추천 확인할 학생',fn:recTodo,warn:true},
   {k:'paper',label:'종이 지원서 아직',fn:r=>!hasPaper(r),warn:true},
   {k:'odd',label:'이름 확인할 신청',fn:r=>nameOdd(r.name),warn:true,hideZero:true},
-  {k:'worry',label:'걱정 의견 있음',fn:worry,hideZero:true}];
+  {k:'worry',label:'걱정 의견 있음',fn:worry,hideZero:true},
+  {k:'pcheck',label:'학번 확인할 종이 지원서',fn:r=>{const p=paperOf(r);return !!(p&&p.check)},warn:true,hideZero:true}];
 function filtered(){
   const q=VIEW.q.trim(),t=TODOS.find(x=>x.k===VIEW.f);
   return (t?live(BOARD.rows).filter(t.fn):BOARD.rows).filter(r=>(!VIEW.status||r.status===VIEW.status)&&(!q||r.name.includes(q)||r.sid.includes(q)));
@@ -1375,7 +1446,7 @@ function apRow(r){
   return `<div class="arow st-${esc(r.status)}${DSEL===r.id?' sel':''}" data-open="${id}" role="button" tabindex="0" aria-label="${esc(r.name)} 열기">
     <span class="nm"><b>${esc(r.name)}</b>${nameOdd(r.name)?' <span class="bd dirty">이름 확인</span>':''}${r.cand?' <span class="bd cand">회장 후보</span>':''}<small>${esc(sub)}</small></span>
     <span class="wish">${esc(r.d1)}${r.d2?` <small>/ ${esc(r.d2)}</small>`:''} <small>· ${esc(roleShort(r.role)||'자리 없음')}</small></span>
-    <span class="achips">${recChip(r)}${paperChip(r)}${opChip(r)}</span>
+    <span class="achips">${recChip(r)}${paperChip(r)}${pChip(r)}${opChip(r)}</span>
     <span class="stc"><span class="stpill st-${esc(r.status)}">${esc(r.status)}</span></span>
   </div>`;
 }
@@ -1396,6 +1467,7 @@ function renderDrawer(){
     <section class="dsec"><h3>지원</h3><dl class="kv"><dt>1지망</dt><dd><b>${esc(r.d1)}</b> · ${esc(roleShort(r.role)||'자리 없음')}</dd><dt>2지망</dt><dd>${esc(r.d2||'없음')}</dd>${r.answers&&r.answers.now_dept?`<dt>지금 부서</dt><dd>${esc(r.answers.now_dept)}</dd>`:''}<dt>회장 후보</dt><dd>${r.cand?'<b>함</b>':'안 함'}</dd><dt>작년</dt><dd>${h.length?h.map(x=>esc(histText(x))).join('<br>'):'작년 지원 명단에 없어요'}</dd></dl></section>
     <section class="dsec"><h3>교사 추천 <span class="muted">· 학생 답: ${esc(r.answers&&r.answers.rec||'없음')}</span></h3>${seg('recSet',n.rec,[['확인','추천 맞음'],['아님','추천 아님'],['','확인 안 함']])}</section>
     <section class="dsec"><h3>종이 지원서 ${n.paper?'<span class="muted">· '+esc(n.paper)+' 받음</span>':''}</h3>${seg('paperSet',n.paper?'1':'',[['1','받음'],['','아직']])}</section>
+    ${pSec(r)}
     <section class="dsec"><h3>선생님 의견 ${n.ops.length}</h3>
       <ul class="ops">${n.ops.map(o=>`<li><span class="bd${o.tone==='걱정'?' dirty':o.tone==='좋음'?' pass':''}">${esc(o.tone)}</span> <span>${o.who?'<b>'+esc(o.who)+'</b> ':''}${esc(o.text)}${o.tid?' <span class="muted">· 선생님이 직접</span>':''}</span><button type="button" class="btn xs ghost" data-act="delOp" data-sid="${sid}" data-op="${esc(o.id)}" aria-label="이 의견 지우기">지우기</button></li>`).join('')||'<li class="muted">아직 없어요</li>'}</ul>
       <form class="opform" data-opform="${sid}">
@@ -1422,6 +1494,160 @@ function stashDrawer(){document.querySelectorAll('#drawer input[id^="mm-"],#draw
 function unstashDrawer(){Object.keys(DKEEP).forEach(k=>{const x=document.getElementById(k);if(x){x.value=DKEEP[k];delete DKEEP[k]}})}
 function openDrawer(id){if(DSEL&&DSEL!==id)stashDrawer();DSEL=id;document.querySelectorAll('.arow.sel').forEach(x=>x.classList.remove('sel'));const row=document.querySelector(`.arow[data-open="${CSS.escape(id)}"]`);if(row)row.classList.add('sel');renderDrawer();unstashDrawer()}
 function closeDrawer(){stashDrawer();const id=DSEL;DSEL=null;renderDrawer();document.querySelectorAll('.arow.sel').forEach(x=>x.classList.remove('sel'));const row=id&&document.querySelector(`.arow[data-open="${CSS.escape(id)}"]`);if(row)row.focus({preventScroll:true})}
+/* ── 종이 지원서 옮긴 글·스캔(2026-12-04, 출처: 효니 말 «올려주라 그냥 마음이 바뀌었어») ──
+ * 심사판에서만: 줄 칩(초안 합계·학번 확인), 오른쪽 창 «옮긴 지원서»(Claude 초안 점수·근거·특이), «옮긴 글·스캔 크게 보기» 창.
+ * 글·그림은 학생을 열 때 서버에서 받아 이 탭 메모리(PDOC·PIMG)에만 둔다(localStorage에 안 남김). 올리기는 «설정» 탭 */
+const PITEMS=['motive','plan','solve','drive'];
+const paperOf=r=>(BOARD&&BOARD.papers&&BOARD.papers[r.sid])||null;
+const PDOC={},PIMG={},PLOAD={};
+const pLabel=k=>{const st=((BOARD&&BOARD.stages)||[]).find(s=>s.id==='doc');const it=st&&st.items.find(i=>i.id===k);return it?it.label:k};
+const pChip=r=>{const p=paperOf(r);return !p?'':p.check?'<span class="ach q">학번 확인</span>':`<span class="ach" title="Claude 1차 서류 초안">초안 ${p.total}</span>`};
+async function pDoc(sid){
+  if(PDOC[sid])return PDOC[sid];
+  if(!PLOAD[sid])PLOAD[sid]=call({action:'apAdminPaperDoc',key:KEY,sid}).then(r=>{delete PLOAD[sid];if(r.ok){PDOC[sid]=r.paper;return r.paper}if(r.error==='no_auth')adminOut('비밀번호가 바뀌었어요. 다시 들어와 주세요.');else toast(errText(r.error));return null});
+  return PLOAD[sid];
+}
+function pDraftHtml(d){
+  const dr=d.draft||{},sp=(d.doc&&d.doc['특이'])||[];
+  return `<ul class="pdraft">${PITEMS.map(k=>dr[k]?`<li><span class="sc">${dr[k].score}</span><span><small>${esc(pLabel(k))}</small>${esc(dr[k].why)}</span></li>`:'').join('')}</ul>`
+    +(Array.isArray(sp)&&sp.length?`<ul class="pnotes">${sp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
+}
+// 오른쪽 창(where=d)과 설정 탭 목록(where=s)에 같은 학생이 함께 그려질 수 있어 입력 id에 자리를 붙인다(같은 id 두 개 막기)
+function pFixHtml(p,r,where='d'){
+  const sid=esc(p.sid),iid='pTo-'+where+'-'+sid;
+  return `<div class="pwarn"><b>학번 확인 필요</b> — 손글씨 학번이 흐리거나 신청 명단과 이름이 달라요. 지원서 이름 «${esc(p.name)}»${r?`, 신청 명단 «${esc(r.name)}»`:', 신청 명단에 이 학번 없음'}. 스캔 1쪽에서 확인해 주세요.
+    <div class="row"><button type="button" class="btn xs line" data-act="pOk" data-sid="${sid}">이 학번이 맞음</button>
+    <label class="visually-hidden" for="${iid}">옮길 학번</label><input type="text" id="${iid}" inputmode="numeric" maxlength="5" placeholder="다른 학번 5자리">
+    <button type="button" class="btn xs line" data-act="pMove" data-sid="${sid}" data-in="${iid}">그 학번으로 옮기기</button></div></div>`;
+}
+function pSecBody(r){
+  const p=paperOf(r),d=PDOC[r.sid];
+  return `<h3>옮긴 지원서 <span class="muted">· ${esc(p.form)} 양식 · 스캔 ${p.pages}쪽</span></h3>
+    ${p.check?pFixHtml(p,r):p.name&&p.name!==r.name?`<p class="muted">지원서에 적힌 이름: ${esc(p.name)}</p>`:''}
+    <p style="margin-bottom:var(--space-2)">Claude 1차 서류 초안 <b>${p.total}</b>/20 <span class="muted">· 직접 보고 매길 때 참고만</span></p>
+    ${d?pDraftHtml(d):'<p class="muted">초안 근거 불러오는 중…</p>'}
+    <button type="button" class="btn sm" data-act="pView" data-sid="${esc(r.sid)}">옮긴 글·스캔 크게 보기</button>`;
+}
+function pSec(r){
+  if(!paperOf(r))return BOARD.papers&&Object.keys(BOARD.papers).length?'<section class="dsec"><h3>옮긴 지원서</h3><p class="muted">이 학번으로 올린 종이 지원서가 없어요. 학번이 흐린 지원서일 수 있어요(«설정» 탭 아래 목록).</p></section>':'';
+  if(!PDOC[r.sid])pDoc(r.sid).then(()=>{const box=document.getElementById('pSec');if(box&&box.dataset.sid===r.sid){const x=BOARD.rows.find(y=>y.id===DSEL);if(x)box.innerHTML=pSecBody(x)}});
+  return `<section class="dsec" id="pSec" data-sid="${esc(r.sid)}">${pSecBody(r)}</section>`;
+}
+// 옮긴 글: 문항 → 글, 또는 칸 이름 → 글(두세 겹)
+function pAnsHtml(v){
+  if(v==null)return '';
+  if(typeof v!=='object')return `<p class="pa">${esc(v)}</p>`;
+  if(Array.isArray(v))return `<p class="pa">${v.map(esc).join('\n')}</p>`;
+  return `<dl>${Object.keys(v).map(k=>`<dt>${esc(k)}</dt><dd>${typeof v[k]==='object'?pAnsHtml(v[k]):esc(v[k])}</dd>`).join('')}</dl>`;
+}
+let PV=null;
+async function openViewer(sid){
+  const p=BOARD.papers&&BOARD.papers[sid];if(!p)return;
+  const r=BOARD.rows.find(x=>x.sid===sid&&x.status!=='보관')||BOARD.rows.find(x=>x.sid===sid);
+  const dlg=document.getElementById('pvDlg'),me={sid};PV=me;
+  document.getElementById('pvTitle').innerHTML=`${esc(r?r.name:p.name)}<small>${esc(sidLabel(sid))} · ${esc(p.form)} 양식 · 초안 ${p.total}/20${p.check?' · 학번 확인 필요':''}</small>`;
+  document.getElementById('pvText').innerHTML='<p class="muted">불러오는 중…</p>';
+  const scan=document.getElementById('pvScan');scan.classList.remove('zoom');
+  scan.innerHTML=Array.from({length:p.pages},(_,i)=>`<figure><figcaption>스캔 ${i+1}쪽</figcaption><div class="ph" id="pvP${i+1}">불러오는 중…</div></figure>`).join('')||'<p class="muted">스캔이 없어요</p>';
+  if(!dlg.open)dlg.showModal();
+  document.getElementById('pvBody').scrollTop=0;scan.scrollTop=0;
+  const d=await pDoc(sid);if(PV!==me)return;
+  const a=d&&d.doc&&d.doc['답'];
+  document.getElementById('pvText').innerHTML=d?`<h3>Claude 1차 서류 초안 ${p.total}/20</h3>${pDraftHtml(d)}<p class="muted" style="margin-bottom:var(--space-3)">1지망 ${esc(d.doc['지망1']||'-')} · 2지망 ${esc(d.doc['지망2']||'-')} · 자리 ${esc(d.doc['자리']||'-')} · 지원서 이름 ${esc(p.name)}</p>`
+    +(a&&typeof a==='object'?Object.keys(a).map(k=>`<h3>${esc(k)}</h3>${pAnsHtml(a[k])}`).join(''):'<p class="muted">옮긴 글이 없어요</p>'):'<p class="muted">글을 불러오지 못했어요. 닫고 다시 열어 주세요.</p>';
+  // 스캔은 한 쪽씩 차례로(한 번에 몰아 부르면 앱스크립트가 느려진다)
+  for(let n=1;n<=p.pages;n++){
+    if(PV!==me||!dlg.open)return;
+    const k=sid+':'+n;
+    if(!PIMG[k]){const x=await call({action:'apAdminPaperImg',key:KEY,sid,n},60000);if(PV!==me)return;
+      if(!x.ok){const ph=document.getElementById('pvP'+n);if(ph)ph.textContent='못 불러왔어요('+errText(x.error)+')';continue}
+      PIMG[k]='data:image/jpeg;base64,'+x.img}
+    const ph=document.getElementById('pvP'+n);if(ph)ph.outerHTML=`<img src="${PIMG[k]}" alt="${esc(sid)} 지원서 스캔 ${n}쪽" width="992" height="1403">`;
+  }
+}
+/* 설정 탭 «종이 지원서 올리기»: 비공개 폴더의 묶음 파일 → 미리보기 → 효니가 «올리기» → 한 명씩 apAdminPaperPut */
+let PUP=null; // {items, name, sel:{}, drop:{}, map:{원래 학번: 올릴 학번}, prog:{}, running}
+const SID_RE=/^[12](0[1-9]|1[0-5])(0[1-9]|[1-3]\d|40)$/;
+const upRow=sid=>BOARD.rows.find(x=>x.sid===sid&&x.status!=='보관')||null;
+const upSid=it=>(PUP&&PUP.map[it.sid])||it.sid; // 같은 이름 신청으로 맞춘 학번
+const upNeedCheck=it=>{const r=upRow(upSid(it));return !!it.check||upSid(it)!==it.sid||!r||(it.name&&r.name!==it.name)};
+// 신청 명단에 그 학번이 없거나 학번 모양이 틀린 지원서 → 같은 이름 신청이 딱 하나이고 그 학번을 다른 지원서가 안 쓰면 그 학번을 제안
+function upSuggest(items){
+  const taken=new Set(items.map(it=>it.sid)),map={};
+  items.forEach(it=>{if(upRow(it.sid)&&SID_RE.test(it.sid))return;
+    const same=live(BOARD.rows).filter(r=>r.name===it.name);
+    if(same.length===1&&!taken.has(same[0].sid)){map[it.sid]=same[0].sid;taken.add(same[0].sid)}});
+  return map;
+}
+async function pLoadFile(f){
+  if(!f)return;
+  let j=null;try{j=JSON.parse(await f.text())}catch(e){}
+  pLoadBundle(j,f.name);
+}
+function pLoadBundle(j,name){
+  if(!j||j.kind!=='apply2027-paper'||!Array.isArray(j.items)){toast('종이 지원서 묶음 파일이 아니에요.');return}
+  const map=upSuggest(j.items),sel={},drop={};
+  j.items.forEach(it=>{const s=map[it.sid]||it.sid;sel[it.sid]=SID_RE.test(s);if(it.drop&&upRow(s))drop[it.sid]=true});
+  PUP={items:j.items,name:name||'',sel,drop,map,prog:{},running:false};
+  const box=document.getElementById('pUp');if(box)box.innerHTML=pUpHtml();
+}
+function pUpHtml(){
+  if(!PUP)return '';
+  const st={ok:'✅ 올림',err:'⚠️ 실패',up:'올리는 중…'};
+  const rows=PUP.items.map(it=>{const s=upSid(it),r=upRow(s),diff=upNeedCheck(it),ok=SID_RE.test(s);
+    const sidCell=s!==it.sid?`<s>${esc(it.sidRaw||it.sid)}</s> → <b>${esc(s)}</b><br><small class="muted">같은 이름 신청</small>`:esc(it.sidRaw||it.sid);
+    return `<tr class="${diff?'diff':''}"><td><input type="checkbox" class="pupSel" value="${esc(it.sid)}" ${PUP.sel[it.sid]?'checked':''} ${PUP.running||!ok?'disabled':''} aria-label="${esc(s)} 올리기"></td><td>${sidCell}</td><td>${esc(it.name)}</td><td>${r?esc(r.name)+(r.name!==it.name?' ≠':''):'<b>신청 없음</b>'}</td><td>${esc(it.form)}</td><td>${(it.imgs||[]).length}</td><td>${PITEMS.reduce((a,k)=>a+(it.draft&&it.draft[k]?it.draft[k].score:0),0)}</td><td class="w">${!ok?'<b>학번 모양이 틀려 못 올림</b>':diff?'학번 확인':''}${it.drop?' · '+esc(it.drop):''}</td><td id="pg-${esc(it.sid)}">${st[PUP.prog[it.sid]]||(BOARD.papers&&BOARD.papers[s]?'이미 있음(덮어씀)':'')}</td></tr>`}).join('');
+  const drops=PUP.items.filter(it=>it.drop&&upRow(upSid(it)));
+  const lost=PUP.items.filter(it=>it.drop&&!upRow(upSid(it)));
+  const n=PUP.items.filter(it=>PUP.sel[it.sid]).length;
+  return `<p style="margin-top:var(--space-3)"><b>${esc(PUP.name)}</b> · ${PUP.items.length}명. 노란 줄은 «학번 확인 필요»로 올라가요(손글씨 학번이 흐림·신청 명단과 이름 다름·신청 없음).</p>
+    <div style="overflow-x:auto;position:relative"><table class="pup"><thead><tr><th>올림</th><th>학번</th><th>지원서 이름</th><th>신청 명단</th><th>양식</th><th>쪽</th><th>초안</th><th>표시</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${drops.map(it=>{const r=upRow(upSid(it));return `<label class="choice" style="margin-top:var(--space-2)"><input type="checkbox" class="pupDrop" value="${esc(it.sid)}" ${PUP.drop[it.sid]?'checked':''} ${PUP.running?'disabled':''}><span><b>${esc(r.sid)} ${esc(r.name)}</b>: 심사 상태 «${esc(r.status)}» → <b>«불합격»</b>, 심사 메모에 «${esc(it.drop)}로 탈락» 더하기</span></label>`}).join('')}
+    ${lost.map(it=>`<p class="pwarn" style="margin-top:var(--space-2)">${esc(it.sidRaw||it.sid)} ${esc(it.name)} «${esc(it.drop)}»: 같은 학번·이름 신청을 못 찾았어요. 지원자 탭에서 이 학생을 찾아 심사 상태를 직접 «불합격»으로 바꿔 주세요.</p>`).join('')}
+    <div class="row" style="margin-top:var(--space-3)"><button type="button" class="btn sm" data-act="pUpGo" ${PUP.running||!n?'disabled':''}>${PUP.running?'올리는 중…':n+'명 올리기'}</button><button type="button" class="btn sm ghost" data-act="pUpClear" ${PUP.running?'disabled':''}>그만두기</button></div>`;
+}
+function paperUpSection(){
+  const ps=BOARD.papers||{},sids=Object.keys(ps).sort();
+  const odd=sids.filter(s=>ps[s].check||!upRow(s));
+  return `<section class="card" aria-labelledby="hPup"><h2 id="hPup">종이 지원서 올리기</h2>
+    <p class="muted">비공개 폴더(학생회 › 21 학생회 임원 모집 › 2027 지원서 스캔(비공개))의 <b>«심사판 올리기용(비공개).json»</b>을 고르면 미리보기가 나오고, «올리기»를 눌러야 시트에 들어가요. 옮긴 글·Claude 초안·스캔은 이 심사판에서만 보여요(심사위원판·선생님 의견판·학생 화면엔 안 보여요). 같은 학번을 다시 올리면 덮어써요.</p>
+    <div class="row" style="margin-top:var(--space-2)"><label class="btn sm line" for="pFile">파일 고르기</label><input type="file" id="pFile" accept=".json,application/json" class="visually-hidden"><span class="muted">지금 올라간 지원서 ${sids.length}명</span></div>
+    <div id="pUp">${pUpHtml()}</div>
+    ${odd.length?`<h3 style="margin-top:var(--space-4);font-size:15px">확인할 종이 지원서 ${odd.length}</h3><p class="muted">학번이 흐리거나 신청 명단에 없는 지원서예요. 신청한 학생이면 그 학번을 열어도 보여요.</p>
+      ${odd.map(s=>`<div style="margin-top:var(--space-2)"><div class="row"><b>${esc(s)} ${esc(ps[s].name)}</b><button type="button" class="btn xs line" data-act="pView" data-sid="${esc(s)}">글·스캔 보기</button></div>${pFixHtml(ps[s],upRow(s),'s')}</div>`).join('')}`:''}
+  </section>`;
+}
+async function pUpRun(){
+  const list=PUP.items.filter(it=>PUP.sel[it.sid]&&SID_RE.test(upSid(it))),drops=PUP.items.filter(it=>it.drop&&PUP.drop[it.sid]&&upRow(upSid(it)));
+  const moved=list.filter(it=>upSid(it)!==it.sid);
+  if(!await ask(list.length+'명 종이 지원서를 올릴까요?',`<ul class="sum"><li>옮긴 글·Claude 초안·스캔 ${list.reduce((a,it)=>a+(it.imgs||[]).length,0)}쪽 → 시트 «임원_종이지원서»·«임원_종이그림»</li><li>«학번 확인 필요» 표시 ${list.filter(upNeedCheck).length}명</li>${moved.map(it=>`<li>${esc(it.sidRaw||it.sid)} → ${esc(upSid(it))} (같은 이름 «${esc(it.name)}» 신청)</li>`).join('')}<li>이미 있는 학번 ${list.filter(it=>BOARD.papers&&BOARD.papers[upSid(it)]).length}명은 덮어써요</li>${drops.map(it=>`<li>${esc(upSid(it))} ${esc(upRow(upSid(it)).name)}: 심사 상태 «불합격», 메모 «${esc(it.drop)}로 탈락»</li>`).join('')}</ul><p class="muted" style="margin-top:var(--space-2)">한 명에 몇 초씩 걸려요. 끝날 때까지 이 화면을 닫지 말아 주세요.</p>`,'올리기'))return;
+  PUP.running=true;document.getElementById('pUp').innerHTML=pUpHtml();
+  let okN=0,bad=0;
+  for(const it of list){
+    const cell=()=>document.getElementById('pg-'+it.sid);
+    PUP.prog[it.sid]='up';if(cell())cell().textContent='올리는 중…';
+    const s=upSid(it);
+    const r=await call({action:'apAdminPaperPut',key:KEY,sid:s,name:it.name,form:it.form,check:upNeedCheck(it),doc:it.doc,draft:it.draft,imgs:it.imgs||[]},120000);
+    if(r.ok){PUP.prog[it.sid]='ok';okN++;BOARD.papers=BOARD.papers||{};BOARD.papers[s]=r.paper;delete PDOC[s];Object.keys(PIMG).forEach(k=>{if(k.startsWith(s+':'))delete PIMG[k]});PUP.sel[it.sid]=false}
+    else{PUP.prog[it.sid]='err';bad++;if(r.error==='no_auth'){PUP.running=false;adminOut('비밀번호가 바뀌었어요. 다시 들어와 주세요.');return}}
+    if(cell())cell().textContent=PUP.prog[it.sid]==='ok'?'✅ 올림':'⚠️ 실패';
+  }
+  for(const it of drops){const r=upRow(upSid(it));if(!r)continue;
+    if(await mark(r.id,{status:'불합격',memo:(r.memo?r.memo+' / ':'')+it.drop+'로 탈락'},it.sid+' «불합격»으로 바꿨어요.'))PUP.drop[it.sid]=false}
+  PUP.running=false;
+  const skip=PUP.items.filter(it=>!SID_RE.test(upSid(it)));
+  if(!bad&&!skip.length)PUP=null;
+  await loadBoard(true);
+  toast((bad?okN+'명 올렸고 '+bad+'명은 실패했어요. 실패한 줄만 다시 «올리기»를 눌러 주세요.':okN+'명 다 올렸어요.')+(skip.length?' 학번 모양이 틀린 '+skip.length+'명('+skip.map(it=>it.sidRaw||it.sid).join(', ')+')은 못 올렸어요.':''));
+}
+async function pFix(sid,body,okMsg){
+  const r=await call(Object.assign({action:'apAdminPaperFix',key:KEY,sid},body));
+  if(!r.ok){toast(r.error==='exists'?'그 학번에 이미 올린 종이 지원서가 있어요.':r.error==='not_found'?'지원서를 찾지 못했어요. 새로고침해 주세요.':errText(r.error));return false}
+  BOARD.papers=r.papers;
+  if(body.to){PDOC[body.to]=PDOC[sid];delete PDOC[sid];Object.keys(PIMG).forEach(k=>{if(k.startsWith(sid+':')){PIMG[body.to+k.slice(sid.length)]=PIMG[k];delete PIMG[k]}})}
+  else if(PDOC[sid])PDOC[sid].check='';
+  renderBoard();toast(okMsg);return true;
+}
 /* ── 선생님 기록·작년 이력(2026-11-26) — 심사판에만 보인다(심사위원판·학생 화면 X) ── */
 function noteBadges(r){
   const n=noteOf(r),h=histOf(r),w=n.ops.filter(o=>o.tone==='걱정').length;
@@ -1741,6 +1967,19 @@ document.addEventListener('click',async e=>{
   }
   // 지원자 표·오른쪽 창(2026-12-04): 추천·종이는 한 번 누르면 바로 저장
   if(act==='dClose'){closeDrawer();return}
+  // 종이 지원서(2026-12-04)
+  if(act==='pView'){openViewer(b.dataset.sid);return}
+  if(b.dataset.pvshow){const v=b.dataset.pvshow;document.getElementById('pvBody').dataset.show=v;document.querySelectorAll('[data-pvshow]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));document.getElementById('pvBody').scrollTop=0;return}
+  if(act==='pOk'){b.disabled=true;if(!await pFix(b.dataset.sid,{ok:true},'«학번 확인» 표시를 지웠어요.'))b.disabled=false;return}
+  if(act==='pMove'){
+    const sid=b.dataset.sid,inp=document.getElementById(b.dataset.in),to=(inp&&inp.value||'').trim();
+    if(!/^[12](0[1-9]|1[0-5])(0[1-9]|[1-3]\d|40)$/.test(to)){toast('옮길 학번 5자리를 적어 주세요(예: 10305).');if(inp)inp.focus();return}
+    const r=upRow(to);
+    if(!await ask(sid+' 지원서를 '+to+'(으)로 옮길까요?',`<p>옮긴 글·초안·스캔이 모두 ${esc(to)}${r?' '+esc(r.name):' (신청 명단에 없는 학번)'}에 붙고 «학번 확인» 표시는 지워져요. 틀렸으면 다시 옮기면 돼요.</p>`,'옮기기'))return;
+    b.disabled=true;if(!await pFix(sid,{to},to+'(으)로 옮겼어요.'))b.disabled=false;return;
+  }
+  if(act==='pUpGo'){if(PUP&&!PUP.running)await pUpRun();return}
+  if(act==='pUpClear'){PUP=null;const x=document.getElementById('pUp');if(x)x.innerHTML='';return}
   if(act==='recSet'){
     const v=b.dataset.v;if((noteOf({sid:b.dataset.sid}).rec||'')===v)return;b.disabled=true;
     const ok=await noteOp(b.dataset.sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':v==='아님'?'«추천 아님»으로 했어요.':'확인 안 함으로 돌렸어요.');
@@ -1762,6 +2001,8 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   const s=e.target.closest('select[data-status]');if(s){s.disabled=true;const ok=await mark(s.dataset.status,{status:s.value},s.value==='보관'?'보관했어요. 이 학생은 같은 학번으로 새로 낼 수 있어요.':'«'+s.value+'»로 바꿨어요.');s.disabled=false;if(ok)renderBoard();else{const r=BOARD.rows.find(x=>x.id===s.dataset.status);if(r)s.value=r.status}return}
   const rs=e.target.closest('select[data-rec]');if(rs){const sid=rs.dataset.rec,v=rs.value;rs.disabled=true;const ok=await noteOp(sid,{rec:v},v==='확인'?'교사 추천으로 확인했어요.':v==='아님'?'«추천 아님»으로 했어요.':'확인 안 함으로 돌렸어요.');if(!ok){rs.disabled=false;rs.value=(BOARD.notes&&BOARD.notes[sid]||NOTE0).rec}return}
+  if(e.target.id==='pFile'){const f=e.target.files&&e.target.files[0];e.target.value='';pLoadFile(f);return}
+  if(PUP&&e.target.matches('.pupSel,.pupDrop')){(e.target.classList.contains('pupSel')?PUP.sel:PUP.drop)[e.target.value]=e.target.checked;document.getElementById('pUp').innerHTML=pUpHtml();return}
   if(e.target.id==='fStatus'){VIEW.status=e.target.value;renderGroups()}
   if(e.target.id==='sDept'){SV.dept=e.target.value;renderScores()}
   if(e.target.id==='jOnly'){JV.only=e.target.value;renderJudgeGroups()}
@@ -1805,6 +2046,9 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest&&e.target.closest('.arow[data-open]');
   if(row&&e.target===row){e.preventDefault();openDrawer(row.dataset.open)}
 });
+// 스캔 쪽을 누르면 크게(가로 스크롤)·다시 누르면 맞춤. 창을 닫으면 차례로 부르던 쪽도 멈춘다
+document.addEventListener('click',e=>{if(e.target.matches('#pvScan img'))document.getElementById('pvScan').classList.toggle('zoom')});
+document.getElementById('pvDlg').addEventListener('close',()=>{PV=null});
 // 점수표 줄을 누르거나 Enter → 항목별 점수
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sapp]');if(tr)showScoreDetail(tr.dataset.sapp)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const tr=e.target.closest&&e.target.closest('tr[data-sapp]');if(tr){e.preventDefault();showScoreDetail(tr.dataset.sapp)}});

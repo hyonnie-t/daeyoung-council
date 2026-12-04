@@ -293,6 +293,37 @@ ok('목표: 열기·닫기만 하면 목표 그대로', A({ action: 'apAdminSet'
 
 ok('상태 «최종 선발» 받음', A({ action: 'apAdminMark', id: rows()[1][0], status: '최종 선발' }).ok === true && A({ action: 'apAdmin' }).statuses.includes('최종 선발'));
 ok('심사위원판엔 최종 선발 학생도 그대로', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === rows()[1][0]));
+// ── 종이 지원서 옮긴 글·스캔(2026-12-04) ──
+const JPG = n => '/9j/' + 'A'.repeat(n);
+const pput = o => A(Object.assign({ action: 'apAdminPaperPut', sid: '10305', name: '김가나', form: '신규', check: false, doc: { 답: { '1. 동기': '하고 싶어요', '2. 행사': { 축제: { 좋았던점: '재미' } } }, 특이: ['흐림'] }, draft: { motive: { score: 3, why: '보통' }, plan: { score: 4, why: '구체' } }, imgs: [JPG(100000), JPG(10)] }, o));
+ok('종이: 비밀번호 없으면 못 올림', POST({ action: 'apAdminPaperPut', sid: '10305', form: '신규', doc: {}, draft: {}, imgs: [] }).error === 'no_auth');
+ok('종이: JPEG 아닌 그림 거부', pput({ imgs: ['iVBORw0KGgo='] }).error === 'bad_input');
+ok('종이: 9쪽 넘게 거부', pput({ imgs: Array(9).fill(JPG(4)) }).error === 'bad_input');
+ok('종이: 점수 6 거부', pput({ draft: { motive: { score: 6 } } }).error === 'bad_input');
+ok('종이: 양식 모르면 거부', pput({ form: '부장' }).error === 'bad_input');
+ok('종이: __proto__ 키 거부', pput({ doc: JSON.parse('{"답":{"__proto__":{"x":"1"}}}') }).error === 'bad_input');
+r = pput();
+ok('종이: 올리기(합계 7, 2쪽)', r.ok && r.paper.total === 7 && r.paper.pages === 2 && !r.paper.doc);
+ok('종이: 큰 그림은 칸 여러 개로 나뉨', sheets['임원_종이그림'].rows[1][2] === 3 && sheets['임원_종이그림'].rows[1][3].length === 45000);
+let pb = A({ action: 'apAdmin' });
+ok('종이: 심사판에 요약만(글·그림 없음)', pb.papers['10305'].pages === 2 && !JSON.stringify(pb.papers).includes('하고 싶어요') && !JSON.stringify(pb).includes('/9j/'));
+ok('종이: 글 읽기', A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.doc.답['1. 동기'] === '하고 싶어요');
+ok('종이: 그림 읽기는 나뉜 칸을 이어 붙임', A({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).img === JPG(100000));
+ok('종이: 없는 쪽 not_found', A({ action: 'apAdminPaperImg', sid: '10305', n: 3 }).error === 'not_found');
+ok('종이: 비밀번호 없으면 글·그림 못 읽음', POST({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).error === 'no_auth');
+ok('종이: 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('하고 싶어요') && !('papers' in J({ action: 'apJudge', jkey: re.code })));
+ok('종이: 선생님 의견판엔 안 감', !('papers' in O(reCode, { action: 'apOpinion' })) && !JSON.stringify(O(reCode, { action: 'apOpinion' })).includes('흐림'));
+ok('종이: 심사위원·선생님 번호로 종이 경로 못 엶', POST({ action: 'apAdminPaperDoc', sid: '10305', key: re.code }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1, key: reCode }).error === 'no_auth');
+r = pput({ imgs: [JPG(5)], check: true });
+ok('종이: 다시 올리면 덮어씀(1쪽, 남는 옛 줄 비움)', r.ok && r.paper.pages === 1 && r.paper.check === '확인 필요' && A({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperImg', sid: '10305', n: 2 }).error === 'not_found');
+const imgRows = sheets['임원_종이그림'].rows.length;
+pput({ sid: '20207', imgs: [JPG(6)] });
+ok('종이: 다른 학번은 비운 줄을 다시 씀', sheets['임원_종이그림'].rows.length === imgRows);
+ok('종이: 학번 확인 «맞음»', A({ action: 'apAdminPaperFix', sid: '10305', ok: true }).papers['10305'].check === '');
+ok('종이: 옮길 학번에 이미 있으면 exists', A({ action: 'apAdminPaperFix', sid: '10305', to: '20207' }).error === 'exists');
+r = A({ action: 'apAdminPaperFix', sid: '10305', to: '10306' });
+ok('종이: 다른 학번으로 옮기기(글·그림 같이)', r.ok && r.papers['10306'] && !r.papers['10305'] && A({ action: 'apAdminPaperImg', sid: '10306', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'not_found');
+ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '10305', pin: '1234' })).includes('흐림'));
 const fail = results.filter(x => x.startsWith('FAIL'));
 console.log(results.join('\n'));
 console.log(fail.length ? fail.length + ' FAIL' : 'ALL PASS ' + results.length);
