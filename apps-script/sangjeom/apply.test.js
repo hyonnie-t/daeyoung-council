@@ -38,7 +38,7 @@ const ctx = {
 vm.createContext(ctx);
 const src = ['Code.gs', 'Apply.gs'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 // 마감 전 날짜로 시험하려고 AP_DEADLINE만 바꾼다(실제 파일은 그대로)
-vm.runInContext(src.replace(/const AP_DEADLINE = '[^']+'/, "const AP_DEADLINE = '2999-01-01T00:00:00+09:00'") + '\nthis.sjSetAdminKey_=sjSetAdminKey_;', ctx);
+vm.runInContext(src.replace(/const AP_DEADLINE = '[^']+'/, "const AP_DEADLINE = '2999-01-01T00:00:00+09:00'") + '\nthis.sjSetAdminKey_=sjSetAdminKey_;this.apSetAdminKey_=apSetAdminKey_;', ctx);
 
 const results = [];
 const ok = (name, cond) => results.push((cond ? 'PASS ' : 'FAIL ') + name);
@@ -52,7 +52,17 @@ ok('기존 상점 경로 그대로', POST({ action: 'sjAdmin', key: 'x' }).error
 ok('없는 action 거부', POST({ action: 'toString' }).error === 'bad_input');
 ok('apInfo 기본 닫힘', POST({ action: 'apInfo' }).open === false);
 ok('닫혀 있으면 closed', POST(base()).error === 'closed');
-ctx.sjSetAdminKey_(KEY);
+// 심사판 전용 비밀번호(2026-12-04): 상점 관리 비밀번호로는 못 연다
+const SHOP = 'shop-key-5678';
+ctx.sjSetAdminKey_(SHOP);
+ok('심사판 비밀번호 정하기 전엔 no_admin', A({ action: 'apAdmin' }).error === 'no_admin');
+ok('상점 관리와 같은 값은 거부', ctx.apSetAdminKey_(SHOP) === 'same');
+ok('짧은 값 거부', ctx.apSetAdminKey_('abc') === 'short');
+ok('심사판 비밀번호 정하기', ctx.apSetAdminKey_(KEY) === 'ok');
+ok('상점 관리 비밀번호로 심사판 거부', POST({ action: 'apAdmin', key: SHOP }).error === 'no_auth');
+ok('상점 관리 비밀번호로 열기 거부', POST({ action: 'apAdminSet', open: true, key: SHOP }).error === 'no_auth');
+ok('심사판 비밀번호로 상점 관리 거부', POST({ action: 'sjAdmin', key: KEY }).error === 'no_auth');
+ok('상점 관리 비밀번호로 상점 관리 열림', POST({ action: 'sjAdmin', key: SHOP }).ok === true);
 ok('키 없이 열기 거부', POST({ action: 'apAdminSet', open: true, key: 'nope1' }).error === 'no_auth');
 ok('열기', A({ action: 'apAdminSet', open: true }).accepting === true);
 ok('apInfo 열림', POST({ action: 'apInfo' }).open === true);
@@ -247,6 +257,33 @@ r = O(c209, { action: 'apOpinionNote', sid: '20901', delOp: tOp });
 ok('선생님: 내 의견 지우기', r.ok && r.mine.length === 0 && A({ action: 'apAdmin' }).notes['20901'].ops.length === 2);
 ok('선생님 의견도 심사위원판엔 안 감', !JSON.stringify(J({ action: 'apJudge', jkey: re.code })).includes('수업 땐 조용함'));
 ok('선생님 의견도 학생 화면엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '20901', pin: '1234' })).includes('수업 땐 조용함'));
+{ // 담임/반 칸(선택, 2026-12-04)
+  r = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '보통', text: '숙제를 잘 챙김', by: '  2-9 담임\n국어 ' } });
+  const mine = r.ok && r.mine.find(o => o.text === '숙제를 잘 챙김');
+  ok('담임/반: 저장(줄바꿈 정리)', !!mine && mine.by === '2-9 담임 국어' && mine.who === '2-9 담임');
+  ok('담임/반: 심사판에도 보임', A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.by === '2-9 담임 국어'));
+  r = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '칸 없이', by: '' } });
+  const nb = r.ok && r.mine.find(o => o.text === '칸 없이');
+  ok('담임/반: 비우면 칸 없이 저장', !!nb && !('by' in nb));
+  ok('담임/반: 20자로 자름', (() => { const x = O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '긴 칸', by: '가'.repeat(30) } }); return x.ok && x.mine.find(o => o.text === '긴 칸').by.length === 20; })());
+  O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: '빈 의견은?', by: '1-1' } });
+  ok('담임/반만 있고 의견 없으면 거부', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: ' ', by: '1-1' } }).error === 'bad_input');
+  // 뒷정리: 이 묶음에서 남긴 것 지우기
+  O(c209, { action: 'apOpinion' }).mine['20901'].filter(o => ['숙제를 잘 챙김', '칸 없이', '긴 칸', '빈 의견은?'].includes(o.text)).forEach(o => O(c209, { action: 'apOpinionNote', sid: '20901', delOp: o.id }));
+}
+{ // 불합격(서류 탈락)은 의견판에서 빠지고 새 의견도 못 넣음, 효니 심사판엔 그대로(2026-12-04)
+  const fr = A({ action: 'apAdmin' }).rows.find(x => x.sid === '20901');
+  const was = fr.status;
+  ok('불합격: 상태 바꿈', A({ action: 'apAdminMark', id: fr.id, status: '불합격' }).ok);
+  ok('불합격: 의견판 목록에서 빠짐', !O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
+  ok('불합격: 새 의견 못 넣음', O(c209, { action: 'apOpinionNote', sid: '20901', addOp: { tone: '좋음', text: 'x' } }).error === 'not_found');
+  ok('불합격: 효니 심사판엔 그대로', A({ action: 'apAdmin' }).rows.some(x => x.sid === '20901' && x.status === '불합격'));
+  ok('불합격: 심사위원판 목록에서 빠짐', !J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === fr.id));
+  ok('불합격: 심사위원이 못 매김', J({ action: 'apJudgeScore', jkey: re.code, app: fr.id, stage: 'doc', scores: { motive: 3, plan: 3, solve: 3, drive: 3 } }).error === 'not_found');
+  ok('불합격: 보류는 의견판에 그대로', A({ action: 'apAdminMark', id: fr.id, status: '보류' }).ok && O(c209, { action: 'apOpinion' }).rows.some(x => x.sid === '20901'));
+  ok('불합격: 보류면 심사위원판에 다시 보임', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === fr.id));
+  A({ action: 'apAdminMark', id: fr.id, status: was });
+}
 const tid = tc.codes[2].id;
 r = A({ action: 'apAdminTeacher', op: 'toggle', id: tid, on: false });
 ok('선생님 끄면 못 들어옴, 쓴 의견은 남음', r.ok && O(call_, { action: 'apOpinion' }).error === 'no_auth' && A({ action: 'apAdmin' }).notes['20901'].ops.some(o => o.who === '전체 선생님'));
@@ -273,6 +310,53 @@ ok('목표: 열기·닫기만 하면 목표 그대로', A({ action: 'apAdminSet'
 
 ok('상태 «최종 선발» 받음', A({ action: 'apAdminMark', id: rows()[1][0], status: '최종 선발' }).ok === true && A({ action: 'apAdmin' }).statuses.includes('최종 선발'));
 ok('심사위원판엔 최종 선발 학생도 그대로', J({ action: 'apJudge', jkey: re.code }).rows.some(x => x.id === rows()[1][0]));
+// ── 종이 지원서 옮긴 글·스캔(2026-12-04) ──
+const JPG = n => '/9j/' + 'A'.repeat(n);
+const pput = o => A(Object.assign({ action: 'apAdminPaperPut', sid: '10305', name: '김가나', form: '신규', check: false, doc: { 답: { '1. 동기': '하고 싶어요', '2. 행사': { 축제: { 좋았던점: '재미' } } }, 특이: ['흐림'] }, draft: { motive: { score: 3, why: '보통' }, plan: { score: 4, why: '구체' } }, imgs: [JPG(100000), JPG(10)] }, o));
+ok('종이: 비밀번호 없으면 못 올림', POST({ action: 'apAdminPaperPut', sid: '10305', form: '신규', doc: {}, draft: {}, imgs: [] }).error === 'no_auth');
+ok('종이: JPEG 아닌 그림 거부', pput({ imgs: ['iVBORw0KGgo='] }).error === 'bad_input');
+ok('종이: 9쪽 넘게 거부', pput({ imgs: Array(9).fill(JPG(4)) }).error === 'bad_input');
+ok('종이: 점수 6 거부', pput({ draft: { motive: { score: 6 } } }).error === 'bad_input');
+ok('종이: 양식 모르면 거부', pput({ form: '부장' }).error === 'bad_input');
+ok('종이: 빈 칸(null)은 빈 글자로 받음', pput({ doc: { 답: { q: 'a' }, 지망2: null } }).ok && A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.doc.지망2 === '');
+ok('종이: __proto__ 키 거부', pput({ doc: JSON.parse('{"답":{"__proto__":{"x":"1"}}}') }).error === 'bad_input');
+r = pput();
+ok('종이: 올리기(합계 7, 2쪽)', r.ok && r.paper.total === 7 && r.paper.pages === 2 && !r.paper.doc);
+ok('종이: 큰 그림은 칸 여러 개로 나뉨', sheets['임원_종이그림'].rows[1][2] === 3 && sheets['임원_종이그림'].rows[1][3].length === 45001);
+ok('종이: 칸마다 앞머리 i(+·=로 시작해 수식이 되지 않게)', sheets['임원_종이그림'].rows[1].slice(3, 6).every(c => c.charAt(0) === 'i'));
+let pb = A({ action: 'apAdmin' });
+ok('종이: 심사판에 요약만(글·그림 없음)', pb.papers['10305'].pages === 2 && !JSON.stringify(pb.papers).includes('하고 싶어요') && !JSON.stringify(pb).includes('/9j/'));
+ok('종이: 글 읽기', A({ action: 'apAdminPaperDoc', sid: '10305' }).paper.doc.답['1. 동기'] === '하고 싶어요');
+ok('종이: 그림 읽기는 나뉜 칸을 이어 붙임', A({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).img === JPG(100000));
+ok('종이: 없는 쪽 not_found', A({ action: 'apAdminPaperImg', sid: '10305', n: 3 }).error === 'not_found');
+ok('종이: 비밀번호 없으면 글·그림 못 읽음', POST({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).error === 'no_auth');
+{ // 심사위원판: 쪽 수만 첫 화면에, 글·스캔은 심사위원 번호로 따로(초안·특이는 빼고, 2026-12-04)
+  const jb0 = J({ action: 'apJudge', jkey: re.code });
+  const vis = jb0.rows.some(x => x.sid === '10305');
+  ok('종이(심사위원): 첫 화면엔 쪽 수·양식만', !JSON.stringify(jb0).includes('하고 싶어요') && !JSON.stringify(jb0).includes('/9j/') && (vis ? jb0.papers['10305'].pages === 2 && jb0.papers['10305'].form === '신규' && !('total' in jb0.papers['10305']) && !('name' in jb0.papers['10305']) : !jb0.papers['10305']));
+  const jd = J({ action: 'apJudgePaperDoc', jkey: re.code, sid: '10305' }), ji = J({ action: 'apJudgePaperImg', jkey: re.code, sid: '10305', n: 1 });
+  if (vis) {
+    ok('종이(심사위원): 옮긴 글은 오되 초안·특이는 안 옴', jd.ok && jd.paper.doc.답['1. 동기'] === '하고 싶어요' && !JSON.stringify(jd).includes('흐림') && !JSON.stringify(jd).includes('보통') && !('draft' in jd.paper) && !('total' in jd.paper));
+    ok('종이(심사위원): 스캔 읽기', ji.ok && ji.img === JPG(100000));
+  } else ok('종이(심사위원): 안 보이는 신청은 못 엶', jd.error === 'not_found' && ji.error === 'not_found');
+  ok('종이(심사위원): 번호 틀리면 no_auth', J({ action: 'apJudgePaperDoc', jkey: 'zzzz-zzzz', sid: '10305' }).error === 'no_auth' && J({ action: 'apJudgePaperImg', jkey: 'zzzz-zzzz', sid: '10305', n: 1 }).error === 'no_auth');
+  ok('종이(심사위원): 신청 없는 학번은 not_found', J({ action: 'apJudgePaperDoc', jkey: re.code, sid: '10338' }).error === 'not_found');
+  ok('종이(심사위원): 선생님 의견 번호로는 못 엶', J({ action: 'apJudgePaperImg', jkey: reCode, sid: '10305', n: 1 }).error === 'no_auth');
+}
+ok('종이: 선생님 의견판엔 안 감', !('papers' in O(reCode, { action: 'apOpinion' })) && !JSON.stringify(O(reCode, { action: 'apOpinion' })).includes('흐림'));
+ok('종이: 심사위원·선생님 번호로 종이 경로 못 엶', POST({ action: 'apAdminPaperDoc', sid: '10305', key: re.code }).error === 'no_auth' && POST({ action: 'apAdminPaperImg', sid: '10305', n: 1, key: reCode }).error === 'no_auth');
+r = pput({ imgs: [JPG(5)], check: true });
+ok('종이: 다시 올리면 덮어씀(1쪽, 남는 옛 줄 비움)', r.ok && r.paper.pages === 1 && r.paper.check === '확인 필요' && A({ action: 'apAdminPaperImg', sid: '10305', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperImg', sid: '10305', n: 2 }).error === 'not_found');
+const imgRows = sheets['임원_종이그림'].rows.length;
+pput({ sid: '20207', imgs: [JPG(6)] });
+ok('종이: 다른 학번은 비운 줄을 다시 씀', sheets['임원_종이그림'].rows.length === imgRows);
+ok('종이: 이름만 고치기(확인 표시는 그대로)', (r = A({ action: 'apAdminPaperFix', sid: '10305', name: ' 고친 이름 ' })).ok && r.papers['10305'].name === '고친 이름' && r.papers['10305'].check === '확인 필요');
+ok('종이: 빈 이름은 bad_input', A({ action: 'apAdminPaperFix', sid: '10305', name: '  ' }).error === 'bad_input');
+ok('종이: 학번 확인 «맞음»+이름', (r = A({ action: 'apAdminPaperFix', sid: '10305', ok: true, name: '명단 이름' })).papers['10305'].check === '' && r.papers['10305'].name === '명단 이름');
+ok('종이: 옮길 학번에 이미 있으면 exists', A({ action: 'apAdminPaperFix', sid: '10305', to: '20207' }).error === 'exists');
+r = A({ action: 'apAdminPaperFix', sid: '10305', to: '10306' });
+ok('종이: 다른 학번으로 옮기기(글·그림 같이)', r.ok && r.papers['10306'] && !r.papers['10305'] && A({ action: 'apAdminPaperImg', sid: '10306', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'not_found');
+ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '10305', pin: '1234' })).includes('흐림'));
 const fail = results.filter(x => x.startsWith('FAIL'));
 console.log(results.join('\n'));
 console.log(fail.length ? fail.length + ' FAIL' : 'ALL PASS ' + results.length);

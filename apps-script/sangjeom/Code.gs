@@ -359,7 +359,9 @@ function sjAdminGate_(data, cfg) {
 
 /* 시트 메뉴: 관리 비밀번호 정하기·바꾸기. 시트를 열 수 있는 사람만 쓸 수 있다. */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('상점 기록').addItem('관리 비밀번호 정하기', 'sjAdminMenu').addToUi();
+  const m = SpreadsheetApp.getUi().createMenu('상점 기록').addItem('관리 비밀번호 정하기', 'sjAdminMenu');
+  if (typeof apAdminMenu === 'function') m.addItem('심사판 비밀번호 정하기', 'apAdminMenu'); // Apply.gs(2026-12-04)
+  m.addToUi();
 }
 function sjAdminMenu() {
   const ui = SpreadsheetApp.getUi();
