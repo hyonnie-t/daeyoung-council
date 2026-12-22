@@ -1344,7 +1344,7 @@ let _evId=null;
 let sCY=new Date().getFullYear(),sCM=new Date().getMonth(),sCS=null;
 let tCY=new Date().getFullYear(),tCM=new Date().getMonth(),tCS=null;
 let allFilt='전체',sq='';
-let _editId=null,_editStatus=null,_assignId=null,_delId=null,_bulk=null;
+let _editId=null,_editStatus=null,_editAss='',_assignId=null,_delId=null,_bulk=null;
 
 // ── 유틸 ──
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
@@ -1610,21 +1610,34 @@ async function fbLoad(){
     const fbArr=Object.values(data).filter(t=>t&&t.id);
     if(!fbArr.length)return false;
     tasks=fbArr.map(migrate);
+    ASS_PEND={};setAssPend(''); // 화면이 서버 값으로 바뀌었으니 «아직 못 보낸 담당자»도 없다
     saveLocal();
     return true;
   }catch(e){console.warn('FB load 실패:',e);return false;}
 }
 // 업무 저장: 통째로 PUT하면 다른 사람이 방금 한 완료 체크(doneBy)를 덮어쓰므로
 // doneBy는 빼고 나머지 필드만 PATCH한다. doneBy는 fbSetDone으로 사람별 키에만 쓴다.
-// keepAss: 담당자를 안 바꾼 저장이면 담당자 칸도 뺀다(낡은 화면에서 저장해도 방금 빠진 사람이 되살아나지 않게, 2026-12-22)
-async function fbPut(t,keepAss){
+// 담당자 칸도 평소에는 뺀다(낡은 화면에서 저장해도 방금 빠진 사람이 되살아나지 않게). 담당자를 정하거나 바꾼 저장만 fbPut(t,true)로 부른다.
+// 그 저장이 실패하면 ASS_PEND에 남아, 다음에 그 업무를 저장할 때 담당자 칸도 같이 보낸다(2026-12-22)
+const ASS_PEND_KEY='daeyoung_ass_pend';
+let ASS_PEND={}; // {업무 id: 저장 번호} — 담당자를 바꿨지만 서버에 저장됐다는 답을 아직 못 받은 업무. 새로 등록한 업무는 번호가 'new'로 시작
+try{ASS_PEND=JSON.parse(localStorage.getItem(ASS_PEND_KEY)||'{}')||{};}catch(e){}
+function setAssPend(id,no){
+  if(no)ASS_PEND[id]=no;else delete ASS_PEND[id];
+  try{localStorage.setItem(ASS_PEND_KEY,JSON.stringify(ASS_PEND));}catch(e){}
+}
+const isNewPend=id=>String(ASS_PEND[id]||'').startsWith('new');
+async function fbPut(t,assChg){ // assChg: true(담당자 바꿈) / 'new'(새 업무 등록)
+  if(assChg)setAssPend(t.id,(assChg==='new'||isNewPend(t.id)?'new':'')+Date.now()+Math.random());
+  const pend=ASS_PEND[t.id];
   try{
     const {doneBy,...rest}=t;
-    if(keepAss)['assignee','assignees','allAssignees','dept'].forEach(k=>delete rest[k]);
+    if(!pend)['assignee','assignees','allAssignees','dept'].forEach(k=>delete rest[k]);
     rest.eventId=t.eventId||null; // 행사 연결 해제 시 서버에서도 지워지게
     rest.eventIds=t.eventIds&&t.eventIds.length?t.eventIds:null;
     const r=await fetch(FB+'/tasks/'+t.id+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(rest)});
     if(!r.ok)throw new Error(r.status);
+    if(pend&&ASS_PEND[t.id]===pend)setAssPend(t.id); // 그 사이 담당자를 또 바꿨으면 번호가 달라 그대로 둔다
   }catch(e){console.warn('FB put 실패:',e);toast('⚠️ 서버 저장 실패 — 인터넷 연결을 확인해주세요');}
 }
 async function fbSetDone(id,name,val){
@@ -2433,7 +2446,7 @@ function submitTask(){
   const ass=[name,...cws];
   const evIds=getEvPick('fEv');
   const t=newTask({title,assignees:ass,evIds,deadline:document.getElementById('fDeadline').value,memo:document.getElementById('fMemo').value.trim(),subtasks:subs});
-  tasks.push(t);saveLocal();fbPut(t);
+  tasks.push(t);saveLocal();fbPut(t,'new');
   logAct('add',t,{at:t.createdAt,who:name});
   toast('✅ '+ass.join(', ')+'에게 업무 등록!');
   ['fTitle','fMemo','fDeadline'].forEach(id=>{document.getElementById(id).value='';});
@@ -2629,7 +2642,7 @@ function brkReg(){
     list.push(newTask({title,assignees:who?[who]:[],dept:gd(who||name),evIds:[BRK.evId],deadline:r.querySelector('.brk-due').value}));
   }
   // 건별 저장(배열 통째 PUT 금지 — 동시에 등록하는 다른 사람 데이터를 지우는 레이스컨디션이 있었다)
-  list.forEach(t=>{tasks.push(t);fbPut(t);logAct('add',t,{at:t.createdAt,who:name});});
+  list.forEach(t=>{tasks.push(t);fbPut(t,'new');logAct('add',t,{at:t.createdAt,who:name});});
   saveLocal();
   BRK=null;
   closeMov('brkMov');
@@ -2713,50 +2726,49 @@ function selfAssign(id){
   if(!name){toast('먼저 내 이름을 선택해주세요');return;}
   const t=tasks.find(x=>x.id===id);if(!t)return;
   t.assignee=name;t.assignees=[name];t.dept=gd(name);
-  saveLocal();fbPut(t);refresh();
+  saveLocal();fbPut(t,true);refresh();
   toast('✅ '+name+'이(가) "'+t.title+'" 담당자로 배정됐어요');
 }
 
 // ── 내 업무 아님: 나만 담당자에서 빼기. 혼자였다면 미배정이 돼서 '내가 할게요' 목록에 뜬다 ──
 // 화면에 있던 담당자 목록을 그대로 쓰면 방금 빠진 다른 친구가 되살아나므로, 서버의 최신 업무를 읽어 내 이름만 뺀다(2026-12-22).
-// 저장이 된 뒤에만 화면을 바꾼다. 성공하면 true.
+// 업무 전체를 ETag 조건부(if-match)로 한 번에 저장한다: 읽은 뒤에 누가 담당자·완료 체크·메모를 바꿨으면 412로 막혀 다시 읽는다.
+// 담당자 칸과 상태를 나눠 저장하면 뒤쪽만 실패했을 때 migrate가 빠진 사람을 되살린다. 저장이 된 뒤에만 화면을 바꾼다. 성공하면 true.
 async function dropMe(id){
   const name=myName();
   if(!tasks.some(x=>x.id===id)||!name||_dropBusy)return false;
   _dropBusy=true;refresh();
   let ok=false,msg='';
   try{
-    let srv,etag,w;
-    const jh={'Content-Type':'application/json'},aUrl=FB+'/tasks/'+id+'/assignees.json';
-    for(let i=0;i<6;i++){
-      // 담당자 칸의 ETag를 먼저 받고 업무를 읽는다: 그 사이나 뒤에 누가 담당자를 바꿨으면 아래 if-match 쓰기가 412로 막혀 다시 읽는다
-      const g=await fetch(aUrl,{headers:{'X-Firebase-ETag':'true'}});
-      if(!g.ok)throw new Error(g.status);
-      etag=g.headers.get('ETag');
-      const r=await fetch(FB+'/tasks/'+id+'.json');
+    const url=FB+'/tasks/'+id+'.json';
+    let t=null,left=[],was=false,saved=false,srv=null;
+    for(let i=0;i<6&&!saved;i++){
+      const r=await fetch(url,{headers:{'X-Firebase-ETag':'true'}});
       if(!r.ok)throw new Error(r.status);
-      srv=await r.json();
-      if(!srv)break;
-      const cur=assOf(migrate({...srv}));
-      if(!cur.includes(name))break;
-      w=await fetch(aUrl,{method:'PUT',headers:etag?{...jh,'if-match':etag}:jh,body:JSON.stringify(cur.filter(n=>n!==name))});
-      if(w.status!==412)break;
+      const etag=r.headers.get('ETag');srv=await r.json();
+      // 등록이 아직 서버에 안 간 업무면 이 화면의 내용을 바탕으로 저장한다. 그 밖에 서버에 없으면 지워진 업무다
+      const base=(!srv||!srv.title)&&isNewPend(id)?{...tasks.find(x=>x.id===id),...srv}:srv;
+      t=base?migrate({...base}):null;
+      was=!!t&&assOf(t).includes(name);
+      if(!was)break;
+      left=assOf(t).filter(n=>n!==name);
+      t.assignees=left;t.assignee=left[0]||'미지정';
+      if(left.length)t.dept=gd(left[0]);
+      derive(t);
+      if(!etag)throw new Error('ETag 없음'); // 조건 없이 통째로 쓰면 남의 완료 체크를 지울 수 있다
+      const w=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','if-match':etag},body:JSON.stringify(t)});
+      if(w.ok)saved=true;
+      else if(w.status!==412)throw new Error(w.status);
     }
-    if(w&&!w.ok)throw new Error(w.status);
-    if(!srv){tasks=tasks.filter(x=>x.id!==id);saveLocal();ok=true;msg='이미 지워진 업무예요';}
+    if(was&&!saved)throw new Error('412 반복');
+    if(!t){tasks=tasks.filter(x=>x.id!==id);msg='이미 지워진 업무예요';}
     else{
-      const t=migrate(srv),was=assOf(t).includes(name),left=assOf(t).filter(n=>n!==name);
-      if(was){
-        t.assignees=left;t.assignee=left[0]||'미지정';
-        if(left.length)t.dept=gd(left[0]);
-        derive(t);
-        const p=await fetch(FB+'/tasks/'+id+'.json',{method:'PATCH',headers:jh,body:JSON.stringify({assignee:t.assignee,dept:t.dept||'',status:t.status,completedAt:t.completedAt||null})});
-        if(!p.ok)throw new Error(p.status);
-        logAct('drop',t,{who:name});gasLog(t);
-      }
-      tasks=tasks.map(x=>x.id===id?t:x);saveLocal();
-      ok=true;msg=left.length||!was?'✅ 담당자에서 빠졌어요':'✅ 담당자에서 빠졌어요 — 미배정 업무로 옮겨졌어요';
+      if(saved||srv)setAssPend(id); // 화면이 서버 값과 같아졌다
+      if(saved){logAct('drop',t,{who:name});gasLog(t);}
+      tasks=tasks.map(x=>x.id===id?t:x);
+      msg=left.length||!was?'✅ 담당자에서 빠졌어요':'✅ 담당자에서 빠졌어요 — 미배정 업무로 옮겨졌어요';
     }
+    saveLocal();ok=true;
   }catch(e){console.warn('담당 빼기 실패:',e);msg='⚠️ 저장하지 못했어요 — 인터넷 연결을 확인하고 다시 눌러 주세요';}
   _dropBusy=false;if(ok)_triAsk=null;
   refresh();toast(msg);
@@ -2803,8 +2815,10 @@ function openEdit(id){
   document.getElementById('mAssigneePanel').style.display='none';
   document.getElementById('mAssigneeArrow').textContent='변경하기 ▼';
   buildMAssigneeCBs(ass);
+  _editAss=mAssSel().join('|');
   document.getElementById('editMov').classList.add('open');
 }
+function mAssSel(){return [...document.querySelectorAll('.me-cb:checked')].map(x=>x.value);}
 function saveEdit(){
   const t=tasks.find(x=>x.id===_editId);if(!t)return;
   t.title=document.getElementById('mTi').value.trim()||t.title;
@@ -2819,8 +2833,8 @@ function saveEdit(){
   const panel=document.getElementById('mAssigneePanel');
   let assChg=false;
   if(panel&&panel.style.display!=='none'){
-    const sel=[...document.querySelectorAll('.me-cb:checked')].map(x=>x.value);
-    if(sel.length){assChg=true;t.assignees=sel;t.assignee=sel[0];t.dept=gd(sel[0]);}
+    const sel=mAssSel();
+    if(sel.length&&sel.join('|')!==_editAss){assChg=true;t.assignees=sel;t.assignee=sel[0];t.dept=gd(sel[0]);}
   }
   const doneWrites=[];
   if(isPer(t)){
@@ -2840,7 +2854,7 @@ function saveEdit(){
     if(_editStatus==='예정')(t.subtasks||[]).forEach(s=>s.done=false);
     t.status=_editStatus;
   }
-  saveLocal();fbPut(t,!assChg);gasLog(t);
+  saveLocal();fbPut(t,assChg);gasLog(t);
   doneWrites.forEach(([n,at])=>fbSetDone(t.id,n,at).catch(()=>toast('⚠️ 서버 저장 실패 — 인터넷 연결을 확인해주세요')));
   logAct('edit',t);logDoneWrites(t,doneWrites);
   closeMov('editMov');refresh();
@@ -2864,7 +2878,7 @@ function saveAssign(){
   const t=tasks.find(x=>x.id===_assignId);
   if(!t||!sel.length){toast('담당자를 선택해주세요');return;}
   t.assignees=sel;t.assignee=sel[0];t.dept=gd(sel[0]);
-  saveLocal();fbPut(t);closeMov('assignMov');refresh();
+  saveLocal();fbPut(t,true);closeMov('assignMov');refresh();
   logAct('assign',t,{to:sel.join(', ')});
   toast('✅ '+sel.join(', ')+' 배정 완료');
 }
@@ -2931,8 +2945,8 @@ function renderDash(){
     const d=dU(effDeadline(t));
     return isUA(t)||(d!==null&&d<=3);
   }).sort((a,b)=>{
-    // 기한이 지났는데 담당자가 없는 것(학생이 «내가 한 일이 아니에요»로 빠진 일) → 오늘·임박 → 최근에 지난 것 → 오래 지난 것 → 마감 없는 미배정 순
-    const k=t=>{const d=dU(effDeadline(t));if(d!==null&&d<0&&isUA(t))return -1;return d===null?1e6:d>=0?d:1000+(-d);};
+    // 기한이 지났는데 담당자가 없는 것(학생이 «내가 한 일이 아니에요»로 빠진 일) → 오늘·임박 → 최근에 지난 것 → 오래 지난 것 → 마감 없는 미배정 순. 보류는 담당자가 없어도 맨 위로 올리지 않는다
+    const k=t=>{const d=dU(effDeadline(t));if(d!==null&&d<0&&isUA(t)&&t.status!=='보류')return -1;return d===null?1e6:d>=0?d:1000+(-d);};
     return k(a)-k(b);
   });
   document.getElementById('todoN').textContent=todo.length?todo.length+'건':'';
@@ -3242,7 +3256,7 @@ function saveBulk(sel){
     const t=tasks.find(x=>x.id===id);if(!t)return;
     const next=[...new Set([...assOf(t).filter(x=>x!==from),...sel])];
     t.assignees=next;t.assignee=next[0];t.dept=gd(next[0]);
-    derive(t);fbPut(t);n++;
+    derive(t);fbPut(t,true);n++;
     logAct('assign',t,{to:sel.join(', ')});
   });
   saveLocal();closeMov('assignMov');
@@ -3366,7 +3380,7 @@ function bindStatic(){
     setEvIds(t,tEvs);derive(t);
     tasks.push(t);saveLocal();
     logAct('add',t,{at:t.createdAt,who:'선생님'});
-    fbPut(t).then(()=>{
+    fbPut(t,'new').then(()=>{
       renderDash();
       renderTEvents();
       renderTStu();
