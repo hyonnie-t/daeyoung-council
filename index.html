@@ -695,7 +695,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 /* 큰 칸(가장 급한 일 하나) */
 .big-task{background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:var(--space-3);box-shadow:var(--sh2);margin-bottom:var(--space-3)}
 .big-task.red{border-color:var(--danger)}.big-task.warn{border-color:#f08c00}.big-task.ok{border-color:var(--accent3)}.big-task.gray{border-color:var(--border)}
-.big-task .cheer{margin:0 0 var(--space-3)}
+.big-task .cheer{margin:0 0 var(--space-3)}.big-task.ok .cheer{margin:0}
 .bt-ti{font-size:20px;font-weight:800;line-height:1.35;margin:var(--space-2) 0 var(--space-1)}
 .bt-sub{font-size:14px;color:var(--text2)}
 .bt-act{display:grid;grid-template-columns:2fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}
@@ -706,7 +706,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .bt-done:active,.bt-more:active{transform:scale(.97)}
 /* 알약(마감·상태) */
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:2px var(--space-2);border-radius:12px;background:var(--surface2);color:var(--text2);white-space:nowrap}
-.pill.red{background:#fff0f0;color:var(--danger)}.pill.warn{background:#fff4e6;color:#b35c00}.pill.ok{background:#ebfbee;color:#2b8a3e}.pill.gray{background:var(--surface2);color:var(--text2)}
+.pill.red{background:#fff0f0;color:var(--danger)}.pill.warn{background:#fff4e6;color:#9c4a00}.pill.ok{background:#ebfbee;color:#237032}.pill.gray{background:var(--surface2);color:var(--text2)}
 /* 그다음·끝낸 일 줄 */
 .sec{display:flex;align-items:center;gap:var(--space-2);font-size:14px;font-weight:800;color:var(--text2);margin:var(--space-2) 0}
 .sec-n{font-size:12px;font-weight:700;padding:1px var(--space-2);border-radius:10px;background:#e7f5ff;color:#1864ab}
@@ -756,7 +756,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .det-sub{font-size:13px;color:var(--text2);margin-bottom:var(--space-2)}
 .det-box{background:var(--surface2);border-radius:10px;padding:var(--space-2) var(--space-3);font-size:14px;margin-bottom:var(--space-2)}
 .det-done{display:block;width:100%;min-height:48px;margin:var(--space-2) 0;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
-.det-done.undo{background:#ebfbee;color:#2b8a3e;border:1px solid #b2f2bb}
+.det-done.undo{background:#ebfbee;color:#237032;border:1px solid #b2f2bb}
 .det-memo{font-size:14px;color:var(--text2);line-height:1.6;white-space:pre-wrap;margin:var(--space-2) 0}
 .det-sec{font-size:13px;font-weight:800;color:var(--text2);margin:var(--space-3) 0 var(--space-1)}
 .det-act{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
@@ -883,7 +883,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   <div class="ah">
     <h2 id="sHdr">학생 모드</h2>
     <span class="hbadge" id="sBadge"></span>
-    <button type="button" class="hd-chip" id="ckChip" data-action="ckOpen" style="display:none" aria-label="오늘의 출석">📌 <span id="ckChipN">0</span>일<i class="hd-dot" id="ckChipDot" hidden></i></button>
+    <button type="button" class="hd-chip" id="ckChip" data-action="ckOpen" style="display:none" aria-label="오늘의 출석">📌 <span id="ckChipN">출석</span><i class="hd-dot" id="ckChipDot" hidden></i></button>
     <button type="button" class="hd-ic" id="ntcBtn" data-action="ntcOpen" style="display:none" aria-label="공지 보기">📢<i class="hd-dot" id="ntcDot" hidden></i></button>
   </div>
   <nav class="bnav" id="sTnav" aria-label="학생 메뉴">
@@ -2247,8 +2247,8 @@ function renderMyTasks(){
       '<div class="bt-act"><button type="button" class="bt-done" '+doneBtnAttr(top)+'>✓ 다 했어요</button><button type="button" class="bt-more" data-action="taskDet" data-id="'+top.id+'">자세히</button></div></div>'+cheer;
   }else{
     // 남은 일이 0개면 큰 칸에 응원 문구(맡은 업무가 하나도 없으면 문구 은행이 빈 글을 줘서 안내 글로)
-    h+='<div class="big-task ok">'+(cheer||'<div class="cheer good">아직 맡은 업무가 없어요. 아래 ＋로 새 업무를 등록할 수 있어요.</div>')+
-      '<div class="bt-act"><button type="button" class="bt-more" data-action="plusOpen">＋ 새 업무 등록</button></div></div>';
+    // 등록 단추는 아래 가운데 ＋ 하나뿐(계획 «끝난 기준»)이라 여기엔 안내 글만
+    h+='<div class="big-task ok">'+(cheer||'<div class="cheer good">아직 맡은 업무가 없어요. 아래 ＋로 새 업무를 등록할 수 있어요.</div>')+'</div>';
   }
   h+='</div><div class="my-list">';
   const rest=order.slice(1).concat(held);
@@ -2315,7 +2315,7 @@ function ckChip(){
   chip.style.display=name?'':'none';
   if(!name)return;
   const n=st&&st.dates?Object.keys(st.dates).length:null;
-  document.getElementById('ckChipN').textContent=n===null?'·':n;
+  document.getElementById('ckChipN').textContent=n===null?'출석':n+'일'; // 못 불러왔으면(오프라인 등) 숫자 대신 «출석»
   document.getElementById('ckChipDot').hidden=!(st&&st.dates&&!st.dates[todayStr()]);
   chip.setAttribute('aria-label','오늘의 출석 · 누적 '+(n===null?'불러오는 중':n+'일')+(st&&st.dates&&!st.dates[todayStr()]?' · 오늘 아직 안 찍음':''));
 }
