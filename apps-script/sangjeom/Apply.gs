@@ -406,7 +406,8 @@ function apJudgePost_(data) {
   const g = apJudgeGate_(data);
   if (g.err) return g.err;
   const j = g.judge, on = apJudgeScreenStages_(j);
-  const apps = apRows_().rows.filter(function (r) { return apJudgeSees_(j, r); }).map(apJudgeApp_);
+  // 화면에서 매길 단계가 없으면(1차만 종이로) 지원자 이름도 안 준다
+  const apps = on.length ? apRows_().rows.filter(function (r) { return apJudgeSees_(j, r); }).map(apJudgeApp_) : [];
   const mine = apScoreRows_().rows.filter(function (r) { return String(r[APS.JID]) === j.id && on.indexOf(String(r[APS.STAGE])) >= 0; }).map(apScoreView_);
   return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(j), stages: AP_STAGES.filter(function (s) { return on.indexOf(s.id) >= 0; }), rows: apps, mine: mine,
     papers: j.paper !== false ? apJudgePapers_(apps) : {} });

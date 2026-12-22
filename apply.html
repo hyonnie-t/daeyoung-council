@@ -712,7 +712,7 @@ async function mockCall(b){
   const cleanSc=(st,raw)=>{if(!raw||typeof raw!=='object')return null;const sc={};for(const it of st.items){const n=Number(raw[it.id]);if(!Number.isInteger(n)||n<1||n>it.max)return null;sc[it.id]=n}return sc};
   if(A==='apJudge'||A==='apJudgeScore'){
     const j=jOf(b.jkey);if(!j)return {ok:false,error:'no_auth'};
-    if(A==='apJudge')return {ok:true,now:Date.now(),judge:pub(j),stages:MOCK_STAGES.filter(s=>jScreen(j).includes(s.id)),rows:d.rows.filter(r=>jSees(j,r)).map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id&&jScreen(j).includes(x.stage)).map(sv),
+    if(A==='apJudge')return {ok:true,now:Date.now(),judge:pub(j),stages:MOCK_STAGES.filter(s=>jScreen(j).includes(s.id)),rows:d.rows.filter(r=>jScreen(j).length&&jSees(j,r)).map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id&&jScreen(j).includes(x.stage)).map(sv),
       papers:Object.fromEntries(d.rows.filter(r=>dutyOf(j).paper&&jSees(j,r)&&d.papers&&d.papers[r.sid]).map(r=>[r.sid,{form:d.papers[r.sid].form,pages:d.papers[r.sid].pages}]))};
     const st=MOCK_STAGES.find(t=>t.id===b.stage);const sc=st&&cleanSc(st,b.scores);if(!sc)return {ok:false,error:'bad_input'};
     const a=d.rows.find(r=>r.id===b.app);if(!a||!jSees(j,a)||!jScreen(j).includes(st.id))return {ok:false,error:'not_found'}; // 불합격은 심사위원판에서도 뺌(2026-12-04, Apply.gs apOpinionHidden_)
@@ -2001,6 +2001,7 @@ function paperEntrySection(){
 function renderPaperEntry(){
   const box=document.getElementById('peBox');if(!box)return;
   const st=peStage(),js=peJudges();if(!js.some(j=>j.id===PE.judge))PE.judge='';
+  peDropGone();
   const items=peItems(st),rows=PE.judge?peRows():[];
   box.innerHTML=`<div class="filters">
       <label class="visually-hidden" for="peS">심사 단계</label><select id="peS">${BOARD.stages.map(s=>`<option value="${esc(s.id)}" ${s.id===st.id?'selected':''}>${esc(s.label)}</option>`).join('')}</select>
@@ -2013,6 +2014,11 @@ function renderPaperEntry(){
       return `<tr data-pe="${esc(r.id)}"${d?' class="dirty"':''}><td>${n?'<b>'+esc(n.no)+'</b> ':PE.num?'<span class="muted">번호 없음</span> ':''}${esc(r.name)} <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.d1)}${r.status==='불합격'?' · 불합격':''}</span></td>${items.map(it=>`<td><input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-pi="${esc(it.id)}" data-max="${it.max}" aria-label="${esc(r.name)} ${esc(it.label)}" value="${esc(String(v.scores[it.id]??''))}"></td>`).join('')}<td data-psum>${peSum(v.scores,items)}</td><td><input type="text" class="pm" maxlength="300" data-pmemo aria-label="${esc(r.name)} 메모" value="${esc(v.memo||'')}"></td></tr>`}).join('')||`<tr><td colspan="${items.length+3}" class="empty">지원자가 없어요</td></tr>`}</tbody></table></div>
     <div class="row pebar"><button type="button" class="btn" data-act="peSave">저장</button><span class="muted" id="peMsg" role="status"></span></div>`:'<p class="muted" style="margin-top:var(--space-2)">종이로 채점한 심사위원을 고르면 점수 넣는 표가 나와요.</p>'}`;
   peMsg();
+}
+// 적던 중에 보관·취소되거나 맡은 부서가 바뀌어 표에서 사라진 학생의 초안은 뺀다(남으면 서버가 묶음 전체를 거절해 다른 학생 점수까지 못 넣는다)
+function peDropGone(){
+  if(!PE.judge)return;const ids=new Set(peRows().map(r=>r.id)),gone=peMine().filter(k=>!ids.has(k.split('|')[2]));
+  if(!gone.length)return;gone.forEach(k=>delete PE.draft[k]);toast('목록에서 빠진 지원자 '+gone.length+'명의 저장 안 한 점수는 뺐어요.');
 }
 const peSum=(sc,items)=>items.every(it=>sc[it.id])?items.reduce((a,it)=>a+sc[it.id],0):'–';
 const peMine=()=>Object.keys(PE.draft).filter(k=>k.startsWith(PE.judge+'|'+peStage().id+'|'));
@@ -2037,7 +2043,7 @@ async function peSave(btn){
   if(gone&&!await ask('점수 '+gone+'명 몫을 지울까요?','<p>모두 비운 줄이 있어요. '+esc(j.name)+'의 '+esc(st.label)+' 점수가 그 학생에게서 지워져요.</p>','지우고 저장',true))return;
   btn.disabled=true;document.querySelectorAll('#peBox input,#peBox select').forEach(x=>{x.disabled=true});
   const r=await call({action:'apAdminScores',key:KEY,judge:jid,stage:st.id,list},60000);
-  if(!r.ok){btn.disabled=false;document.querySelectorAll('#peBox input,#peBox select').forEach(x=>{x.disabled=false});toast('저장하지 못했어요. 적은 점수는 그대로 있어요. '+errText(r.error));return}
+  if(!r.ok){btn.disabled=false;document.querySelectorAll('#peBox input,#peBox select').forEach(x=>{x.disabled=false});toast('저장하지 못했어요. 적은 점수는 그대로 있어요. '+(r.error==='not_found'?'그사이 빠진 지원자가 있어요. 위 «새로고침»을 누른 뒤 다시 저장해 주세요.':errText(r.error)));return}
   keys.forEach(k=>delete PE.draft[k]);BOARD.scores=r.scores;
   renderPaperEntry();renderScores();toast(j.name+' · '+st.label+' '+list.length+'명 저장했어요.');
 }
@@ -2240,7 +2246,7 @@ document.addEventListener('click',async e=>{
   if(act==='cancelEdit'){EDIT=null;renderStudent();return}
   if(act==='again'){renderStudent();window.scrollTo(0,0);return}
   if(act==='reload')return loadBoard();
-  if(act==='aOut'){adminOut('');return}
+  if(act==='aOut'){const n=Object.keys(PE.draft).length;if(n&&!await ask('저장 안 한 종이 점수가 '+n+'줄 있어요','<p>지금 나가면 적은 점수가 지워져요.</p>','지우고 나가기',true))return;adminOut('');return}
   if(act==='toggleOpen'){
     const to=!BOARD.open;
     if(!await ask(to?'신청을 열까요?':'신청을 닫을까요?',to?'<p>학생들이 바로 낼 수 있어요. 마감('+esc(DEADLINE_TEXT)+')이 지나면 열어 둬도 받지 않아요.</p>':'<p>닫으면 학생이 새로 내거나 고칠 수 없어요. 다시 열 수 있어요.</p>',to?'열기':'닫기'))return;

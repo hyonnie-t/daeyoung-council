@@ -410,7 +410,7 @@ ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'a
   ok('맡은 일 고치기: 이상한 값 거부', [{ stages: [], dept: '', paper: false }, { stages: ['x'], dept: '', paper: false }, { stages: ['talk'], dept: '없는부', paper: false }, { stages: ['talk'], dept: '' }].every(d => duty(kid.judge.id, d).error === 'bad_input'));
   ok('맡은 일 고치기: 번호 그대로, 바로 반영', duty(kid.judge.id, { stages: ['talk'], dept: '', paper: false }).ok && see(kid).stages.map(s => s.id).join() === 'talk');
   duty(kid.judge.id, { stages: ['doc'], dept: '', paper: false });
-  ok('맡은 일: 1차만 + 지원서 안 봄이면 화면 단계 없음', see(kid).ok && see(kid).stages.length === 0);
+  ok('맡은 일: 1차만 + 지원서 안 봄이면 화면 단계 없음', see(kid).ok && see(kid).stages.length === 0 && see(kid).rows.length === 0);
   const old = add('옛화면', {});
   ok('옛 화면으로 더하면 모든 단계·지원서 안 보임', old.ok && old.judge.stages.length === 3 && old.judge.paper === false);
   const jp = JSON.parse(props.APPLY_2027_JUDGES);
