@@ -2155,7 +2155,10 @@ const CHEER={
   clear:['내 몫은 전부 끝났어요. 정말 수고했어요 🎉','남은 업무가 없어요! 친구가 도움이 필요한지 물어봐도 좋겠어요.'],
   steady:['남은 업무는 {n}개예요. 마감이 멀어도 하나씩 미리 해둬요.','아직 {n}개 남았어요. 시간 있을 때 하나만 끝내둬요.']
 };
-const _cheerMem={},_cheerBusy=new Set();
+const CHEER_WAIT=6000,CHEER_LATE=60000; // 6초 안에 오면 바로 바꾸고, 늦게 오면(60초까지) 저장만 해 두었다가 다음에 열 때 보여준다
+const _cheerMem={},_cheerTried=new Set();let _cheerNow='';
+// 말투 번호 0·1·2(질문형/짧은 권유/응원 한마디). 학생+날짜로 정하고, 서버에는 이 숫자만 보낸다(이름은 안 보냄)
+function cheerTone(seed){let h=0;for(const c of seed+'tone')h=(h*31+c.charCodeAt(0))>>>0;h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;return ((h^(h>>>16))>>>0)%3;} // 뒤의 두 번 곱하기는 섞기(없으면 셋 중 하나로 쏠린다)
 function cheerPick(key,n,seed){
   const b=CHEER[key];let h=0;
   for(const c of seed+key)h=(h*31+c.charCodeAt(0))>>>0;
@@ -2174,28 +2177,31 @@ function cheerHtml(name,all,nOver,nSoon,nLeft){
   else if(nSoon)parts.push(cheerPick('soon',nSoon,seed));
   if(!nOver&&!nSoon)parts.push(!nLeft?cheerPick('clear',0,seed):idle>=3?cheerPick('idle',nLeft,seed):cheerPick('steady',nLeft,seed));
   const cls=nOver?'over':nSoon?'soon':(recent||!nLeft)?'good':'';
-  const ctx={over:nOver,soon:nSoon,left:nLeft,recent,idle:Math.min(idle,99)};
+  const ctx={over:nOver,soon:nSoon,left:nLeft,recent,idle:Math.min(idle,99),v:cheerTone(seed)};
   const key=name+'|'+todayStr()+'|'+JSON.stringify(ctx);
+  _cheerNow=key;
+  if(CHEER_URL&&!_cheerMem[key]&&!_cheerTried.has(key)){
+    try{const c=localStorage.getItem('cheer_'+key);if(c)_cheerMem[key]=c;}catch(e){}
+    if(!_cheerMem[key])cheerAI(key,ctx);
+  }
   const text=_cheerMem[key]||parts.join(' ');
-  if(CHEER_URL&&!_cheerMem[key])cheerAI(key,ctx);
   return '<div class="cheer '+cls+'"><span id="cheerTxt">'+esc(text)+'</span></div>';
 }
+// 같은 상황은 화면을 연 동안 한 번만 부른다(다시 그릴 때마다 부르면 AI 호출이 겹친다)
 async function cheerAI(key,ctx){
-  if(_cheerBusy.has(key))return;
-  try{const c=localStorage.getItem('cheer_'+key);if(c){_cheerMem[key]=c;return;}}catch(e){}
-  _cheerBusy.add(key);
+  _cheerTried.add(key);
+  const t0=Date.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),CHEER_LATE);
   try{
-    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
     const r=await fetch(CHEER_URL+(CHEER_URL.includes('?')?'&':'?')+'mode=cheer&'+new URLSearchParams(ctx),{signal:ac.signal});
-    clearTimeout(to);
     const d=await r.json();
     const tx=d&&typeof d.text==='string'?d.text.trim():'';
     if(!tx||tx.length>120)return;
-    _cheerMem[key]=tx;
     try{localStorage.setItem('cheer_'+key,tx);}catch(e){}
-    const el=document.getElementById('cheerTxt');if(el)el.textContent=tx;
+    if(Date.now()-t0>CHEER_WAIT)return; // 늦은 답: 읽던 문구를 바꾸지 않는다
+    _cheerMem[key]=tx;
+    const el=document.getElementById('cheerTxt');if(el&&_cheerNow===key)el.textContent=tx; // 그사이 이름·상황이 바뀌었으면 안 건드린다
   }catch(e){console.warn('응원 메시지 AI 실패(문구 은행 사용):',e);}
-  finally{_cheerBusy.delete(key);}
+  finally{clearTimeout(to);}
 }
 const sEvOpen=new Map();
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('ev-fold'))sEvOpen.set(d.dataset.evid,d.open);},true);
