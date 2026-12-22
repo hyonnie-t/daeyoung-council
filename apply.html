@@ -294,6 +294,7 @@ body.drawer-on .toast{z-index:30}
 .dsec{margin-bottom:var(--space-4)}.dsec h3{font-size:13px;color:var(--text3);margin:0 0 var(--space-2);font-weight:700}
 .dsec>summary{cursor:pointer;color:var(--accent);font-size:14px;min-height:32px;display:flex;align-items:center}
 .drawer .kv{display:grid;grid-template-columns:5.5rem 1fr;gap:var(--space-1) var(--space-2);font-size:15px;margin:0}.drawer .kv dt{color:var(--text3)}.drawer .kv dd{margin:0}
+.drawer .kv.dem{grid-template-columns:minmax(0,1fr) auto}.drawer .kv.dem dt{color:var(--text2)}.drawer .kv.demd{margin-top:var(--space-2);font-size:14px}
 .drawer .seg{display:flex}.drawer .seg button{flex:1}
 .drawer .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
 .drawer .ops{list-style:none;padding:0;margin:0 0 var(--space-2);display:grid;gap:var(--space-1);font-size:14px}
@@ -775,6 +776,8 @@ async function mockCall(b){
   // 선생님 기록(학번별)·작년 이력(가짜, 2026-11-26)
   d.notes=d.notes||{};
   const MOCK_HISTORY={'20408':[{year:2025,sid:'10408',gender:'남',dept:'자율질서부',result:'탈락',rec:'',demerit:'2',note:''}],'20519':[{year:2025,sid:'10519',gender:'여',dept:'홍보기획부',result:'선발',rec:'',demerit:'',note:''}]};
+  // 이알리미 벌점(가짜, 2026-12-22): 10101은 여러 건, 20408은 0점, 나머지는 조회 안 함
+  const MOCK_DEMERITS={'10101':{sum:5,at:'2026-12-22',list:[['03-19','지각',1],['04-02','지각',1],['06-29','수업 중 잡담·음식·잠',3]]},'20408':{sum:0,at:'2026-12-22',list:[]}};
   const noteOf=s=>d.notes[s]||(d.notes[s]={rec:'',paper:'',ops:[],at:0});
   const today=()=>new Date().toISOString().slice(0,10);
   // 종이 지원서(2026-12-04) — Apply.gs apAdminPaper*와 같은 규칙. 글은 가짜 db에, 그림은 이 탭 메모리(MOCK_IMG)에만
@@ -802,7 +805,7 @@ async function mockCall(b){
     else if(b.to!=null){if(!/^[12]\d{4}$/.test(b.to||'')||b.to===b.sid)return {ok:false,error:'bad_input'};if(d.papers[b.to])return {ok:false,error:'exists'};
       delete d.papers[b.sid];p.sid=b.to;p.check='';d.papers[b.to]=p;Object.keys(MOCK_IMG).forEach(k=>{if(k.startsWith(b.sid+':')){MOCK_IMG[b.to+k.slice(b.sid.length)]=MOCK_IMG[k];delete MOCK_IMG[k]}})}
     mockSave(d);return {ok:true,papers:pmap()}}
-  if(A==='apAdmin')return {ok:true,now:Date.now(),papers:pmap(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','최종 선발','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
+  if(A==='apAdmin')return {ok:true,now:Date.now(),demerits:MOCK_DEMERITS,papers:pmap(),open:d.open,accepting:d.open,rows:d.rows.map(r=>view(r,true)),statuses:['접수','서류 통과','최종 선발','보류','불합격','취소','보관'],judges:d.judges.map(pub),scores:d.scores.map(sv),stages:MOCK_STAGES,notes:d.notes,history:MOCK_HISTORY,tones:['좋음','보통','걱정'],teachers:d.teachers.map(tpub),targets:d.targets||{}};
   if(A==='apAdminNote'){
     if(!d.rows.some(x=>x.sid===b.sid))return {ok:false,error:'not_found'};
     if(b.rec!=null&&!['','확인','아님'].includes(b.rec))return {ok:false,error:'bad_input'};
@@ -1392,6 +1395,20 @@ const qLabel=Object.assign({},OLD_LABELS,Object.fromEntries(Object.keys(FORM).fl
 const NOTE0={rec:'',paper:'',ops:[],at:0};
 const noteOf=r=>(BOARD&&BOARD.notes&&BOARD.notes[r.sid])||NOTE0;
 const histOf=r=>(BOARD&&BOARD.history&&BOARD.history[r.sid])||[];
+/* 이알리미 벌점(2026-12-22, 출처: 효니 말 «관리자 화면 넣어주면 참고만 할게») — 심사판에만. 명단·신청서 복사에는 일부러 안 넣는다.
+ * 기록이 없으면 null(조회 안 함) — 0점과 다르게 보인다. 벌점 자료가 하나도 없으면(옛 서버) 칩·칸을 아예 안 그린다 */
+const demOn=()=>!!(BOARD&&BOARD.demerits&&Object.keys(BOARD.demerits).length);
+const demOf=r=>(demOn()&&BOARD.demerits[r.sid])||null;
+const demChip=r=>{if(!demOn())return '';const d=demOf(r);return d&&d.sum?`<span class="ach" title="이알리미 벌점 ${d.list.length}건(참고용)">벌점 ${d.sum}</span>`:`<span class="ach none">${d?'벌점 0':'벌점 —'}</span>`};
+function demSec(r){
+  if(!demOn())return '';const d=demOf(r);
+  if(!d)return '<section class="dsec"><h3>벌점 <span class="muted">· 참고용</span></h3><p class="muted">이알리미에서 조회하지 않은 학번이에요</p></section>';
+  const g={};d.list.forEach(x=>{const k=g[x[1]]||(g[x[1]]=[0,0]);k[0]++;k[1]+=x[2]});
+  const by=Object.keys(g).sort((a,b)=>g[b][1]-g[a][1]||g[b][0]-g[a][0]);
+  return `<section class="dsec"><h3>벌점 ${d.sum}점${d.list.length?' · '+d.list.length+'건':''} <span class="muted">· 참고용 · ${esc(d.at)} 이알리미 조회, 상점은 안 뺌</span></h3>
+    ${by.length?`<dl class="kv dem">${by.map(k=>`<dt>${esc(k)}</dt><dd>${g[k][0]}회 · ${g[k][1]}점</dd>`).join('')}</dl>
+    <details><summary>날짜별 보기</summary><dl class="kv demd">${d.list.map(x=>`<dt>${esc(x[0].replace('-','/'))}</dt><dd>${esc(x[1])} · ${x[2]}점</dd>`).join('')}</dl></details>`:'<p class="muted">받은 벌점이 없어요</p>'}</section>`;
+}
 const saysRec=r=>!!(r.answers&&r.answers.rec==='네');
 const isRec=r=>noteOf(r).rec==='확인';
 const recTodo=r=>saysRec(r)&&!noteOf(r).rec;
@@ -1540,7 +1557,7 @@ function apRow(r){
   return `<div class="arow st-${esc(r.status)}${DSEL===r.id?' sel':''}" data-open="${id}" role="button" tabindex="0" aria-label="${esc(r.name)} 열기">
     <span class="nm"><b>${esc(r.name)}</b>${nameOdd(r.name)?' <span class="bd dirty">이름 확인</span>':''}${r.cand?' <span class="bd cand">회장 후보</span>':''}<small>${esc(sub)}</small></span>
     <span class="wish">${esc(r.d1)}${r.d2?` <small>/ ${esc(r.d2)}</small>`:''} <small>· ${esc(roleShort(r.role)||'자리 없음')}</small></span>
-    <span class="achips">${recChip(r)}${paperChip(r)}${pChip(r)}${opChip(r)}</span>
+    <span class="achips">${recChip(r)}${paperChip(r)}${pChip(r)}${opChip(r)}${demChip(r)}</span>
     <span class="stc"><span class="stpill st-${esc(r.status)}">${esc(r.status)}</span></span>
   </div>`;
 }
@@ -1569,6 +1586,7 @@ function renderDrawer(){
         <label class="visually-hidden" for="ot-${sid}">평판</label><select id="ot-${sid}">${tones.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
         <label class="visually-hidden" for="ox-${sid}">의견</label><input id="ox-${sid}" maxlength="300" placeholder="들은 내용 한 줄">
         <button class="btn xs line">더하기</button></form></section>
+    ${demSec(r)}
     <section class="dsec"><h3>심사</h3>
       <div class="dctl"><label class="visually-hidden" for="st-${id}">심사 상태</label><select id="st-${id}" data-status="${id}">${BOARD.statuses.map(s=>`<option ${s===r.status?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
       <div class="dctl"><label class="visually-hidden" for="mm-${id}">심사 메모</label><input type="text" id="mm-${id}" maxlength="300" placeholder="심사 메모" value="${esc(r.memo)}"><button type="button" class="btn sm line" data-act="memo" data-id="${id}">메모 저장</button></div></section>
@@ -1894,7 +1912,7 @@ function renderGroups(){
   const rows=filtered();renderStatusBar();
   // 학생 한 줄씩 표로(2026-12-04). 빈 묶음은 숨겨 화면이 길어지지 않게 한다
   const gs=groupsOf(rows).filter(g=>g[1].length);
-  box.innerHTML=gs.length?`<div class="arow head" aria-hidden="true"><span>학생</span><span>지망 · 자리</span><span class="achips">추천 · 종이 · 의견</span><span>상태</span></div>`
+  box.innerHTML=gs.length?`<div class="arow head" aria-hidden="true"><span>학생</span><span>지망 · 자리</span><span class="achips">추천 · 종이 · 의견${demOn()?' · 벌점':''}</span><span>상태</span></div>`
     +gs.map(([name,list])=>`<div class="agrp">${esc(name)} <span class="muted">· ${list.length}명</span></div>${list.map(apRow).join('')}`).join('')
     :`<p class="empty">${VIEW.status?'«'+esc(VIEW.status)+'»인 학생이 없어요':'없어요'}</p>`;
 }
