@@ -1620,14 +1620,15 @@ async function fbLoad(){
 // 담당자 칸도 평소에는 뺀다(낡은 화면에서 저장해도 방금 빠진 사람이 되살아나지 않게). 담당자를 정하거나 바꾼 저장만 fbPut(t,true)로 부른다.
 // 그 저장이 실패하면 ASS_PEND에 남아, 다음에 그 업무를 저장할 때 담당자 칸도 같이 보낸다(2026-12-22)
 const ASS_PEND_KEY='daeyoung_ass_pend';
-let ASS_PEND={}; // {업무 id: 저장 번호} — 담당자를 바꿨지만 서버에 저장됐다는 답을 아직 못 받은 업무
+let ASS_PEND={}; // {업무 id: 저장 번호} — 담당자를 바꿨지만 서버에 저장됐다는 답을 아직 못 받은 업무. 새로 등록한 업무는 번호가 'new'로 시작
 try{ASS_PEND=JSON.parse(localStorage.getItem(ASS_PEND_KEY)||'{}')||{};}catch(e){}
 function setAssPend(id,no){
   if(no)ASS_PEND[id]=no;else delete ASS_PEND[id];
   try{localStorage.setItem(ASS_PEND_KEY,JSON.stringify(ASS_PEND));}catch(e){}
 }
-async function fbPut(t,assChg){
-  if(assChg)setAssPend(t.id,Date.now()+Math.random());
+const isNewPend=id=>String(ASS_PEND[id]||'').startsWith('new');
+async function fbPut(t,assChg){ // assChg: true(담당자 바꿈) / 'new'(새 업무 등록)
+  if(assChg)setAssPend(t.id,(assChg==='new'||isNewPend(t.id)?'new':'')+Date.now()+Math.random());
   const pend=ASS_PEND[t.id];
   try{
     const {doneBy,...rest}=t;
@@ -2445,7 +2446,7 @@ function submitTask(){
   const ass=[name,...cws];
   const evIds=getEvPick('fEv');
   const t=newTask({title,assignees:ass,evIds,deadline:document.getElementById('fDeadline').value,memo:document.getElementById('fMemo').value.trim(),subtasks:subs});
-  tasks.push(t);saveLocal();fbPut(t,true);
+  tasks.push(t);saveLocal();fbPut(t,'new');
   logAct('add',t,{at:t.createdAt,who:name});
   toast('✅ '+ass.join(', ')+'에게 업무 등록!');
   ['fTitle','fMemo','fDeadline'].forEach(id=>{document.getElementById(id).value='';});
@@ -2641,7 +2642,7 @@ function brkReg(){
     list.push(newTask({title,assignees:who?[who]:[],dept:gd(who||name),evIds:[BRK.evId],deadline:r.querySelector('.brk-due').value}));
   }
   // 건별 저장(배열 통째 PUT 금지 — 동시에 등록하는 다른 사람 데이터를 지우는 레이스컨디션이 있었다)
-  list.forEach(t=>{tasks.push(t);fbPut(t,true);logAct('add',t,{at:t.createdAt,who:name});});
+  list.forEach(t=>{tasks.push(t);fbPut(t,'new');logAct('add',t,{at:t.createdAt,who:name});});
   saveLocal();
   BRK=null;
   closeMov('brkMov');
@@ -2740,14 +2741,13 @@ async function dropMe(id){
   let ok=false,msg='';
   try{
     const url=FB+'/tasks/'+id+'.json';
-    let t=null,left=[],was=false,saved=false;
+    let t=null,left=[],was=false,saved=false,srv=null;
     for(let i=0;i<6&&!saved;i++){
       const r=await fetch(url,{headers:{'X-Firebase-ETag':'true'}});
       if(!r.ok)throw new Error(r.status);
-      const etag=r.headers.get('ETag'),srv=await r.json();
-      // 등록·담당자 변경이 아직 서버에 안 간 업무면 이 화면의 담당자를 기준으로 뺀다
-      const loc=ASS_PEND[id]?tasks.find(x=>x.id===id):null;
-      const base=loc?{...(srv||loc),assignee:loc.assignee,assignees:loc.assignees,dept:loc.dept}:srv;
+      const etag=r.headers.get('ETag');srv=await r.json();
+      // 등록이 아직 서버에 안 간 업무면 이 화면의 내용을 바탕으로 저장한다. 그 밖에 서버에 없으면 지워진 업무다
+      const base=(!srv||!srv.title)&&isNewPend(id)?{...tasks.find(x=>x.id===id),...srv}:srv;
       t=base?migrate({...base}):null;
       was=!!t&&assOf(t).includes(name);
       if(!was)break;
@@ -2763,7 +2763,8 @@ async function dropMe(id){
     if(was&&!saved)throw new Error('412 반복');
     if(!t){tasks=tasks.filter(x=>x.id!==id);msg='이미 지워진 업무예요';}
     else{
-      if(saved){setAssPend(id);logAct('drop',t,{who:name});gasLog(t);}
+      if(saved||srv)setAssPend(id); // 화면이 서버 값과 같아졌다
+      if(saved){logAct('drop',t,{who:name});gasLog(t);}
       tasks=tasks.map(x=>x.id===id?t:x);
       msg=left.length||!was?'✅ 담당자에서 빠졌어요':'✅ 담당자에서 빠졌어요 — 미배정 업무로 옮겨졌어요';
     }
@@ -3379,7 +3380,7 @@ function bindStatic(){
     setEvIds(t,tEvs);derive(t);
     tasks.push(t);saveLocal();
     logAct('add',t,{at:t.createdAt,who:'선생님'});
-    fbPut(t,true).then(()=>{
+    fbPut(t,'new').then(()=>{
       renderDash();
       renderTEvents();
       renderTStu();
