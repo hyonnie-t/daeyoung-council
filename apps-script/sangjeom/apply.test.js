@@ -211,6 +211,19 @@ pastSh.appendRow([2025, '10101', '다른이', '남', '알림부', '선발', '', 
 const adm2 = A({ action: 'apAdmin' });
 ok('작년 이력: 이름+학년 하나 오른 사람만', adm2.history['20901'] && adm2.history['20901'].length === 1 && adm2.history['20901'][0].result === '탈락' && adm2.history['20901'][0].sid === '10633');
 ok('작년 이력: 다른 학생엔 안 붙음', Object.keys(adm2.history).length === 1);
+// 이알리미 벌점(2026-12-22)
+ok('벌점: 탭이 없으면 빈 칸', adm2.demerits && Object.keys(adm2.demerits).length === 0);
+const demSh = ss.insertSheet('임원_벌점');
+demSh.appendRow(['학번', '벌점', '건수', '내역(JSON)', '조회일']);
+demSh.appendRow([20901, 4, 2, JSON.stringify([['03-19', '벌점시험항목', 1], ['04-02', '실내외 소란', 3]]), '2026-12-22']);
+demSh.appendRow(['10101', 0, 0, '[]', '2026-12-22']);
+demSh.appendRow(['10102', 9, 1, '깨진 글', '2026-12-22']);
+demSh.appendRow(['10103', 1, 1, '[null]', '2026-12-22']);
+demSh.appendRow(['10104', 1, 1, '[["03-19","지각","1점"]]', '2026-12-22']);
+const dm = A({ action: 'apAdmin' }).demerits;
+ok('벌점: 합계는 내역에서 셈, 숫자 학번도 됨', dm['20901'] && dm['20901'].sum === 4 && dm['20901'].list.length === 2 && dm['20901'].at === '2026-12-22');
+ok('벌점: 0점과 조회 안 함·깨진 내역 구분', dm['10101'] && dm['10101'].sum === 0 && !('10102' in dm) && !('10103' in dm) && !('10104' in dm));
+ok('벌점: 비밀번호 없으면 안 줌', !JSON.stringify(POST({ action: 'apAdmin', key: 'wrong-key' })).includes('벌점시험항목'));
 POST(base({ sid: '20902', name: '종이나', answers: { rec: '아니요' } }));
 ok('종이 묶음: 신청 안 한 학번 섞이면 거부', A({ action: 'apAdminPaper', set: { '20901': true, '20939': true } }).error === 'not_found');
 ok('종이 묶음: 값이 참·거짓 아니면 거부', A({ action: 'apAdminPaper', set: { '20901': 'yes' } }).error === 'bad_input');
@@ -222,8 +235,10 @@ r = A({ action: 'apAdminPaper', set: { '20902': false } });
 ok('종이 묶음: 지우기, 줄 수 그대로', r.ok && r.notes['20902'].paper === '' && sheets['임원_교사기록'].rows.length === nRows);
 const jv = J({ action: 'apJudge', jkey: re.code });
 ok('심사위원판엔 기록·이력이 안 감', jv.ok && !('notes' in jv) && !('history' in jv) && !JSON.stringify(jv).includes('성실함'));
+ok('심사위원판엔 벌점이 안 감', !('demerits' in jv) && !JSON.stringify(jv).includes('벌점시험항목'));
 const mine = POST({ action: 'apMine', sid: '20901', pin: '1234' });
 ok('학생 화면엔 기록이 안 감', mine.ok && !JSON.stringify(mine).includes('성실함') && !('note' in mine.app));
+ok('학생 화면엔 벌점이 안 감', !JSON.stringify(mine).includes('demerit') && !JSON.stringify(mine).includes('벌점시험항목'));
 
 /* 2026-11-30 선생님 의견 직접 넣기(?opinion=1)·학년별 목표 인원 */
 ok('선생님: 비밀번호 없으면 못 만듦', POST({ action: 'apAdminTeacher', op: 'add', list: [{ name: '2-9 담임', scope: '209' }] }).ok === false);
@@ -238,6 +253,7 @@ const c209 = tc.codes[0].code, cg1 = tc.codes[1].code, call_ = tc.codes[2].code;
 ok('선생님: 틀린 번호', O('zzzz-zzzz', { action: 'apOpinion' }).error === 'no_auth');
 ok('선생님: 심사 비밀번호로는 못 들어옴', POST({ action: 'apOpinion', okey: KEY }).error === 'no_auth');
 let ov = O(c209, { action: 'apOpinion' });
+ok('선생님 의견판엔 벌점이 안 감', ov.ok && !('demerits' in ov) && !JSON.stringify(ov).includes('벌점시험항목'));
 ok('선생님(반): 자기 반만 보임', ov.ok && ov.rows.length >= 1 && ov.rows.every(x => x.sid.startsWith('209')) && ov.teacher.name === '2-9 담임');
 ok('선생님: 심사 상태·메모·답·확인 번호·다른 의견 안 줌', ov.rows.every(x => !('status' in x) && !('memo' in x) && !('answers' in x) && !('pin' in x)) && !JSON.stringify(ov).includes('성실함') && !('notes' in ov));
 ov = O(cg1, { action: 'apOpinion' });
