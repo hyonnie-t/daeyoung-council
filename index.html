@@ -343,6 +343,21 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .tc-act{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px dashed var(--border)}
 .tc-act button{flex:1;min-width:88px;padding:var(--space-2) var(--space-1);border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
 .tc-act button.danger,.ev-row-act button.danger,.todo-act button.danger{color:#d64545}
+.tri .bt-done,.tri .bt-more{min-height:48px;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease-out}
+.tri .bt-done{background:var(--accent);color:#fff;border:none}
+.tri .bt-more{background:var(--surface2);border:1px solid var(--border)}
+.tri button:active{transform:scale(.97)}
+/* 기한 지난 내 일: 어떻게 됐는지 고르기(업무 카드, triHtml) */
+.tri{margin-top:var(--space-3)}
+.tri-q{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);font-size:14px;font-weight:700;margin-bottom:var(--space-2)}
+.tri-q button{flex:none;min-height:32px;padding:0 var(--space-2);border:none;background:none;color:var(--accent);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.tri .bt-done{width:100%}
+.tri-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-2)}
+.tri-2 .bt-more{font-size:14px;padding:var(--space-1) var(--space-2);color:var(--text)}
+.tri-2 .bt-done{font-size:14px;padding:var(--space-1) var(--space-2)}
+.tri-2 button:disabled{opacity:.6;cursor:default}
+.tri-note{font-size:14px;line-height:1.6;color:var(--text2)}
+@media(prefers-reduced-motion:no-preference){@keyframes triIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.tri.ask{animation:triIn .18s ease-out}}
 .bulk-open{width:100%;margin-bottom:var(--space-3);padding:var(--space-2);border-radius:9px;border:1px dashed var(--accent);background:var(--surface2);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
 .bk-row{display:flex;align-items:flex-start;gap:var(--space-2);padding:var(--space-2) var(--space-1);border-bottom:1px solid var(--border);cursor:pointer}
 .bk-row input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
@@ -698,10 +713,6 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .bt-sub{font-size:14px;color:var(--text2)}
 .bt-act{display:grid;grid-template-columns:2fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}
 .big-task.ok .bt-act{grid-template-columns:1fr;margin-top:0}
-.bt-done,.bt-more{min-height:48px;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease-out}
-.bt-done{background:var(--accent);color:#fff;border:none}
-.bt-more{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
-.bt-done:active,.bt-more:active{transform:scale(.97)}
 /* 알약(마감·상태) */
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:2px var(--space-2);border-radius:12px;background:var(--surface2);color:var(--text2);white-space:nowrap}
 .pill.red{background:#fff0f0;color:var(--danger)}.pill.warn{background:#fff4e6;color:#9c4a00}.pill.ok{background:#ebfbee;color:#237032}.pill.gray{background:var(--surface2);color:var(--text2)}
@@ -767,7 +778,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 /* 선생님: 처리할 것 3줄 · 행사 카드 · ＋ */
 #tView{padding-bottom:88px}
 .todo-row[role=button]{cursor:pointer;align-items:center;flex-wrap:nowrap;transition:background .15s}
-.todo-row .todo-main{flex:1;min-width:0}
+#tView .todo-row .todo-main{flex:1;min-width:0}
 .todo-row[role=button]:hover{background:#fafaff}
 .todo-go{font-size:20px;color:var(--text3);font-weight:700;padding:0 var(--space-1)}
 .todo-pri{min-height:40px;padding:0 var(--space-3);border-radius:10px;border:1px solid #c5c0fa;background:#f3f0ff;color:var(--accent);font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0}
@@ -1357,7 +1368,8 @@ function chip(ds,st,fallbackDate){
   return '';
 }
 function isUA(t){return !t.assignee||t.assignee===''||t.assignee==='미지정'||!t.assignees||t.assignees.length===0;}
-function migrate(t){if(!t.assignees){t.assignees=t.allAssignees&&t.allAssignees.length&&t.allAssignees[0]?t.allAssignees:(t.assignee&&t.assignee!=='미지정'?[t.assignee]:[]);}return derive(t);}
+// Firebase는 빈 배열을 지워서, 담당자가 모두 빠진 업무는 assignees 칸 없이 온다. assignee가 '미지정'이면 등록 때 명단(allAssignees)으로 되살리지 않는다(2026-12-22)
+function migrate(t){if(!t.assignees){t.assignees=t.assignee!=='미지정'&&t.allAssignees&&t.allAssignees.length&&t.allAssignees[0]?t.allAssignees:(t.assignee&&t.assignee!=='미지정'?[t.assignee]:[]);}return derive(t);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -1604,9 +1616,11 @@ async function fbLoad(){
 }
 // 업무 저장: 통째로 PUT하면 다른 사람이 방금 한 완료 체크(doneBy)를 덮어쓰므로
 // doneBy는 빼고 나머지 필드만 PATCH한다. doneBy는 fbSetDone으로 사람별 키에만 쓴다.
-async function fbPut(t){
+// keepAss: 담당자를 안 바꾼 저장이면 담당자 칸도 뺀다(낡은 화면에서 저장해도 방금 빠진 사람이 되살아나지 않게, 2026-12-22)
+async function fbPut(t,keepAss){
   try{
     const {doneBy,...rest}=t;
+    if(keepAss)['assignee','assignees','allAssignees','dept'].forEach(k=>delete rest[k]);
     rest.eventId=t.eventId||null; // 행사 연결 해제 시 서버에서도 지워지게
     rest.eventIds=t.eventIds&&t.eventIds.length?t.eventIds:null;
     const r=await fetch(FB+'/tasks/'+t.id+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(rest)});
@@ -1659,7 +1673,7 @@ async function fbDel(id){
 // ── 활동 로그 ──
 // Firebase activity/{푸시키}에 건별 POST. 배열을 통째로 쓰지 않으므로 동시에 기록해도 서로 덮어쓰지 않는다.
 // 항목: {at, who(한 사람), type, tid, title, name(완료 체크 대상), to(상태·배정 결과)}
-// type: done/undo(1인별 완료 체크·취소), add, edit, status, sub, assign, del
+// type: done/undo(1인별 완료 체크·취소), add, edit, status, sub, assign, drop(스스로 담당에서 빠짐), del
 let ACT_LOG=[],_actLoadedAt=0,_actWarned=false;
 function actor(){return document.getElementById('tView').style.display!=='none'?'선생님':myName();}
 function logAct(type,t,o){
@@ -1958,6 +1972,7 @@ function enterTeacher(n){
 }
 // 선생님 화면/비밀번호 화면에서 나가면 학생 화면(기본 화면)으로
 function goHome(){
+  closeMov('detMov'); // 선생님 자세히 창이 학생 화면 위에 남지 않게(2026-12-22)
   ['tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
   tLeave();
   T_PENDING_TAB=0;
@@ -1990,6 +2005,40 @@ const sFns=[renderMyTasks,()=>renderCal('s'),renderSDept];
 const tFns=[()=>{renderDash();renderTEvents();},renderTPeople,()=>renderCal('t'),null];
 
 // ── 카드 렌더 ──
+function myDoneOf(t,name){return isPer(t)?!!(t.doneBy||{})[name]:t.status==='완료';}
+function doneBtnAttr(t){return isPer(t)?'data-action="meDone" data-id="'+t.id+'"':'data-action="chgSt" data-id="'+t.id+'" data-status="완료"';}
+// 기한 지난 내 일은 «다 했어요» 하나만 있으면 자기가 안 한 일을 그냥 두게 된다(2026-12-22, 출처: 효니 말 «자기가 한 일 아니면 그냥 방치해두는 듯»).
+// 그래서 셋 중 하나를 고르게 한다: 내가 했어요(doneBtnAttr) / 내가 한 일이 아니에요(한 번 더 묻고 dropMe) / 아직 해야 해요(openEdit, 마감 칸으로).
+let _triAsk=null,_dropBusy=false; // _triAsk: «내가 한 일이 아니에요»를 눌러 확인을 기다리는 «업무 id|이름»
+function triOn(t,name){
+  const d=dU(effDeadline(t));
+  return !!name&&d!==null&&d<0&&t.status!=='완료'&&t.status!=='보류'&&assOf(t).includes(name)&&!myDoneOf(t,name);
+}
+function triHtml(t,more){
+  const id=' data-id="'+t.id+'"';
+  if(_triAsk===t.id+'|'+myName()){
+    const solo=assOf(t).length<=1;
+    return '<div class="tri ask" role="group" aria-label="담당에서 빠지기 확인"><div class="tri-q">담당에서 내 이름을 뺄까요?</div>'+
+      '<div class="tri-note">'+(solo?'나 혼자 맡은 일이라 담당자가 없어져요. 선생님이 보고 다시 정해 줄 거예요.':'내 이름만 빠지고 다른 친구들은 그대로예요.')+'</div>'+
+      '<div class="tri-2"><button type="button" class="bt-done" data-action="triDrop"'+id+(_dropBusy?' disabled':'')+'>'+(_dropBusy?'빼는 중…':'네, 빼 주세요')+'</button><button type="button" class="bt-more" data-action="triBack"'+id+(_dropBusy?' disabled':'')+'>아니요</button></div></div>';
+  }
+  return '<div class="tri" role="group" aria-label="기한 지난 일 정리"><div class="tri-q"><span>기한이 지났어요. 어떻게 됐나요?</span>'+(more?'<button type="button" data-action="taskDet"'+id+'>자세히 ›</button>':'')+'</div>'+
+    '<button type="button" class="bt-done" '+doneBtnAttr(t)+'>✓ '+(isPer(t)?'내가 했어요':'다 했어요')+'</button>'+
+    '<div class="tri-2"><button type="button" class="bt-more" data-action="triNo"'+id+'>🙅 내가 한 일이 아니에요</button><button type="button" class="bt-more" data-action="triLate"'+id+'>🗓 아직 해야 해요</button></div></div>';
+}
+function triSet(id){
+  const was=id||(_triAsk||'').split('|')[0];
+  _triAsk=id?id+'|'+myName():null;refresh();
+  const c=was&&document.getElementById('c-'+was),box=c&&c.querySelector('.tri button.bt-more');
+  if(box)box.focus({preventScroll:true}); // 다시 그리면 누른 단추가 사라지므로 키보드 초점을 이어 준다(되돌리는 쪽 단추로)
+}
+function triLate(id){
+  openEdit(id);
+  const el=document.getElementById('mDead');
+  el.scrollIntoView({block:'center'});el.focus({preventScroll:true});
+  const t=tasks.find(x=>x.id===id);
+  toast(t&&assOf(t).length>1?'마감일을 새로 정해 주세요. 같이 맡은 친구들에게도 바뀌어요':'마감일을 새로 정하고 저장해 주세요');
+}
 function card(t,opts){
   opts=opts||{};
   const {showSB,showEB,showDel}=opts;
@@ -2021,6 +2070,7 @@ function card(t,opts){
   const addH=showEB?`<div class="add-si"><input type="text" placeholder="세부 할 일 추가" id="ns-${t.id}"><input type="date" class="dm" id="nd-${t.id}"><button type="button" data-action="addSub" data-id="${t.id}">추가</button></div>`:'';
   const per=isPer(t);
   const evs=per?evIdsOf(t).map(evById).filter(Boolean):[];
+  const tri=!!opts.me&&triOn(t,opts.me); // 기한 지난 내 일: 체크 하나 대신 «어떻게 됐나요?» 세 갈래
   let ppH='';
   if(per){
     const left=ass.filter(n=>!(t.doneBy||{})[n]);
@@ -2031,18 +2081,18 @@ function card(t,opts){
     const leftTxt=left.length>3?left.slice(0,3).map(esc).join(', ')+' 외 '+(left.length-3)+'명':left.map(esc).join(', ');
     const solo=ass.length===1&&!opts.teacher;
     ppH=`<div class="pp">`+(solo?'':`<div class="pp-line"><b>${ass.length}명 중 ${dnc}명 완료</b>${left.length?` · 남은 사람: <span class="pp-left">${leftTxt}</span>`:' · 모두 끝났어요 🎉'}</div>`)+
-      (mine&&t.status!=='보류'?`<button type="button" class="me-btn${iDid?' undo':''}" data-action="meDone" data-id="${t.id}">${iDid?'☑ 완료했어요 · 누르면 취소':'☐ 다 했으면 체크'}</button>`:'')+
+      (mine&&!tri&&t.status!=='보류'?`<button type="button" class="me-btn${iDid?' undo':''}" data-action="meDone" data-id="${t.id}">${iDid?'☑ 완료했어요 · 누르면 취소':'☐ 다 했으면 체크'}</button>`:'')+
       (opts.teacher?doneChips(t):'')+`</div>`;
   }
   // 선생님 화면: 기존(행사 없는) 업무도 상태 버튼으로 바로 완료 처리
   const compact=(!!opts.teacher||!!showSB)&&!per; // 선생님 목록: 상태 버튼 4개를 '더보기' 안으로, 카드엔 '✓ 완료'만
-  const qd=compact&&t.status!=='완료'?`<button type="button" class="qdone" data-action="chgSt" data-id="${t.id}" data-status="완료">✓ 완료</button>`:'';
+  const qd=compact&&!tri&&t.status!=='완료'?`<button type="button" class="qdone" data-action="chgSt" data-id="${t.id}" data-status="완료">✓ 완료</button>`:'';
   const sbH0=(showSB||opts.teacher)&&!per?`<div class="sb">${['예정','진행중','완료','보류'].map(s=>`<button type="button" class="sb-btn${t.status===s?' a-'+s:''}" data-action="chgSt" data-id="${t.id}" data-status="${s}">${s}</button>`).join('')}</div>`:'';
   const sbH=compact?'':sbH0;
   const sbIn=compact?sbH0:'';
   // 담당자 변경 / 내 업무 아님 / 삭제를 라벨 붙은 버튼으로 바로 노출 (학생·선생님 공통)
   const meIn=opts.me&&ass.includes(opts.me);
-  const actH=showEB?`<div class="tc-act">${opts.me?`<button type="button" data-action="edit" data-id="${t.id}">✏️ 수정</button>`:''}<button type="button" data-action="assign" data-id="${t.id}">👤 담당자 변경</button>${meIn?`<button type="button" data-action="dropMe" data-id="${t.id}">🙅 내 업무 아님</button>`:''}${showDel?`<button type="button" class="danger" data-action="del" data-id="${t.id}">🗑 삭제</button>`:''}</div>`:'';
+  const actH=showEB?`<div class="tc-act">${opts.me?`<button type="button" data-action="edit" data-id="${t.id}">✏️ 수정</button>`:''}<button type="button" data-action="assign" data-id="${t.id}">👤 담당자 변경</button>${meIn&&!tri?`<button type="button" data-action="dropMe" data-id="${t.id}">🙅 내 업무 아님</button>`:''}${showDel?`<button type="button" class="danger" data-action="del" data-id="${t.id}">🗑 삭제</button>`:''}</div>`:'';
   // 행사 카드 안에 들어간 업무는 행사 칩을 생략(바로 위 제목과 같은 말)
   const assTxt=ass.length>1&&!per?`<span style="font-size:12px;color:var(--text2)">${ass.length>3?esc(ass.slice(0,2).join(', '))+' 외 '+(ass.length-2)+'명':ass.join(', ')}</span>`:'';
   const evTxt=evs.length?(opts.inEv?'':evs.map(ev=>`<span class="ev-chip">${isProj(ev)?'📂':'🎪'} ${esc(ev.name)}</span>`).join('')):t.per?'<span class="ev-chip" style="background:var(--surface2);color:var(--text2)">기타</span>':t.category?`<span class="db db-${t.dept}">${t.category}</span>`:'<span style="font-size:12px;color:var(--text3);font-style:italic">카테고리 미지정</span>';
@@ -2054,7 +2104,7 @@ function card(t,opts){
     ${dateL?`<div class="tc-meta" style="margin-top:2px">${dateL}</div>`:''}
     ${subH}
     ${t.memo?`<div style="margin-top:var(--space-2);font-size:13px;color:var(--text2);line-height:1.6">${t.memo}</div>`:''}
-    ${ppH}${sbH}
+    ${ppH}${tri?triHtml(t,false):''}${sbH}
     ${addH||actH?`<details class="tc-more"><summary>+ 더보기 <small>${(opts.me?'수정 · 담당자':(compact?'상태 · ':'')+'세부 할 일 · 담당자')+(showDel?' · 삭제':'')}</small></summary>${sbIn}${addH}${actH}</details>`:''}
   </div>`;
 }
@@ -2154,7 +2204,6 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.cla
 // 급한 순서는 예전 화면과 같다: 기한 지난 것(오래된 것부터) → 마감 빠른 순(byDl) → 날짜 없음. 보류는 맨 뒤.
 // 줄을 누르면 자세히 창(renderDet), 동그라미는 완료(1인별은 meDone → toggleDone, 예전 업무는 chgSt 완료).
 let sNextAll=false,sDoneOpen=false;
-function myDoneOf(t,name){return isPer(t)?!!(t.doneBy||{})[name]:t.status==='완료';}
 // 마감 알약 [글, 색]: red=지남·오늘, warn=3일 이내, gray=날짜 없음·보류
 function dueLbl(t){
   if(t.status==='보류')return ['보류','gray'];
@@ -2166,7 +2215,6 @@ function dueLbl(t){
 }
 function evLine(t){const evs=evIdsOf(t).map(evById).filter(Boolean);return evs.length?evs.map(e=>(isProj(e)?'📂 ':'🎪 ')+e.name).join(' · '):(t.per?'기타':(t.category||'기타'));}
 function whoLine(t){const a=assOf(t);if(!isPer(t))return a.length>1?a.length+'명이 같이':'';return a.length<=1?'혼자 맡은 일':a.length+'명 중 '+doneNames(t).length+'명 완료';}
-function doneBtnAttr(t){return isPer(t)?'data-action="meDone" data-id="'+t.id+'"':'data-action="chgSt" data-id="'+t.id+'" data-status="완료"';}
 function myRow(t,name,done){
   const [lb,cl]=dueLbl(t);
   const ck=done
@@ -2670,15 +2718,49 @@ function selfAssign(id){
 }
 
 // ── 내 업무 아님: 나만 담당자에서 빼기. 혼자였다면 미배정이 돼서 '내가 할게요' 목록에 뜬다 ──
-function dropMe(id){
+// 화면에 있던 담당자 목록을 그대로 쓰면 방금 빠진 다른 친구가 되살아나므로, 서버의 최신 업무를 읽어 내 이름만 뺀다(2026-12-22).
+// 저장이 된 뒤에만 화면을 바꾼다. 성공하면 true.
+async function dropMe(id){
   const name=myName();
-  const t=tasks.find(x=>x.id===id);if(!t||!name)return;
-  const left=assOf(t).filter(n=>n!==name);
-  t.assignees=left;t.assignee=left[0]||'미지정';
-  if(left.length)t.dept=gd(left[0]);
-  derive(t);
-  saveLocal();fbPut(t);refresh();
-  toast(left.length?'✅ 담당자에서 빠졌어요':'✅ 담당자에서 빠졌어요 — 미배정 업무로 옮겨졌어요');
+  if(!tasks.some(x=>x.id===id)||!name||_dropBusy)return false;
+  _dropBusy=true;refresh();
+  let ok=false,msg='';
+  try{
+    let srv,etag,w;
+    const jh={'Content-Type':'application/json'},aUrl=FB+'/tasks/'+id+'/assignees.json';
+    for(let i=0;i<6;i++){
+      // 담당자 칸의 ETag를 먼저 받고 업무를 읽는다: 그 사이나 뒤에 누가 담당자를 바꿨으면 아래 if-match 쓰기가 412로 막혀 다시 읽는다
+      const g=await fetch(aUrl,{headers:{'X-Firebase-ETag':'true'}});
+      if(!g.ok)throw new Error(g.status);
+      etag=g.headers.get('ETag');
+      const r=await fetch(FB+'/tasks/'+id+'.json');
+      if(!r.ok)throw new Error(r.status);
+      srv=await r.json();
+      if(!srv)break;
+      const cur=assOf(migrate({...srv}));
+      if(!cur.includes(name))break;
+      w=await fetch(aUrl,{method:'PUT',headers:etag?{...jh,'if-match':etag}:jh,body:JSON.stringify(cur.filter(n=>n!==name))});
+      if(w.status!==412)break;
+    }
+    if(w&&!w.ok)throw new Error(w.status);
+    if(!srv){tasks=tasks.filter(x=>x.id!==id);saveLocal();ok=true;msg='이미 지워진 업무예요';}
+    else{
+      const t=migrate(srv),was=assOf(t).includes(name),left=assOf(t).filter(n=>n!==name);
+      if(was){
+        t.assignees=left;t.assignee=left[0]||'미지정';
+        if(left.length)t.dept=gd(left[0]);
+        derive(t);
+        const p=await fetch(FB+'/tasks/'+id+'.json',{method:'PATCH',headers:jh,body:JSON.stringify({assignee:t.assignee,dept:t.dept||'',status:t.status,completedAt:t.completedAt||null})});
+        if(!p.ok)throw new Error(p.status);
+        logAct('drop',t,{who:name});gasLog(t);
+      }
+      tasks=tasks.map(x=>x.id===id?t:x);saveLocal();
+      ok=true;msg=left.length||!was?'✅ 담당자에서 빠졌어요':'✅ 담당자에서 빠졌어요 — 미배정 업무로 옮겨졌어요';
+    }
+  }catch(e){console.warn('담당 빼기 실패:',e);msg='⚠️ 저장하지 못했어요 — 인터넷 연결을 확인하고 다시 눌러 주세요';}
+  _dropBusy=false;if(ok)_triAsk=null;
+  refresh();toast(msg);
+  return ok;
 }
 
 // ── 업무 삭제 ──
@@ -2735,9 +2817,10 @@ function saveEdit(){
   if(newEvs.length&&(!t.category||!wasPer))t.category=evNames(newEvs);
   setEvIds(t,newEvs);
   const panel=document.getElementById('mAssigneePanel');
+  let assChg=false;
   if(panel&&panel.style.display!=='none'){
     const sel=[...document.querySelectorAll('.me-cb:checked')].map(x=>x.value);
-    if(sel.length){t.assignees=sel;t.assignee=sel[0];t.dept=gd(sel[0]);}
+    if(sel.length){assChg=true;t.assignees=sel;t.assignee=sel[0];t.dept=gd(sel[0]);}
   }
   const doneWrites=[];
   if(isPer(t)){
@@ -2757,7 +2840,7 @@ function saveEdit(){
     if(_editStatus==='예정')(t.subtasks||[]).forEach(s=>s.done=false);
     t.status=_editStatus;
   }
-  saveLocal();fbPut(t);gasLog(t);
+  saveLocal();fbPut(t,!assChg);gasLog(t);
   doneWrites.forEach(([n,at])=>fbSetDone(t.id,n,at).catch(()=>toast('⚠️ 서버 저장 실패 — 인터넷 연결을 확인해주세요')));
   logAct('edit',t);logDoneWrites(t,doneWrites);
   closeMov('editMov');refresh();
@@ -2848,8 +2931,8 @@ function renderDash(){
     const d=dU(effDeadline(t));
     return isUA(t)||(d!==null&&d<=3);
   }).sort((a,b)=>{
-    // 오늘·임박 → 최근에 지난 것 → 오래 지난 것 → 마감 없는 미배정 순
-    const k=t=>{const d=dU(effDeadline(t));return d===null?1e6:d>=0?d:1000+(-d);};
+    // 기한이 지났는데 담당자가 없는 것(학생이 «내가 한 일이 아니에요»로 빠진 일) → 오늘·임박 → 최근에 지난 것 → 오래 지난 것 → 마감 없는 미배정 순
+    const k=t=>{const d=dU(effDeadline(t));if(d!==null&&d<0&&isUA(t))return -1;return d===null?1e6:d>=0?d:1000+(-d);};
     return k(a)-k(b);
   });
   document.getElementById('todoN').textContent=todo.length?todo.length+'건':'';
@@ -2880,7 +2963,7 @@ function renderDash(){
 }
 
 // ── 교사: 최근 활동 피드 + 학생별 활동 히트맵 ──
-const ACT_TXT={done:'✅ 완료',undo:'↩ 완료 취소',add:'➕ 업무 등록',edit:'✏️ 수정',status:'🔄 상태 변경',sub:'☑ 세부 할 일',assign:'👤 배정',del:'🗑 삭제'};
+const ACT_TXT={done:'✅ 완료',undo:'↩ 완료 취소',add:'➕ 업무 등록',edit:'✏️ 수정',status:'🔄 상태 변경',sub:'☑ 세부 할 일',assign:'👤 배정',drop:'🙅 담당에서 빠짐',del:'🗑 삭제'};
 const ACT_RANGES=[['7','7일'],['4w','4주'],['all','전체']];
 let actRange='7';
 function agoTxt(at){
@@ -2922,7 +3005,7 @@ function renderActivity(){
   const byId=new Map(tasks.map(t=>[t.id,t]));
   // 취소·삭제된 활동은 '한 일'로 세지 않는다 (완료 체크는 지금도 체크돼 있어야 인정)
   const live=e=>{
-    if(e.type==='undo'||e.type==='del')return false;
+    if(e.type==='undo'||e.type==='del'||e.type==='drop')return false;
     if(e.type!=='done')return true;
     const t=byId.get(e.tid);
     if(!t)return false;
@@ -3421,7 +3504,10 @@ document.addEventListener('click',function(e){
   if(action==='addSub'){addSub(id);return;}
   if(action==='delSub'){delSub(id,idx);return;}
   if(action==='assign'){openAssign(id);return;}
-  if(action==='dropMe'){dropMe(id);closeMov('detMov');return;} // 내 일이 아니게 됐으니 자세히 창도 닫음
+  if(action==='dropMe'||action==='triDrop'){dropMe(id);closeMov('detMov');return;} // 내 일이 아니게 됐으니 자세히 창도 닫음
+  if(action==='triNo'){triSet(id);return;}
+  if(action==='triBack'){triSet(null);return;}
+  if(action==='triLate'){triLate(id);return;}
   if(action==='bulkStart'){openBulk(el.dataset.name);return;}
   if(action==='bulkSelf'){openBulk(myName(),true);return;}
   if(action==='bulkCancel'){if(_bulkSelf){closeMov('stuMov');_bulkSelf=false;}else openStu(el.dataset.name);return;}
@@ -3458,16 +3544,16 @@ document.addEventListener('click',function(e){
   if(action==='sDoneTog'){sDoneOpen=!sDoneOpen;renderMyTasks();return;}
   if(action==='tTodoMore'){tTodoAll=!tTodoAll;renderDash();return;}
   if(action==='ppDept'){ppDept=el.dataset.dept;renderTPeople();return;}
-  if(action==='tMenuOpen'){document.getElementById('tMenuMov').classList.add('open');return;}
+  if(action==='tMenuOpen'){closeMov('detMov');document.getElementById('tMenuMov').classList.add('open');return;}
   if(action==='tMenuGo'){
     const go=el.dataset.go;closeMov('tMenuMov');
     if(go==='ckAdmMov')ckAdminLoad();
     if(go==='actMov'){renderActivity();if(Date.now()-_actLoadedAt>60000)loadActivity();}
     document.getElementById(go).classList.add('open');return;
   }
-  if(action==='searchOpen'){renderAllTasks();document.getElementById('searchMov').classList.add('open');return;}
+  if(action==='searchOpen'){closeMov('detMov');renderAllTasks();document.getElementById('searchMov').classList.add('open');return;}
   if(action==='goFilter'){
-    allFilt=el.dataset.filter;sq='';
+    closeMov('detMov');allFilt=el.dataset.filter;sq='';
     const si=document.getElementById('searchInput');if(si)si.value='';
     document.querySelectorAll('#filterBar .fc').forEach(c=>c.classList.toggle('active',c.dataset.filter===allFilt));
     renderAllTasks();document.getElementById('searchMov').classList.add('open');return;
