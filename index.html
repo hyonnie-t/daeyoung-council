@@ -458,11 +458,12 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .rc-tx small{font-size:12px;color:var(--text3)}
 .rc-go{font-size:22px;color:var(--accent);font-weight:700}
 .my-strip{display:flex;gap:var(--space-2);margin-bottom:var(--space-3)}
-.ms{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-2) var(--space-1);text-align:center;box-shadow:var(--sh)}
-.ms b{display:block;font-size:22px;font-weight:900;line-height:1.15;font-family:'Noto Sans KR',sans-serif}
-.ms span{font-size:12px;color:var(--text2)}
-.ms.red b{color:var(--danger)}.ms.warn b{color:var(--warn)}
-.ms.clk{cursor:pointer;border-color:var(--danger)}.ms.clk:active{transform:scale(.97)}
+/* 2026-12-22: 숫자 3칸(.my-strip .ms)은 새 학생 화면에서 안 쓴다. 모달 시트(.ms)와 이름이 겹쳐 모달 안 <b>·<span>까지 바꾸던 것을 .my-strip 안으로 좁힘 */
+.my-strip .ms{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-2) var(--space-1);text-align:center;box-shadow:var(--sh)}
+.my-strip .ms b{display:block;font-size:22px;font-weight:900;line-height:1.15;font-family:'Noto Sans KR',sans-serif}
+.my-strip .ms span{font-size:12px;color:var(--text2)}
+.my-strip .ms.red b{color:var(--danger)}.my-strip .ms.warn b{color:var(--warn)}
+.my-strip .ms.clk{cursor:pointer;border-color:var(--danger)}.my-strip .ms.clk:active{transform:scale(.97)}
 .ov-t{margin-top:0;color:var(--danger)}
 .ov-box{border-left:3px solid var(--danger);padding-left:var(--space-2);margin-bottom:var(--space-3);border-radius:2px}
 .ov-box.flash,.tc.flash{animation:ovf 1.2s ease}
@@ -491,7 +492,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .seg button{flex:1;padding:var(--space-2) var(--space-1);border-radius:9px;border:none;background:transparent;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
 .seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--sh)}
 .wv{display:none}.wv.on{display:block}
-#tP3{max-width:860px;margin:0 auto}
+#tPP{max-width:860px;margin:0 auto}
 .fold>summary{list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::before{content:'▸ ';color:var(--text3)}
@@ -662,7 +663,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   #tTnav .ti{flex:0 1 150px}
 }
 @media(min-width:1024px){
-  #tP0,#tP3{max-width:860px}
+  #tP0{max-width:860px;margin:0 auto}
   /* 해야할 일: 왼쪽 공지·일정표 고정, 오른쪽 내 업무 */
   #sP0.active{display:grid;grid-template-columns:360px 1fr;gap:var(--space-5);align-items:start}
   .s0-side{position:sticky;top:130px}
@@ -670,6 +671,148 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   #myArea .ev .tc{box-shadow:none}
   .sg{gap:var(--space-3)}
 }
+
+/* ── 2026-12-22 재설계(학생 D · 선생님 C). 색·글꼴은 그대로, 배치와 단추 자리만. 간격은 --space 토큰 ── */
+/* 머리 작은 칸: 📌 출석 N일 · 📢 · 🔍 · ⋯ */
+.hd-chip,.hd-ic{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:40px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700;font-size:14px;color:var(--text2);cursor:pointer;flex-shrink:0;transition:transform .12s ease-out,background .15s}
+.hd-chip{padding:0 var(--space-3);background:#f3f0ff;border-color:#d0bfff;color:var(--accent)}
+.hd-ic{width:40px;font-size:17px}
+.hd-chip:active,.hd-ic:active{transform:scale(.95)}
+.hd-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--surface)}
+.hd-dot[hidden]{display:none}
+.ah h2 small.hbadge{margin-left:var(--space-1);font-weight:500}
+/* 학생 아래 메뉴: 할 일·달력·(＋)·부서·더보기 — 엄지 닿는 아래, 홈 화면 앱의 아래 여백(safe-area)까지 */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:flex-end;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.05);padding:0 var(--space-1) env(safe-area-inset-bottom)}
+.bnav .ti{flex:1;min-width:0;min-height:56px;border-bottom:none;font-size:12px;padding:var(--space-1) 0}
+.bnav .ti.active{border-bottom:none;color:var(--accent)}
+.bnav .ti .tn{font-size:18px}
+.bplus{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:0 0 var(--space-1);font-family:inherit;-webkit-tap-highlight-color:transparent}
+.bplus span{width:52px;height:52px;margin-top:-16px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:52px;text-align:center;box-shadow:0 4px 12px rgba(91,82,232,.4);transition:transform .12s ease-out}
+.bplus b{font-size:12px;color:var(--accent)}
+.bplus:active span{transform:scale(.92)}
+#sView{padding-bottom:calc(80px + env(safe-area-inset-bottom))} /* 아래 메뉴(56px)+＋가 위로 나온 만큼 가리지 않게 */
+#sView .s0-side{display:none}
+/* 큰 칸(가장 급한 일 하나) */
+.big-task{background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:var(--space-3);box-shadow:var(--sh2);margin-bottom:var(--space-3)}
+.big-task.red{border-color:var(--danger)}.big-task.warn{border-color:#f08c00}.big-task.ok{border-color:var(--accent3)}.big-task.gray{border-color:var(--border)}
+.big-task .cheer{margin:0 0 var(--space-3)}.big-task.ok .cheer{margin:0}
+.bt-ti{font-size:20px;font-weight:800;line-height:1.35;margin:var(--space-2) 0 var(--space-1)}
+.bt-sub{font-size:14px;color:var(--text2)}
+.bt-act{display:grid;grid-template-columns:2fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}
+.big-task.ok .bt-act{grid-template-columns:1fr;margin-top:0}
+.bt-done,.bt-more{min-height:48px;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease-out}
+.bt-done{background:var(--accent);color:#fff;border:none}
+.bt-more{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.bt-done:active,.bt-more:active{transform:scale(.97)}
+/* 알약(마감·상태) */
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:2px var(--space-2);border-radius:12px;background:var(--surface2);color:var(--text2);white-space:nowrap}
+.pill.red{background:#fff0f0;color:var(--danger)}.pill.warn{background:#fff4e6;color:#9c4a00}.pill.ok{background:#ebfbee;color:#237032}.pill.gray{background:var(--surface2);color:var(--text2)}
+/* 그다음·끝낸 일 줄 */
+.sec{display:flex;align-items:center;gap:var(--space-2);font-size:14px;font-weight:800;color:var(--text2);margin:var(--space-2) 0}
+.sec-n{font-size:12px;font-weight:700;padding:1px var(--space-2);border-radius:10px;background:#e7f5ff;color:#1864ab}
+.tk{display:flex;align-items:center;gap:var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:var(--space-2) var(--space-3);margin-bottom:var(--space-2);min-height:56px;cursor:pointer;box-shadow:var(--sh);transition:background .15s,transform .12s ease-out;-webkit-tap-highlight-color:transparent}
+.tk:hover{background:#fafaff}.tk:active{transform:scale(.99)}
+.tk.r{border-left:4px solid var(--danger)}.tk.w{border-left:4px solid #f08c00}
+.tk.done{opacity:.75;box-shadow:none}
+.tk.done .tk-m b{text-decoration:line-through;color:var(--text2)}
+.tk .ck{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:2px solid #adb5bd;background:var(--surface);color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+.tk .ck:hover{border-color:var(--accent)}
+.tk .ck.on{background:var(--accent3);border-color:var(--accent3)}
+.tk .ck.off{border-style:dashed;cursor:default}
+.tk-m{flex:1;min-width:0}
+.tk-m b{display:block;font-size:15px;line-height:1.4}
+.tk-m span{display:block;font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more-toggle{display:block;width:100%;min-height:40px;margin:var(--space-1) 0 var(--space-2);border:none;background:none;color:var(--accent);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:10px}
+.more-toggle:hover{background:#f3f0ff}
+.done-list{margin-top:var(--space-1)}
+@media(prefers-reduced-motion:no-preference){.done-list,#tP0 .todo-list{animation:fadeUp .18s ease-out}@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+/* 더보기 목록(학생 더보기 탭·선생님 ⋯ 메뉴 공통) */
+.more-list{display:flex;flex-direction:column;gap:var(--space-2);max-width:560px;margin:0 auto}
+.more-row{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:56px;padding:var(--space-2) var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh);text-align:left;font-family:inherit;color:var(--text);text-decoration:none;cursor:pointer;transition:background .15s}
+.more-row:hover{background:var(--surface2)}
+.mr-ic{font-size:20px;width:28px;text-align:center}
+.mr-tx{flex:1;display:flex;flex-direction:column}
+.mr-tx b{font-size:15px}.mr-tx small{font-size:12px;color:var(--text3)}
+.mr-go{font-size:18px;color:var(--text3)}
+.more-list .report-card{margin:0}
+.more-list .install-wrap{margin:0;padding:0;max-width:none}
+.more-row.install-btn{text-decoration:none;font-size:inherit;color:var(--text)}
+/* ＋ 창: 업무/행사 갈래, 말로 쪼개기 줄 */
+.kind-seg{display:flex;gap:var(--space-1);background:var(--surface2);border-radius:12px;padding:var(--space-1);margin-bottom:var(--space-3)}
+.kind-seg button{flex:1;min-height:40px;border:none;border-radius:9px;background:none;font-family:inherit;font-size:15px;font-weight:700;color:var(--text2);cursor:pointer}
+.kind-seg button.on{background:var(--accent);color:#fff}
+.kind-seg small{font-size:11px;font-weight:500;opacity:.8}
+#addMov .evpick{max-height:180px}
+.brk-link{display:block;width:100%;text-align:left;min-height:40px;margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3);border:1px dashed #b3adf5;border-radius:10px;background:#f8f7ff;color:var(--accent);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.kind-big{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.kind-big button{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);min-height:96px;padding:var(--space-3);border:1px solid var(--border);border-radius:14px;background:var(--surface);font-family:inherit;font-size:24px;cursor:pointer;box-shadow:var(--sh)}
+.kind-big button b{font-size:16px}.kind-big button small{font-size:12px;color:var(--text3)}
+.kind-big button:hover{border-color:var(--accent);background:#f8f7ff}
+/* 업무 자세히 창 */
+#detBody,#ckMov .ms,#ntcMov .ms,#tMenuMov .ms,#plusMov .ms{text-align:left}
+.det-hd{display:flex;align-items:flex-start;gap:var(--space-2);margin-bottom:var(--space-1)}
+.det-hd .mt{margin:0;flex:1;font-size:18px;line-height:1.4;border-bottom:none;padding-bottom:0}
+.det-hd .pill{margin-top:3px}
+.det-sub{font-size:13px;color:var(--text2);margin-bottom:var(--space-2)}
+.det-box{background:var(--surface2);border-radius:10px;padding:var(--space-2) var(--space-3);font-size:14px;margin-bottom:var(--space-2)}
+.det-done{display:block;width:100%;min-height:48px;margin:var(--space-2) 0;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+.det-done.undo{background:#ebfbee;color:#237032;border:1px solid #b2f2bb}
+.det-memo{font-size:14px;color:var(--text2);line-height:1.6;white-space:pre-wrap;margin:var(--space-2) 0}
+.det-sec{font-size:13px;font-weight:800;color:var(--text2);margin:var(--space-3) 0 var(--space-1)}
+.det-act{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
+.det-act button{flex:1 1 30%;min-height:40px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text2);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.det-act button.danger{color:var(--danger)}
+.ntc-text{font-size:15px;line-height:1.7;white-space:pre-wrap;background:#fff9db;border:1px solid #ffd43b;border-radius:10px;padding:var(--space-3)}
+#ckMov .ck-card{margin:0}
+/* 창 겹침: 목록을 담은 창(찾기·활동·메뉴·학생 상세)과 자세히 창은 수정·담당자·삭제 창보다 아래 */
+#searchMov,#actMov,#tMenuMov,#stuMov,#linkMov{z-index:480}
+#detMov{z-index:490}
+/* 선생님: 처리할 것 3줄 · 행사 카드 · ＋ */
+#tView{padding-bottom:88px}
+.todo-row[role=button]{cursor:pointer;align-items:center;flex-wrap:nowrap;transition:background .15s}
+.todo-row .todo-main{flex:1;min-width:0}
+.todo-row[role=button]:hover{background:#fafaff}
+.todo-go{font-size:20px;color:var(--text3);font-weight:700;padding:0 var(--space-1)}
+.todo-pri{min-height:40px;padding:0 var(--space-3);border-radius:10px;border:1px solid #c5c0fa;background:#f3f0ff;color:var(--accent);font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0}
+.todo-hd{margin-top:var(--space-1);color:var(--danger)}
+.ev-hd{display:flex;align-items:center;gap:var(--space-2)}
+.ev-hd .ev-tools{margin:0 0 0 auto;flex:0 0 auto}
+.ev-hd .ev-tools button{flex:0 0 auto;white-space:nowrap;min-height:32px;padding:var(--space-1) var(--space-2);font-size:12px}
+.evd>summary{padding:var(--space-3)}
+.evd-top{display:flex;align-items:center;gap:var(--space-2)}
+.evd-top .evd-nm{flex:1}
+.evd>summary .evd-bar{height:6px;border-radius:3px;margin:var(--space-2) 0 var(--space-1);overflow:hidden}
+.evd-sub .arr{display:inline-block;transition:transform .15s}
+.evd[open] .evd-sub .arr{transform:rotate(90deg)}
+.no-one{color:#b35c00}
+.ev-row[role=button]{cursor:pointer}
+.ev-row[role=button]:hover{background:#fafaff}
+.fab{position:fixed;right:max(var(--space-3),env(safe-area-inset-right));bottom:calc(var(--space-3) + env(safe-area-inset-bottom));z-index:200;width:56px;height:56px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:30px;line-height:1;box-shadow:0 4px 14px rgba(91,82,232,.45);cursor:pointer;transition:transform .12s ease-out}
+.fab:active{transform:scale(.92)}
+.pp-seg{flex-wrap:wrap;max-width:none}
+.pp-seg button{flex:1 0 auto}
+@media(min-width:768px){
+  /* 태블릿: 아래 메뉴는 가운데 560px, 할 일은 큰 칸 | 목록 두 줄 */
+  .bnav{left:50%;right:auto;width:560px;transform:translateX(-50%);border:1px solid var(--border);border-bottom:none;border-radius:16px 16px 0 0}
+  #myArea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+  #myArea>.empty{grid-column:1/-1}
+  .my-list .sec:first-child{margin-top:0}
+}
+@media(min-width:1024px){
+  /* PC: 왼쪽 공지 칸 + 할 일, 자세히 창은 오른쪽 칸(바탕 어둡게 하지 않음) */
+  #sView .s0-side{display:block}
+  #sP0.active{grid-template-columns:300px 1fr}
+  .s0-side{top:88px}
+  #myArea{grid-template-columns:minmax(0,1fr)}
+
+  #detMov{background:none;pointer-events:none;justify-content:flex-end;align-items:stretch}
+  #detMov .ms{pointer-events:auto;max-width:420px;width:420px;max-height:none;height:100vh;border-radius:0;border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.08);animation:slideL .2s ease-out}
+  body.det-open #sView,body.det-open #tView{padding-right:420px}
+  body.det-open .bnav{transform:translateX(calc(-50% - 210px))} /* 오른쪽 자세히 칸에 아래 메뉴가 안 가리게 */
+  body.det-open .fab{right:calc(420px + var(--space-3))}
+}
+@media(prefers-reduced-motion:no-preference){@keyframes slideL{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:reduce){#detMov .ms{animation:none}}
 
 /* 토스트 */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:var(--space-2) var(--space-4);border-radius:20px;font-size:14px;font-weight:500;transition:transform .3s;z-index:9999;white-space:nowrap;box-shadow:var(--sh2)}
@@ -738,25 +881,26 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 
 <!-- 학생 화면 -->
 <div id="sView" style="display:none">
+  <!-- 2026-12-22 재설계(효니 고른 시안 «학생 D»): 머리 = 이름·부서 + 📌 출석 한 칸 + 📢 공지, 아래 메뉴 = 할 일·달력·＋·부서·더보기 -->
   <div class="ah">
     <h2 id="sHdr">학생 모드</h2>
     <span class="hbadge" id="sBadge"></span>
-    <button type="button" class="nm-btn" id="sChName" style="display:none">로그아웃</button>
-    <button type="button" class="acct-btn" data-action="acct">🔑 계정</button>
+    <button type="button" class="hd-chip" id="ckChip" data-action="ckOpen" style="display:none" aria-label="오늘의 출석">📌 <span id="ckChipN">출석</span><i class="hd-dot" id="ckChipDot" hidden></i></button>
+    <button type="button" class="hd-ic" id="ntcBtn" data-action="ntcOpen" style="display:none" aria-label="공지 보기">📢<i class="hd-dot" id="ntcDot" hidden></i></button>
   </div>
-  <div class="tnav" id="sTnav">
-    <button type="button" class="ti active" data-tab="0"><span class="tn">✅</span>해야할 일</button>
+  <nav class="bnav" id="sTnav" aria-label="학생 메뉴">
+    <button type="button" class="ti active" data-tab="0"><span class="tn">✅</span>할 일</button>
     <button type="button" class="ti" data-tab="1"><span class="tn">📅</span>달력</button>
-    <button type="button" class="ti" data-tab="2"><span class="tn">🏢</span>부서 현황</button>
-  </div>
+    <button type="button" class="bplus" data-action="plusOpen" aria-label="새로 등록"><span>＋</span><b>등록</b></button>
+    <button type="button" class="ti" data-tab="2"><span class="tn">🏢</span>부서</button>
+    <button type="button" class="ti" data-tab="3"><span class="tn">⋯</span>더보기</button>
+  </nav>
   <div class="tp active" id="sP0">
    <div class="s0-side">
     <div id="noticeBox" style="display:none;background:#fff9db;border:1px solid #ffd43b;border-radius:var(--r);padding:var(--space-3) var(--space-3);box-shadow:var(--sh);margin-bottom:var(--space-3)">
       <div style="font-size:12px;font-weight:700;color:var(--warn);margin-bottom:var(--space-2)">📢 공지사항</div>
       <div id="noticeText" style="font-size:15px;color:var(--text);line-height:1.7;white-space:pre-wrap"></div>
     </div>
-    <!-- 2027 학생회장 선거 선관위 회의 결정(election.html, 선관위용). 선거 끝나면(2027. 1.) 지우기 -->
-    <a class="report-card" href="election.html" style="text-decoration:none"><span class="rc-ic">🗳️</span><span class="rc-tx"><b>2027 학생회장 선거 · 선관위</b><small>선관위 회의 결정 모음</small></span><span class="rc-go">›</span></a>
     <!-- 2026-11-30 효니 요청으로 학생 화면에서 뺀 것: 학생의 날 설문 결과·상점 계산대 카드(주소는 상점만 선생님 주소 모음에 남김), 이번 달 일정표.
          일정표를 다시 넣으려면 여기에 아래 틀을 두고 schedule-YYYY-MM.webp를 올린다(.sched-fold CSS·데스크톱 자동 펼침은 남겨 둠).
          <details class="fold sched-fold" id="schedFold"><summary>📅 이번 달 일정표 <small>눌러서 펼치기</small></summary>
@@ -767,7 +911,6 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
    <div class="s0-main">
     <div id="unNotice"></div>
     <div class="nw" id="s0NameWrap"><label>내 이름 <span style="font-size:12px;color:var(--text3)">(한 번 고르면 이 폰에 기억돼요)</span></label><select id="s0Name"></select></div>
-    <div id="ckCard" class="ck-card" style="display:none"></div>
     <div id="myArea"><div class="empty" style="padding:var(--space-3) var(--space-4)"><div class="ei">👆</div><p>이름을 선택하면<br>내 업무가 나타나요</p><img src="illust-student.webp" alt="" style="width:100%;max-width:260px;margin-top:var(--space-4);border-radius:16px;opacity:0.9"></div></div>
    </div>
   </div>
@@ -777,40 +920,109 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     <div class="cg" id="sCG"></div><div id="sCD"></div>
   </div>
   <div class="tp" id="sP4"><div id="sDept"></div></div>
-  <div class="foot-links">
-    <a class="mc-link" style="flex:1" href="https://docs.google.com/document/d/184Tscu9FSgxyeuxSgPnjnkRiOwjqS60pak2y8cuw9cQ/edit" target="_blank" rel="noopener">📝 회의록 <span class="mc-link-ext">↗</span></a>
-    <button type="button" class="mc-link" style="flex:1;background:none" id="btnT">🔒 선생님 모드</button>
-  </div>
-  <!-- 홈 화면에 추가(스크립트 끝 IIFE). 홈 화면에서 연 상태면 숨김 -->
-  <div class="install-wrap" id="installWrap" hidden>
-    <button type="button" class="install-btn" id="btnInstall">📲 홈 화면에 추가하기</button>
+  <!-- 더보기 탭(2026-12-22): 예전 머리·맨 아래에 흩어져 있던 단추를 한 곳에. id(btnT·sChName·installWrap·btnInstall)는 그대로 -->
+  <div class="tp" id="sP5">
+    <div class="more-list">
+      <!-- 2027 학생회장 선거 선관위 회의 결정(election.html, 선관위용). 선거 끝나면(2027. 1.) 지우기. 카드 내용은 그대로, 자리만 «더보기»로(2026-12-22) -->
+      <a class="report-card" href="election.html" style="text-decoration:none"><span class="rc-ic">🗳️</span><span class="rc-tx"><b>2027 학생회장 선거 · 선관위</b><small>선관위 회의 결정 모음</small></span><span class="rc-go">›</span></a>
+      <button type="button" class="more-row" data-action="acct"><span class="mr-ic">🔑</span><span class="mr-tx"><b>학생회 공용 계정</b><small>구글 시트로 열려요</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" data-action="bulkSelf"><span class="mr-ic">☑</span><span class="mr-tx"><b>내 업무 여러 개 넘기기</b><small>골라서 다른 사람에게 한 번에</small></span><span class="mr-go">›</span></button>
+      <a class="more-row" href="https://docs.google.com/document/d/184Tscu9FSgxyeuxSgPnjnkRiOwjqS60pak2y8cuw9cQ/edit" target="_blank" rel="noopener"><span class="mr-ic">📝</span><span class="mr-tx"><b>회의록</b><small>구글 문서 새 창</small></span><span class="mr-go">↗</span></a>
+      <!-- 홈 화면에 추가(스크립트 끝 IIFE). 홈 화면에서 연 상태면 숨김 -->
+      <div class="install-wrap" id="installWrap" hidden>
+        <button type="button" class="more-row install-btn" id="btnInstall"><span class="mr-ic">📲</span><span class="mr-tx"><b>홈 화면에 추가하기</b><small>앱처럼 바로 열려요</small></span><span class="mr-go">›</span></button>
+      </div>
+      <button type="button" class="more-row" id="btnT"><span class="mr-ic">🔒</span><span class="mr-tx"><b>선생님 모드</b><small>선생님 구글 로그인</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" id="sChName" style="display:none"><span class="mr-ic">🚪</span><span class="mr-tx"><b>로그아웃</b><small>함께 쓰는 기기면 다 쓴 뒤 눌러 주세요</small></span><span class="mr-go">›</span></button>
+    </div>
   </div>
 </div>
 
 <!-- 교사 화면 -->
 <div id="tView" style="display:none">
+  <!-- 2026-12-22 재설계(효니 고른 시안 «선생님 C»): 탭 행사·사람·달력·출석, 머리 🔍(전체 목록 찾기)·⋯(공지·접속 출석·주소 모음·활동·계정·잠금·학생 화면으로), 오른쪽 아래 ＋ -->
   <div class="ah">
-    <button type="button" class="back-btn" id="tBack">←</button>
-    <h2>전체 현황</h2>
-    <button type="button" class="acct-btn" data-action="acct">🔑 계정</button>
-    <button type="button" class="lock-btn" id="lockBtn">🔒 잠금</button>
+    <h2>학생회 <small class="hbadge">선생님</small></h2>
+    <button type="button" class="hd-ic" data-action="searchOpen" aria-label="전체 업무 찾기">🔍</button>
+    <button type="button" class="hd-ic" data-action="tMenuOpen" aria-label="더보기 메뉴">⋯</button>
   </div>
   <div class="tnav" id="tTnav">
-    <button type="button" class="ti active" data-tab="0">대시보드</button>
-    <button type="button" class="ti" data-tab="1">업무</button>
-    <button type="button" class="ti" data-tab="2">달력</button>
-    <button type="button" class="ti" data-tab="3">출석 관리</button>
+    <button type="button" class="ti active" data-tab="0">🎪 행사</button>
+    <button type="button" class="ti" data-tab="1">👥 사람</button>
+    <button type="button" class="ti" data-tab="2">📅 달력</button>
+    <button type="button" class="ti" data-tab="3">✅ 출석</button>
   </div>
   <div class="tp active" id="tP0">
-    <div class="sg">
-      <div class="sc2 c1 clk" data-action="goFilter" data-filter="전체"><div class="sn" id="stT">0</div><div class="sl2">전체 업무</div></div>
-      <div class="sc2 c2 clk" data-action="goFilter" data-filter="완료"><div class="sn" id="stD">0</div><div class="sl2">완료</div></div>
-      <div class="sc2 c3 clk" data-action="goFilter" data-filter="진행중"><div class="sn" id="stI">0</div><div class="sl2">진행중</div></div>
-      <div class="sc2 c4 clk" data-action="goFilter" data-filter="임박"><div class="sn" id="stU">0</div><div class="sl2">마감 임박</div></div>
+    <div id="todoWrap">
+      <div class="stl todo-hd">🎯 처리할 것 <span id="todoN" class="todo-n"></span></div>
+      <div id="todoArea"></div>
     </div>
-    <!-- 학생회 페이지 주소 모음(2026-11-14 효니: 서브 주소가 많아 찾기 힘듦). 새 페이지를 만들면 여기에 한 줄 더한다. 비밀번호는 적지 않는다(공개 레포) -->
-    <details class="fold" id="linkHub">
-      <summary class="stl" style="display:inline-block;margin-bottom:var(--space-2)">🔗 학생회 페이지 주소 모음</summary>
+    <div id="tEvArea"></div>
+  </div>
+  <div class="tp" id="tPP">
+    <div class="seg pp-seg" id="ppSeg"></div>
+    <div id="tStu"></div>
+    <div id="tDept"></div>
+  </div>
+  <div class="tp" id="tP1">
+    <div class="ch"><button type="button" class="cn" id="tCP">‹</button><div class="ct" id="tCT"></div><button type="button" class="cn" id="tCN">›</button></div>
+    <div class="cg" id="tCG"></div><div id="tCD"></div>
+  </div>
+
+  <div class="tp" id="tP5">
+  <div class="stl" style="margin-top:var(--space-1); color:var(--accent); font-size:16px; font-weight:700;">📊 학생회 출석 관리 대시보드</div>
+  <div id="_attPanelView" style="margin-top:var(--space-3);"></div>
+</div>
+  <button type="button" class="fab" data-action="plusOpen" aria-label="업무·행사 등록">＋</button>
+</div>
+
+<!-- 선생님 ⋯ 메뉴 (2026-12-22) — 예전 대시보드 아래 칸들을 창으로 -->
+<div class="mov" id="tMenuMov">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">더보기</div>
+    <div class="more-list">
+      <button type="button" class="more-row" data-action="tMenuGo" data-go="noticeMov"><span class="mr-ic">📢</span><span class="mr-tx"><b>공지 관리</b><small>학생 화면 📢에 보여요</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" data-action="tMenuGo" data-go="ckAdmMov"><span class="mr-ic">📌</span><span class="mr-tx"><b>접속 출석 현황</b><small>학생이 앱에서 찍은 출석 도장</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" data-action="tMenuGo" data-go="linkMov"><span class="mr-ic">🔗</span><span class="mr-tx"><b>학생회 페이지 주소 모음</b><small>복사해서 보내기</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" data-action="tMenuGo" data-go="actMov"><span class="mr-ic">🔥</span><span class="mr-tx"><b>활동 보기</b><small>학생별 활동 · 최근 활동 · 부서별 진행률</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" data-action="acct"><span class="mr-ic">🔑</span><span class="mr-tx"><b>학생회 공용 계정</b><small>구글 시트</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" id="tBack"><span class="mr-ic">👀</span><span class="mr-tx"><b>학생 화면으로</b><small>로그인은 그대로</small></span><span class="mr-go">›</span></button>
+      <button type="button" class="more-row" id="lockBtn"><span class="mr-ic">🔒</span><span class="mr-tx"><b>잠금</b><small>구글 로그아웃</small></span><span class="mr-go">›</span></button>
+    </div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="tMenuMov">닫기</button></div>
+  </div>
+</div>
+
+<!-- 공지 관리 창 -->
+<div class="mov" id="noticeMov">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">📢 공지사항 관리</div>
+    <div id="noticeAdmin">
+      <textarea id="noticeInput" rows="4" maxlength="1000" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
+      <div style="display:flex;gap:var(--space-2)">
+        <button type="button" class="bs" id="noticeSave" style="flex:1">저장</button>
+        <button type="button" class="bc" id="noticeClear">공지 삭제</button>
+      </div>
+    </div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="noticeMov">닫기</button></div>
+  </div>
+</div>
+
+<!-- 접속 출석 현황 창(열 때 ckAdminLoad) -->
+<div class="mov" id="ckAdmMov">
+  <div class="ms" style="max-width:720px">
+    <div class="mh"></div><div class="mt">📌 접속 출석 현황 <small id="ckAdmSum" style="font-weight:400;color:var(--text3)"></small></div>
+    <div class="ck-adm-note">학생이 이 앱에서 '출석 도장'을 누른 날수예요. 상점은 이 목록을 보고 직접 주세요. (아래 '출석' 탭은 회의 출석이라 별개예요)</div>
+    <div id="ckAdmBody"><div class="ev-none">불러오는 중…</div></div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="ckAdmMov">닫기</button></div>
+  </div>
+</div>
+
+<!-- 학생회 페이지 주소 모음(2026-11-14 효니: 서브 주소가 많아 찾기 힘듦). 새 페이지를 만들면 여기에 한 줄 더한다. 비밀번호는 적지 않는다(공개 레포). 2026-12-22부터 ⋯ 메뉴 안 창 -->
+<div class="mov" id="linkMov">
+  <div class="ms" style="max-width:640px">
+    <div class="mh"></div><div class="mt">🔗 학생회 페이지 주소 모음</div>
+    <div id="linkHub">
       <div class="lk-g">학생에게 주는 주소</div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📱</span><a class="lk-tx" href="./" target="_blank" rel="noopener"><b>학생회 앱</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/" aria-label="학생회 앱 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗳️</span><a class="lk-tx" href="election.html" target="_blank" rel="noopener"><b>선관위 회의 결정(선거)</b><small>선관위원</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/election.html" aria-label="선관위 회의 결정 주소 복사">복사</button></div>
@@ -826,38 +1038,27 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍⚖️</span><a class="lk-tx" href="apply.html?judge=1" target="_blank" rel="noopener"><b>임원 심사위원판</b><small>심사위원마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?judge=1" aria-label="임원 심사위원판 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗒️</span><a class="lk-tx" href="apply.html?opinion=1" target="_blank" rel="noopener"><b>임원 지원자 선생님 의견</b><small>담임·학년부장 · 선생님마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?opinion=1" aria-label="임원 지원자 선생님 의견 주소 복사">복사</button></div>
-    </details>
-    <div class="stl">🎯 오늘 처리할 것 <span id="todoN" class="todo-n"></span></div>
-    <div id="todoArea"></div>
-    <details class="fold ck-adm" id="ckAdm">
-      <summary class="stl" style="display:inline-block;margin-bottom:var(--space-2)">📌 접속 출석 현황 <small id="ckAdmSum" style="font-weight:400;color:var(--text3)"></small></summary>
-      <div class="ck-adm-note">학생이 이 앱에서 '출석 도장'을 누른 날수예요. 상점은 이 목록을 보고 직접 주세요. (아래 '출석 관리'는 회의 출석이라 별개예요)</div>
-      <div id="ckAdmBody"><div class="ev-none">펼치면 불러와요</div></div>
-    </details>
-    <div class="stl">📢 공지사항 관리</div>
-<div id="noticeAdmin" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-3);margin-bottom:var(--space-2);box-shadow:var(--sh)">
-  <textarea id="noticeInput" rows="3" maxlength="1000" placeholder="공지 내용을 입력하세요. 비워두면 공지가 숨겨집니다." style="margin-bottom:var(--space-2)"></textarea>
-  <div style="display:flex;gap:var(--space-2)">
-    <button type="button" class="bs" id="noticeSave" style="flex:1">저장</button>
-    <button type="button" class="bc" id="noticeClear">공지 삭제</button>
+    </div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="linkMov">닫기</button></div>
   </div>
 </div>
-    <details class="fold"><summary class="stl">🔥 학생별 활동</summary><div id="heatArea"></div></details>
+
+<!-- 활동 보기 창: 학생별 활동(히트맵·CSV)·최근 활동(되돌리기)·부서별 진행률 -->
+<div class="mov" id="actMov">
+  <div class="ms" style="max-width:900px">
+    <div class="mh"></div><div class="mt">🔥 활동 보기</div>
+    <details class="fold" open><summary class="stl">🔥 학생별 활동</summary><div id="heatArea"></div></details>
     <details class="fold"><summary class="stl">🕘 최근 활동</summary><div id="feedArea"></div></details>
     <details class="fold"><summary class="stl">📊 부서별 진행률</summary><div id="dSum"></div></details>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="actMov">닫기</button></div>
   </div>
-  <div class="tp" id="tPW">
-  <div class="seg" id="workSeg">
-    <button type="button" class="on" data-wv="0">🎪 행사별</button>
-    <button type="button" data-wv="1">🏢 부서별</button>
-    <button type="button" data-wv="2">👤 학생별</button>
-    <button type="button" data-wv="3">📋 전체 목록</button>
-  </div>
-  <div class="wv on" id="tPE"><div id="tEvArea"></div></div>
-  <div class="wv" id="tP2"><div id="tDept"></div></div>
-  <div class="wv" id="tP3"><div id="tStu"></div></div>
-  <div class="wv" id="tP4">
-<button type="button" id="tAddTaskBtn" class="fc active" style="width:100%;min-height:40px;margin-bottom:var(--space-2);padding:var(--space-2);border-radius:10px;font-size:15px;font-weight:700;">➕ 업무 추가</button>
+</div>
+
+<!-- 🔍 전체 업무 찾기 창(예전 «업무 → 전체 목록») -->
+<div class="mov" id="searchMov">
+  <div class="ms" style="max-width:900px">
+    <div class="mh"></div><div class="mt">🔍 전체 업무 찾기</div>
+    <button type="button" id="tAddTaskBtn" hidden>➕ 업무 추가</button>
     <div class="sw"><span class="si2">🔍</span><input type="text" id="searchInput" placeholder="업무명, 담당자, 카테고리 검색..."><button type="button" class="sc3" id="searchClear">×</button></div>
     <div class="fb" id="filterBar">
       <button type="button" class="fc active" data-filter="전체">전체</button>
@@ -868,17 +1069,8 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <button type="button" class="fc" data-filter="임박">🔴 마감 임박</button>
     </div>
     <div id="allArea"></div>
-    </div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="searchMov">닫기</button></div>
   </div>
-  <div class="tp" id="tP1">
-    <div class="ch"><button type="button" class="cn" id="tCP">‹</button><div class="ct" id="tCT"></div><button type="button" class="cn" id="tCN">›</button></div>
-    <div class="cg" id="tCG"></div><div id="tCD"></div>
-  </div>
-
-  <div class="tp" id="tP5">
-  <div class="stl" style="margin-top:var(--space-1); color:var(--accent); font-size:16px; font-weight:700;">📊 학생회 출석 관리 대시보드</div>
-  <div id="_attPanelView" style="margin-top:var(--space-3);"></div>
-</div>
 </div>
 
 <!-- 편집 모달 -->
@@ -988,16 +1180,17 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 <!-- 업무 등록 모달: 행사 카드의 '+ 업무 추가'에서 열린다(행사는 미리 선택됨). 이름 select(s1Name)는 s0Name과 값만 맞추는 숨김용 -->
 <div class="mov" id="addMov">
   <div class="ms">
-    <div class="mh"></div><div class="mt">✏️ 새 업무 등록</div>
+    <div class="mh"></div>
+    <!-- 2026-12-22: 등록 길 4종류(행사 등록·이 행사에 추가·말로 쪼개기·행사 없이 추가)를 아래 ＋ 하나로. «행사» 갈래는 회장단·부장(canEv)에게만 -->
+    <div class="kind-seg" id="addKind"><button type="button" class="on" aria-pressed="true">📝 업무</button><button type="button" data-action="evNew" id="addKindEv">🎪 행사 <small>회장단·부장</small></button></div>
     <select id="s1Name" style="display:none"></select>
-    <div class="add-ev" id="addEvLbl"></div>
-    <div class="fg"><label>업무명 <span class="req">*</span></label><input type="text" id="fTitle" placeholder="예: 디케 프로젝트 3차 회의"></div>
-    <div class="fg"><label>마감일 <span style="font-size:12px;color:var(--text3)">(회의라면 회의 날짜)</span></label><input type="date" id="fDeadline"></div>
-    <details class="fg subfold">
-      <summary>🎪 행사 바꾸기 · 여러 행사에 연결</summary>
-      <div class="evpick" id="fEv" style="margin-top:var(--space-2)"></div>
-      <div class="hint">행사를 하나도 고르지 않으면 '기타'로 들어가요</div>
-    </details>
+    <div class="fg"><label for="fTitle">업무 이름 <span class="req">*</span></label><input type="text" id="fTitle" placeholder="예: 디케 프로젝트 3차 회의"></div>
+    <div class="fg"><label>어느 행사? <span style="font-size:12px;color:var(--text3)">(여러 개 가능 · 안 고르면 '기타')</span></label>
+      <div class="add-ev" id="addEvLbl"></div>
+      <div class="evpick" id="fEv"></div>
+    </div>
+    <button type="button" class="brk-link" data-action="brkFromAdd">🗣 뭘 해야 할지 모르겠으면 — 말로 쓰면 나눠 줘요 ›</button>
+    <div class="fg"><label for="fDeadline">마감일 <span style="font-size:12px;color:var(--text3)">(회의라면 회의 날짜)</span></label><input type="date" id="fDeadline"></div>
     <details class="fg subfold">
       <summary>👥 같이 할 사람 (선택)</summary>
       <div id="cwList" style="margin-top:var(--space-2);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:var(--space-2);max-height:200px;overflow-y:auto"></div>
@@ -1009,6 +1202,42 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <button type="button" class="asb" id="addSubBtn">+ 한 줄 더</button>
     </details>
     <div class="ma"><button type="button" class="bc" id="addCancel">취소</button><button type="button" class="bs" id="submitBtn">업무 등록하기</button></div>
+  </div>
+</div>
+
+<!-- 업무 자세히 창(2026-12-22): 목록 줄을 누르면 열린다. 예전 카드의 «더보기»(수정·담당자·내 업무 아님·세부 할 일·삭제)가 여기로. 내용은 renderDet가 그린다. PC(1024px~)에선 오른쪽 칸 -->
+<div class="mov det-mov" id="detMov">
+  <div class="ms" role="dialog" aria-labelledby="detTitle">
+    <div class="mh"></div>
+    <div id="detBody"></div>
+    <div class="ma"><button type="button" class="bc" data-action="detClose">닫기</button></div>
+  </div>
+</div>
+
+<!-- 출석 도장 창(2026-12-22): 머리 «📌 N일»을 누르면. 카드 내용은 renderCk가 그대로 그린다 -->
+<div class="mov" id="ckMov">
+  <div class="ms">
+    <div class="mh"></div>
+    <div id="ckCard" class="ck-card" style="display:none"></div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="ckMov">닫기</button></div>
+  </div>
+</div>
+
+<!-- 공지 창(학생 머리 📢) -->
+<div class="mov" id="ntcMov">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">📢 공지사항</div>
+    <div id="ntcText" class="ntc-text"></div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="ntcMov">닫기</button></div>
+  </div>
+</div>
+
+<!-- 선생님 ＋ : 업무/행사 고르기 -->
+<div class="mov" id="plusMov">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">무엇을 등록할까요?</div>
+    <div class="kind-big"><button type="button" data-action="tPlusTask">📝<b>업무</b><small>담당자를 골라 등록</small></button><button type="button" data-action="evNew">🎪<b>행사</b><small>날짜 없으면 상시 행사</small></button></div>
+    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="plusMov">닫기</button></div>
   </div>
 </div>
 
@@ -1319,6 +1548,7 @@ async function ckLoad(name){
   }catch(e){console.warn('출석 불러오기 실패:',e);if(!CK[name])CK[name]={dates:null};return false;}
 }
 function renderCk(){
+  ckChip(); // 머리 «📌 N일» 칸도 같이(2026-12-22)
   const box=document.getElementById('ckCard');if(!box)return;
   const name=myName();
   if(!name){box.style.display='none';return;}
@@ -1776,9 +2006,12 @@ function goHome(){
   renderAll_s();
 }
 function renderAll_s(){renderUnNotice();renderMyTasks();renderSDept();}
-function renderAll_t(){renderDash();renderTEvents();renderTDept();renderTStu();renderAllTasks();}
+function renderAll_t(){renderDash();renderTEvents();renderTPeople();renderAllTasks();}
 
-function closeMov(id){document.getElementById(id).classList.remove('open');}
+function closeMov(id){
+  document.getElementById(id).classList.remove('open');
+  if(id==='detMov'){_detId=null;document.body.classList.remove('det-open');}
+}
 
 // ── 탭 전환 ──
 function swTab(navId,panels,n,fns){
@@ -1787,21 +2020,14 @@ function swTab(navId,panels,n,fns){
   panels.forEach((p,i)=>{const el=document.getElementById(p);if(el)el.classList.toggle('active',i===n);});
   fns[n]&&fns[n]();
   if(navId==='tTnav')tSyncUrl(n);
+  if(navId==='sTnav')window.scrollTo(0,0); // 아래 메뉴로 탭을 바꾸면 맨 위부터
 }
-const S_PANELS=['sP0','sP3','sP4'];
-const T_PANELS=['tP0','tPW','tP1','tP5'];
-const sFns=[renderMyTasks,()=>renderCal('s'),renderSDept];
-// 업무 탭 안의 보기 전환: 행사별 · 부서별 · 학생별 · 전체 목록
-let workView=0;
-const WV_IDS=['tPE','tP2','tP3','tP4'];
-const WV_FNS=[()=>renderTEvents(),renderTDept,renderTStu,renderAllTasks];
-function setWork(n){
-  workView=n;
-  document.querySelectorAll('#workSeg button').forEach((b,i)=>b.classList.toggle('on',i===n));
-  WV_IDS.forEach((id,i)=>document.getElementById(id).classList.toggle('on',i===n));
-  WV_FNS[n]();
-}
-const tFns=[renderDash,()=>setWork(workView),()=>renderCal('t'),null];
+// 2026-12-22 재설계: 학생 = 할 일·달력·부서·더보기(아래 메뉴, 가운데 ＋는 탭이 아님), 선생님 = 행사·사람·달력·출석.
+// 출석 IIFE(_initAttTabSystem)는 그대로 tFns[3]·T_PANELS[3](tP5)에 꽂힌다. 주소 ?tab= 키(T_TAB_KEYS)는 dash·work·cal·att 그대로(dash=행사, work=사람)
+const S_PANELS=['sP0','sP3','sP4','sP5'];
+const T_PANELS=['tP0','tPP','tP1','tP5'];
+const sFns=[renderMyTasks,()=>{renderFront();renderCal('s');},renderSDept,null];
+const tFns=[()=>{renderDash();renderTEvents();},renderTPeople,()=>renderCal('t'),null];
 
 // ── 카드 렌더 ──
 function card(t,opts){
@@ -1963,6 +2189,34 @@ async function cheerAI(key,ctx){
 }
 const sEvOpen=new Map();
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('ev-fold'))sEvOpen.set(d.dataset.evid,d.open);},true);
+// 학생 «할 일»(2026-12-22 재설계, 효니 고른 시안 «학생 D — 지금 할 일 하나를 크게»):
+// 가장 급한 내 일 하나를 큰 칸 → «그다음» 작은 줄(5개까지, 나머지는 «N개 더 보기») → «끝낸 일 N개 보기».
+// 급한 순서는 예전 화면과 같다: 기한 지난 것(오래된 것부터) → 마감 빠른 순(byDl) → 날짜 없음. 보류는 맨 뒤.
+// 줄을 누르면 자세히 창(renderDet), 동그라미는 완료(1인별은 meDone → toggleDone, 예전 업무는 chgSt 완료).
+let sNextAll=false,sDoneOpen=false;
+function myDoneOf(t,name){return isPer(t)?!!(t.doneBy||{})[name]:t.status==='완료';}
+// 마감 알약 [글, 색]: red=지남·오늘, warn=3일 이내, gray=날짜 없음·보류
+function dueLbl(t){
+  if(t.status==='보류')return ['보류','gray'];
+  const d=dU(effDeadline(t));
+  if(d===null)return ['날짜 없음','gray'];
+  if(d<0)return [(-d)+'일 지남','red'];
+  if(d===0)return ['오늘','red'];
+  return ['D-'+d,d<=3?'warn':''];
+}
+function evLine(t){const evs=evIdsOf(t).map(evById).filter(Boolean);return evs.length?evs.map(e=>(isProj(e)?'📂 ':'🎪 ')+e.name).join(' · '):(t.per?'기타':(t.category||'기타'));}
+function whoLine(t){const a=assOf(t);if(!isPer(t))return a.length>1?a.length+'명이 같이':'';return a.length<=1?'혼자 맡은 일':a.length+'명 중 '+doneNames(t).length+'명 완료';}
+function doneBtnAttr(t){return isPer(t)?'data-action="meDone" data-id="'+t.id+'"':'data-action="chgSt" data-id="'+t.id+'" data-status="완료"';}
+function myRow(t,name,done){
+  const [lb,cl]=dueLbl(t);
+  const ck=done
+    ?(isPer(t)?'<button type="button" class="ck on" data-action="meDone" data-id="'+t.id+'" aria-label="완료 취소: '+esc(t.title)+'">✓</button>':'<span class="ck on" aria-hidden="true">✓</span>')
+    :(t.status==='보류'?'<span class="ck off" aria-hidden="true"></span>':'<button type="button" class="ck" '+doneBtnAttr(t)+' aria-label="다 했어요: '+esc(t.title)+'"></button>');
+  const who=whoLine(t);
+  return '<div class="tk'+(done?' done':cl==='red'?' r':cl==='warn'?' w':'')+'" id="c-'+t.id+'" role="button" tabindex="0" data-action="taskDet" data-id="'+t.id+'">'+ck+
+    '<div class="tk-m"><b>'+esc(t.title)+'</b><span>'+esc(evLine(t))+(who&&!done?' · '+esc(who):'')+'</span></div>'+
+    (done?'':'<span class="pill '+cl+'">'+lb+'</span>')+'</div>';
+}
 function renderMyTasks(){
   renderUnNotice();
   renderCk();
@@ -1972,72 +2226,135 @@ function renderMyTasks(){
   document.getElementById('sChName').style.display=name?'':'none';
   if(!name){document.getElementById('sHdr').textContent='학생 모드';document.getElementById('sBadge').textContent='';}
   if(!name){area.innerHTML='<div class="empty" style="padding:var(--space-3) var(--space-4)"><div class="ei">👆</div><p>이름을 선택하면<br>내 업무가 나타나요</p><img src="illust-student.webp" alt="" style="width:100%;max-width:260px;margin-top:var(--space-4);border-radius:16px;opacity:0.9"></div>';return;}
-  document.getElementById('sHdr').textContent=name+'의 업무';
+  document.getElementById('sHdr').textContent=name;
   document.getElementById('sBadge').textContent=gd(name);
   const all=tasks.filter(t=>(t.assignees||[t.assignee]).includes(name));
-  // 학생 화면엔 🗑 삭제가 없다(2026-12-01: 업무 통째 삭제는 DB 규칙상 선생님 구글 로그인만). 내 일이 아니면 «🙅 내 업무 아님»
-  const opts={showSB:true,showEB:true,showDel:false,me:name};
-  // 1) 다가오는 행사(오늘~2주) — 행사마다 내가 맡은 일
-  const td=todayStr(),lim=addDays(td,14);
-  const near=events.filter(e=>!isProj(e)&&evEnd(e)>=td&&e.start<=lim).sort((a,b)=>a.start.localeCompare(b.start));
-  const shown=new Set();
-  const evOpts=Object.assign({},opts,{inEv:true});
-  const myDone=t=>isPer(t)?!!(t.doneBy||{})[name]:t.status==='완료';
   const myLeft=all.filter(t=>t.status!=='완료'&&t.status!=='보류'&&!(isPer(t)&&(t.doneBy||{})[name]));
-  // 기한 지난 내 업무는 행사·시간대 구분과 상관없이 맨 위에 모아서 먼저 보여준다 (오래된 것부터)
-  const ovList=myLeft.filter(t=>{const d=dU(effDeadline(t));return d!==null&&d<0;}).sort((a,b)=>effDeadline(a).localeCompare(effDeadline(b)));
-  const ovIds=new Set(ovList.map(t=>t.id));
-  ovIds.forEach(i=>shown.add(i));
-  const nOver=ovList.length;
+  const ov=myLeft.filter(t=>{const d=dU(effDeadline(t));return d!==null&&d<0;}).sort((a,b)=>effDeadline(a).localeCompare(effDeadline(b)));
+  const ovIds=new Set(ov.map(t=>t.id));
+  const order=ov.concat(myLeft.filter(t=>!ovIds.has(t.id)).sort(byDl));
+  const held=all.filter(t=>t.status==='보류'&&!myDoneOf(t,name)).sort(byDl);
+  const nOver=ov.length;
   const nSoon=myLeft.filter(t=>{const d=dU(effDeadline(t));return d!==null&&d>=0&&d<=3;}).length;
-  let h=cheerHtml(name,all,nOver,nSoon,myLeft.length)+'<div class="my-strip"><div class="ms'+(nOver?' red clk':'')+'"'+(nOver?' data-action="goOver" role="button"':'')+'><b>'+nOver+'</b><span>기한 지남'+(nOver?' ›':'')+'</span></div><div class="ms'+(nSoon?' warn':'')+'"><b>'+nSoon+'</b><span>3일 이내</span></div><div class="ms"><b>'+myLeft.length+'</b><span>남은 업무</span></div></div>';
-  const nextL=myLeft.filter(t=>!ovIds.has(t.id)).sort(byDl).slice(0,2);
-  if(nextL.length)h+='<div class="next-box"><div class="next-t">👉 다음 할 일</div>'+nextL.map(t=>{const dl=effDeadline(t),d=dU(dl);return '<div class="next-row" role="button" data-action="goTask" data-id="'+t.id+'"><b>'+esc(t.title)+'</b><span'+(d!==null&&d<=3?' class="urg"':'')+'>'+(dl?fD(dl)+' · '+(d===0?'오늘':'D-'+d):'마감 미정')+'</span></div>';}).join('')+'</div>';
-  if(nOver)h+='<div class="sec-t ov-t" id="myOverdue"><span>⏰ 기한 지난 업무 ('+nOver+')</span></div><div class="ov-box">'+ovList.map(t=>card(t,opts)).join('')+'</div>';
-  h+=all.some(t=>t.status!=='완료')?'<button type="button" class="bulk-open" data-action="bulkSelf">☑ 내 업무 여러 개 한 번에 넘기기</button>':'';
-  h+='<div class="sec-t"><span>🎪 다가오는 행사 (2주)</span></div>';
-  if(canEv(name))h+='<button type="button" class="ev-new" data-action="evNew">+ 행사 등록</button>';
-  if(!near.length)h+='<div class="ev-none" style="margin-bottom:var(--space-3)">2주 안에 등록된 행사가 없어요</div>';
-  const addBtn=id=>`<button type="button" class="ev-add" data-action="addTask" data-id="${esc(id||'')}">＋ ${id?'이 행사에':'행사 없이'} 업무 추가</button>`+(id&&CHEER_URL?`<button type="button" class="ev-add ev-brk" data-action="brkOpen" data-id="${esc(id)}">🗣 말로 쪼개기<small>계획을 말하듯 쓰면 업무 체크리스트로 정리해줘요</small></button>`:'');
-  // 내 남은 일이 있는 행사 카드는 기본으로 펼쳐지고, 없으면 접힌다. 직접 접고 편 상태는 sEvOpen에 기억
-  const evCard=e=>{
-    const et=tasks.filter(t=>inEv(t,e.id));
-    const mine=et.filter(t=>assOf(t).includes(name));
-    mine.forEach(t=>shown.add(t.id));
-    const d=dU(e.start);
-    const dd=d>0?`<span class="chip chip-soon">D-${d}</span>`:(evEnd(e)>=td?'<span class="chip chip-today">진행 중</span>':'');
-    const act=mine.filter(t=>!myDone(t)&&!ovIds.has(t.id)).sort(byDl),fin=mine.filter(myDone).sort(byDl);
-    const cnt=act.length?'남은 일 '+act.length:(mine.length?'✔ 완료':'내 일 없음');
-    return `<details class="ev ev-fold ev-s" data-evid="${esc(e.id)}"${(sEvOpen.has(e.id)?sEvOpen.get(e.id):act.length>0)?' open':''} style="--dc:${e.dept?dc(e.dept):'var(--accent)'}"><summary class="ev-sum"><span class="ev-nm">${esc(e.name)}</span><span class="ev-cnt${act.length?'':' ok'}">${cnt}</span></summary>
-      <div class="ev-dt">📅 ${evRange(e)} ${dd}${deptBadges(e)}${canEv(name)?`<button type="button" class="eb" data-action="evEdit" data-id="${esc(e.id)}">✏️</button>`:''}</div>
-      ${e.desc?`<div class="ev-desc">${esc(e.desc)}</div>`:''}
-      <div class="ev-tasks">${act.map(t=>card(t,evOpts)).join('')}</div>${act.length?'':!mine.length?'<div class="ev-none">아직 내가 맡은 일이 없어요</div>':mine.some(t=>ovIds.has(t.id))?'<div class="ev-none">남은 일은 위 \'기한 지난 업무\'에 있어요</div>':'<div class="ev-none">내 몫은 모두 끝냈어요 🎉</div>'}${fin.length?`<details class="tc-more"><summary>✅ 내가 끝낸 일 ${fin.length}개 <small>눌러서 보기</small></summary><div style="margin-top:var(--space-2)">${fin.map(t=>card(t,evOpts)).join('')}</div></details>`:''}
-      ${addBtn(e.id)}
-    </details>`;
-  };
-  // 내 일이 있는 행사는 위에 그대로, 내 일이 없는 행사는 아래 접힌 묶음으로 내린다
-  const hasMine=e=>tasks.some(t=>inEv(t,e.id)&&assOf(t).includes(name));
-  const evMine=near.filter(hasMine),evNone=near.filter(e=>!hasMine(e));
-  h+=evMine.map(evCard).join('');
-  if(evNone.length)h+='<details class="tc-more ev-nomine"><summary>🗂 내 일이 없는 행사 '+evNone.length+'개 <small>눌러서 보기</small></summary><div style="margin-top:var(--space-2)">'+evNone.map(evCard).join('')+'</div></details>';
-  // 1-2) 진행 중인 상시 프로젝트 — 내가 아직 안 끝낸 업무가 있는 것만
-  const projH=evSorted().proj.map(e=>{
-    const act=tasks.filter(t=>inEv(t,e.id)&&assOf(t).includes(name)&&!myDone(t)&&!ovIds.has(t.id)).sort(byDl);
-    if(!act.length)return '';
-    act.forEach(t=>shown.add(t.id));
-    return `<details class="ev ev-fold ev-s" data-evid="${esc(e.id)}"${(sEvOpen.has(e.id)?sEvOpen.get(e.id):true)?' open':''} style="--dc:${e.dept?dc(e.dept):'var(--accent)'}"><summary class="ev-sum"><span class="ev-nm">📂 ${esc(e.name)}</span><span class="ev-cnt">남은 일 ${act.length}</span></summary>
-      ${canEv(name)?`<div class="ev-dt"><button type="button" class="eb" data-action="evEdit" data-id="${esc(e.id)}">✏️</button></div>`:''}
-      ${e.desc?`<div class="ev-desc">${esc(e.desc)}</div>`:''}
-      <div class="ev-tasks">${act.map(t=>card(t,evOpts)).join('')}</div>${addBtn(e.id)}</details>`;
-  }).join('');
-  if(projH)h+='<div class="sec-t" style="margin-top:var(--space-4)"><span>📂 진행 중인 상시 행사</span></div>'+projH;
-  // 2) 그 밖의 내 업무
-  const rest=all.filter(t=>!shown.has(t.id));
-  h+='<div class="sec-t" style="margin-top:var(--space-4)"><span>📝 그 밖의 내 업무</span></div>'+addBtn('');
-  const ra=rest.filter(t=>!myDone(t));
-  h+=ra.length?renderGrp(ra,opts):'<div class="ev-none">남은 업무가 없어요 🎉</div>';
-  h+=doneSec(rest.filter(myDone),opts,'my');
+  const doneAt=t=>(isPer(t)?(t.doneBy||{})[name]:t.completedAt)||'';
+  const fin=all.filter(t=>myDoneOf(t,name)).sort((a,b)=>doneAt(b).localeCompare(doneAt(a)));
+  const cheer=cheerHtml(name,all,nOver,nSoon,myLeft.length);
+  const top=order[0];
+  let h='<div class="my-main">';
+  if(top){
+    const [lb,cl]=dueLbl(top),who=whoLine(top),dl=effDeadline(top);
+    h+='<div class="big-task'+(cl?' '+cl:'')+'" id="c-'+top.id+'"><span class="pill '+cl+'">'+lb+'</span>'+
+      '<div class="bt-ti">'+esc(top.title)+'</div>'+
+      '<div class="bt-sub">'+esc(evLine(top))+(who?' · '+esc(who):'')+(dl?' · ⏰ '+fD(dl):'')+'</div>'+
+      '<div class="bt-act"><button type="button" class="bt-done" '+doneBtnAttr(top)+'>✓ 다 했어요</button><button type="button" class="bt-more" data-action="taskDet" data-id="'+top.id+'">자세히</button></div></div>'+cheer;
+  }else{
+    // 남은 일이 0개면 큰 칸에 응원 문구(맡은 업무가 하나도 없으면 문구 은행이 빈 글을 줘서 안내 글로)
+    // 등록 단추는 아래 가운데 ＋ 하나뿐(계획 «끝난 기준»)이라 여기엔 안내 글만
+    h+='<div class="big-task ok">'+(cheer||'<div class="cheer good">아직 맡은 업무가 없어요. 아래 ＋로 새 업무를 등록할 수 있어요.</div>')+'</div>';
+  }
+  h+='</div><div class="my-list">';
+  const rest=order.slice(1).concat(held);
+  if(rest.length){
+    const show=sNextAll?rest:rest.slice(0,5);
+    h+='<div class="sec">그다음 <span class="sec-n">'+rest.length+'개</span></div>'+show.map(t=>myRow(t,name,false)).join('');
+    if(rest.length>5)h+='<button type="button" class="more-toggle" data-action="sNextMore" aria-expanded="'+sNextAll+'">'+(sNextAll?'접기':(rest.length-5)+'개 더 보기')+'</button>';
+  }
+  if(fin.length){
+    h+='<button type="button" class="more-toggle" data-action="sDoneTog" aria-expanded="'+sDoneOpen+'">✅ 끝낸 일 '+fin.length+'개 '+(sDoneOpen?'접기':'보기')+'</button>';
+    if(sDoneOpen)h+='<div class="done-list">'+fin.map(t=>myRow(t,name,true)).join('')+'</div>';
+  }
+  h+='</div>';
   area.innerHTML=h;
+}
+
+// ── 업무 자세히 창 (2026-12-22, 학생·선생님 공통) ──
+// 예전 카드의 «더보기»(✏️ 수정·👤 담당자·🙅 내 업무 아님·세부 할 일·🗑 삭제)를 이 창 하나로 모았다. 쓰기는 모두 예전 함수 그대로
+// (meDone/toggleDone·chgSt·togSub·addSub·delSub·editSD·openEdit·openAssign·dropMe·openDel) — 새 저장 경로 없음.
+// refresh()가 열린 창을 다시 그리고, 업무가 없어지면(삭제) 닫는다.
+let _detId=null;
+function openDet(id){
+  if(!tasks.find(x=>x.id===id))return;
+  _detId=id;renderDet();
+  document.getElementById('detMov').classList.add('open');
+  document.body.classList.add('det-open');
+}
+function renderDet(){
+  const t=tasks.find(x=>x.id===_detId);
+  if(!t){closeMov('detMov');return;}
+  const tv=document.getElementById('tView').style.display!=='none';
+  const me=tv?'':myName();
+  const ass=assOf(t),per=isPer(t),dl=effDeadline(t);
+  const [lb,cl]=dueLbl(t);
+  const left=ass.filter(n=>!(t.doneBy||{})[n]);
+  let h='<div class="det-hd"><span class="pill '+(t.status==='완료'?'ok':cl)+'">'+(t.status==='완료'?'완료':lb)+'</span><div class="mt" id="detTitle">'+esc(t.title)+'</div></div>';
+  h+='<div class="det-sub">'+esc(evLine(t))+(dl?' · ⏰ 마감 '+fD(dl):'')+(t.date&&t.deadline?' · 📅 행사일 '+fD(t.date):'')+'</div>';
+  if(per)h+='<div class="det-box">'+(ass.length?ass.length+'명 중 '+(ass.length-left.length)+'명 완료'+(left.length?' · 남은 사람: '+left.map(esc).join(', '):' · 모두 끝났어요 🎉'):'담당자 없음 — «👤 담당자»로 정해 주세요')+'</div>';
+  else h+='<div class="det-box">담당: '+(ass.length?ass.map(esc).join(', '):'담당자 없음')+'</div>';
+  // 완료: 학생은 내 몫 하나(1인별), 선생님은 이름 칩·전원 완료. 예전 업무(1인별 아님)는 상태 단추
+  if(tv){if(per&&ass.length&&t.status!=='보류')h+=doneChips(t);}
+  else if(per&&ass.includes(me)&&t.status!=='보류'){
+    const iDid=(t.doneBy||{})[me];
+    h+='<button type="button" class="det-done'+(iDid?' undo':'')+'" data-action="meDone" data-id="'+t.id+'">'+(iDid?'☑ 완료했어요 · 누르면 취소':'☐ 다 했어요')+'</button>';
+  }
+  if(!per)h+='<div class="sb">'+['예정','진행중','완료','보류'].map(s=>'<button type="button" class="sb-btn'+(t.status===s?' a-'+s:'')+'" data-action="chgSt" data-id="'+t.id+'" data-status="'+s+'">'+s+'</button>').join('')+'</div>';
+  if(per&&t.status==='보류')h+='<div class="hint">보류된 업무예요. «✏️ 수정»에서 보류를 풀 수 있어요.</div>';
+  if(t.memo)h+='<div class="det-memo">'+esc(t.memo)+'</div>';
+  const subs=t.subtasks||[];
+  h+='<div class="det-sec">세부 할 일'+(subs.length?' <small>'+subs.filter(s=>s.done).length+'/'+subs.length+'</small>':'')+'</div>';
+  if(subs.length)h+='<div class="sl">'+subs.map((s,i)=>'<div class="si"><div class="sc'+(s.done?' done':'')+'" role="checkbox" aria-checked="'+!!s.done+'" aria-label="'+esc(s.text)+'" tabindex="0" data-action="togSub" data-id="'+t.id+'" data-idx="'+i+'"></div><span class="st2'+(s.done?' done':'')+'">'+esc(s.text)+'</span><span class="sd2" role="button" tabindex="0" data-action="editSD" data-id="'+t.id+'" data-idx="'+i+'">'+(s.date?fD(s.date):'날짜 추가')+'</span><button type="button" class="sdel2" data-action="delSub" data-id="'+t.id+'" data-idx="'+i+'" aria-label="세부 할 일 지우기">×</button></div>').join('')+'</div>';
+  h+='<div class="add-si"><input type="text" placeholder="＋ 세부 할 일 추가" id="ns-'+t.id+'" aria-label="세부 할 일 내용"><input type="date" class="dm" id="nd-'+t.id+'" aria-label="세부 할 일 날짜"><button type="button" data-action="addSub" data-id="'+t.id+'">추가</button></div>';
+  h+='<div class="det-act"><button type="button" data-action="edit" data-id="'+t.id+'">✏️ 수정</button><button type="button" data-action="assign" data-id="'+t.id+'">👤 담당자</button>'+
+    (!tv&&ass.includes(me)?'<button type="button" data-action="dropMe" data-id="'+t.id+'">🙅 내 일 아님</button>':'')+
+    (tv?'<button type="button" class="danger" data-action="del" data-id="'+t.id+'">🗑 삭제</button>':'')+'</div>';
+  document.getElementById('detBody').innerHTML=h;
+}
+
+// ── 머리 «📌 N일»(출석 한 칸)·📢 공지 (2026-12-22) ──
+// 출석 카드(#ckCard)는 창(#ckMov) 안으로 옮겼고 renderCk가 그대로 그린다. 머리 칸은 누적일수와 «오늘 안 찍음» 점만.
+function ckChip(){
+  const chip=document.getElementById('ckChip');if(!chip)return;
+  const name=myName(),st=name?CK[name]:null;
+  chip.style.display=name?'':'none';
+  if(!name)return;
+  const n=st&&st.dates?Object.keys(st.dates).length:null;
+  document.getElementById('ckChipN').textContent=n===null?'출석':n+'일'; // 못 불러왔으면(오프라인 등) 숫자 대신 «출석»
+  document.getElementById('ckChipDot').hidden=!(st&&st.dates&&!st.dates[todayStr()]);
+  chip.setAttribute('aria-label','오늘의 출석 · 누적 '+(n===null?'불러오는 중':n+'일')+(st&&st.dates&&!st.dates[todayStr()]?' · 오늘 아직 안 찍음':''));
+}
+const NTC_SEEN_KEY='daeyoung_notice_seen'; // 이 기기에서 마지막으로 연 공지 글(새 공지면 📢에 빨간 점)
+let NOTICE_TXT='';
+function ntcUpd(){
+  const b=document.getElementById('ntcBtn');if(!b)return;
+  b.style.display=NOTICE_TXT?'':'none';
+  let seen='';try{seen=localStorage.getItem(NTC_SEEN_KEY)||'';}catch(e){}
+  document.getElementById('ntcDot').hidden=!NOTICE_TXT||seen===NOTICE_TXT;
+}
+function ntcOpen(){
+  document.getElementById('ntcText').textContent=NOTICE_TXT||'지금은 공지가 없어요';
+  try{localStorage.setItem(NTC_SEEN_KEY,NOTICE_TXT);}catch(e){}
+  ntcUpd();
+  document.getElementById('ntcMov').classList.add('open');
+}
+// 아래 ＋ (학생) / 오른쪽 아래 ＋ (선생님)
+function plusOpen(){
+  if(document.getElementById('tView').style.display!=='none'){document.getElementById('plusMov').classList.add('open');return;}
+  openAdd('');
+}
+// ＋ 창 안 «🗣 말로 쪼개기 ›»: 말로 쪼개기는 행사 하나에 붙어 있어서(brkOpen(evId)) 위에서 고른 첫 행사로 연다
+function brkFromAdd(){
+  const ids=getEvPick('fEv');
+  if(!ids.length){toast('먼저 위에서 행사를 하나 골라 주세요');return;}
+  closeMov('addMov');
+  brkOpen(ids[0]);
+}
+
+// ── 선생님: 사람 탭 (2026-12-22) — 예전 «업무 → 부서별·학생별»을 합침. 부서 알약으로 거른다 ──
+let ppDept='전체';
+function renderTPeople(){
+  const seg=document.getElementById('ppSeg');if(!seg)return;
+  seg.innerHTML=['전체',...DEPTS].map(d=>'<button type="button"'+(d===ppDept?' class="on" aria-pressed="true"':' aria-pressed="false"')+' data-action="ppDept" data-dept="'+esc(d)+'">'+esc(d)+'</button>').join('');
+  renderTStu();
+  renderTDept();
 }
 
 // ── 학생: 업무 등록 ──
@@ -2050,7 +2367,7 @@ function addSubRow(){
 // 행사 카드(또는 '그 밖의 내 업무')의 '+ 업무 추가'로 열기. evId가 있으면 그 행사가 미리 선택됨
 function updAddEv(){
   const ids=getEvPick('fEv');
-  document.getElementById('addEvLbl').textContent=ids.length?'🎪 '+evNames(ids):'📝 행사 없이 등록 (기타)';
+  document.getElementById('addEvLbl').textContent=ids.length?'고른 행사: '+evNames(ids):'고른 행사 없음 → 기타로 들어가요';
 }
 function openAdd(evId){
   const name=document.getElementById('s0Name').value;
@@ -2059,6 +2376,9 @@ function openAdd(evId){
   buildCWList(name);
   fillEvSel('fEv',evId?[evId]:[]);
   updAddEv();
+  // «🎪 행사» 갈래는 지금처럼 회장단·부장만(canEv, 효니 결정 2026-12-21 «③ 가»). 말로 쪼개기 줄은 CHEER_URL이 있을 때만(예전 버튼과 같음)
+  document.getElementById('addKind').style.display=canEv(name)?'':'none'; // 행사를 못 만드는 학생은 갈래가 하나뿐이라 줄째 숨김
+  document.querySelector('#addMov .brk-link').style.display=CHEER_URL?'':'none';
   document.getElementById('addMov').classList.add('open');
   setTimeout(()=>document.getElementById('fTitle').focus(),50);
 }
@@ -2076,7 +2396,7 @@ function submitTask(){
   if(!name){toast('이름을 선택해주세요');return;}
   if(!title){toast('업무명을 입력해주세요');return;}
   const subs=[];
-  document.querySelectorAll('.sir').forEach(r=>{const tx=r.querySelector('.st').value.trim();const dt=r.querySelector('.sd').value;if(tx)subs.push({text:tx,date:dt,done:false});});
+  document.querySelectorAll('#subList .sir').forEach(r=>{const tx=r.querySelector('.st').value.trim();const dt=r.querySelector('.sd').value;if(tx)subs.push({text:tx,date:dt,done:false});});
   const cws=[...document.querySelectorAll('.cw-cb:checked')].map(x=>x.value);
   const ass=[name,...cws];
   const evIds=getEvPick('fEv');
@@ -2320,7 +2640,8 @@ function togSub(id,idx){
 // ── 세부 날짜 편집 ──
 function editSD(id,idx){
   const t=tasks.find(x=>x.id===id);if(!t)return;
-  const el=document.querySelector(`[data-action="editSD"][data-id="${id}"][data-idx="${idx}"]`);if(!el)return;
+  const q=`[data-action="editSD"][data-id="${id}"][data-idx="${idx}"]`;
+  const el=document.querySelector('#detMov.open '+q)||document.querySelector('.mov.open '+q)||document.querySelector(q);if(!el)return;
   const inp=document.createElement('input');inp.type='date';inp.className='sd2';inp.style.width='120px';inp.style.height='24px';inp.value=t.subtasks[idx].date||'';
   el.replaceWith(inp);inp.focus();
   const done=()=>{t.subtasks[idx].date=inp.value;saveLocal();fbPut(t);refresh();};
@@ -2330,7 +2651,8 @@ function editSD(id,idx){
 // ── 세부 추가 ──
 function addSub(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
-  const btn=document.querySelector(`.tp.active [data-action="addSub"][data-id="${id}"]`)||document.querySelector(`[data-action="addSub"][data-id="${id}"]`);
+  // 열린 자세히 창 → 열린 다른 창(찾기·학생 상세) → 보이는 탭 순으로 입력칸을 찾는다(같은 업무 카드가 여러 곳에 그려질 수 있어서)
+  const btn=document.querySelector(`#detMov.open [data-action="addSub"][data-id="${id}"]`)||document.querySelector(`.mov.open [data-action="addSub"][data-id="${id}"]`)||document.querySelector(`.tp.active [data-action="addSub"][data-id="${id}"]`)||document.querySelector(`[data-action="addSub"][data-id="${id}"]`);
   const wrap=btn?btn.closest('.add-si'):null;
   const tx=wrap?wrap.querySelector('input[type="text"]'):null;
   const dt=wrap?wrap.querySelector('input[type="date"]'):null;
@@ -2514,8 +2836,8 @@ function renderCalDet(mode){
 }
 
 // ── 부서 현황 ──
-function deptHtml(teacher){
-  return DEPTS.map(dept=>{
+function deptHtml(teacher,only){
+  return (only?[only]:DEPTS).map(dept=>{
     const dt=tasks.filter(t=>t.dept===dept);
     const done=dt.filter(t=>t.status==='완료').length;
     const pct=dt.length>0?Math.round(done/dt.length*100):0;
@@ -2526,16 +2848,17 @@ function deptHtml(teacher){
     return '<div class="ds"><div class="dh"><span class="db db-'+dept+'">'+dept+'</span><span style="font-size:13px;color:'+col+';font-family:\'Noto Sans KR\',sans-serif;font-weight:700">'+done+'/'+dt.length+' ('+pct+'%)</span></div><div class="dp"><div class="dpf" style="width:'+pct+'%;background:'+col+'"></div></div>'+(active.length?active.map(t=>card(t,opts)).join(''):'<div style="font-size:14px;color:var(--text3);padding:var(--space-1) 0">진행 중 없음</div>')+doneSec(doneL,opts,dept+(teacher?'_t':'_s'))+'</div>';
   }).join('');
 }
-function renderTDept(){document.getElementById('tDept').innerHTML=deptHtml(true);}
+// 사람 탭(2026-12-22): 부서 알약을 고르면 그 부서 진행·남은 업무 카드, «전체»면 학생 줄만(부서를 고르라는 안내)
+function renderTDept(){
+  const el=document.getElementById('tDept');if(!el)return;
+  el.innerHTML=ppDept==='전체'?'<div class="hint" style="margin-top:var(--space-3)">위에서 부서를 고르면 그 부서 업무가 여기 나와요.</div>':'<div class="stl">🏢 '+esc(ppDept)+' 업무</div>'+deptHtml(true,ppDept);
+}
 
 // ── 교사 대시보드 ──
+// 2026-12-22 재설계(선생님 C): 숫자 4칸은 없앰. «🎯 처리할 것»은 급한 3줄만 펼치고 «N건 더 보기», 0건이면 칸째 숨김.
+// 줄을 누르면 업무 자세히 창(이름 칩·전원 완료·수정·담당자·삭제), 담당자 없는 줄만 «배정» 단추를 밖에 둔다.
+let tTodoAll=false;
 function renderDash(){
-  const total=tasks.length,done=tasks.filter(t=>t.status==='완료').length,ing=tasks.filter(t=>t.status==='진행중').length;
-  const urg=tasks.filter(t=>{const d=dU(effDeadline(t));return d!==null&&d<=3&&t.status!=='완료';}).length;
-  document.getElementById('stT').textContent=total;
-  document.getElementById('stD').textContent=done;
-  document.getElementById('stI').textContent=ing;
-  document.getElementById('stU').textContent=urg;
   const todo=tasks.filter(t=>{
     if(t.status==='완료')return false;
     const d=dU(effDeadline(t));
@@ -2546,6 +2869,7 @@ function renderDash(){
     return k(a)-k(b);
   });
   document.getElementById('todoN').textContent=todo.length?todo.length+'건':'';
+  document.getElementById('todoWrap').style.display=todo.length?'':'none';
   const todoRow=t=>{
     const d=dU(effDeadline(t)),ua=isUA(t);
     let lb,cl;
@@ -2553,13 +2877,15 @@ function renderDash(){
     else if(d<0){lb=(-d)+'일 지남';cl='red';}
     else if(d===0){lb='오늘';cl='red';}
     else{lb='D-'+d;cl='warn';}
-    const ass=assOf(t);
-    const sub=[esc(t.category||'기타'),ua?'담당자 없음':ass.map(esc).join(', ')].join(' · ');
-    const chips=!ua&&isPer(t)&&t.status!=='보류'?doneChips(t):(!ua?'<span class="tag tag-'+t.status+'" style="margin-top:var(--space-2);display:inline-block">'+t.status+'</span>':'');
-    return '<div class="todo-row"><span class="todo-d '+cl+'">'+lb+'</span><div class="todo-main"><div class="todo-ti">'+esc(t.title)+'</div><div class="todo-sub">'+sub+'</div>'+chips+'</div><div class="todo-act">'+
-      '<button type="button"'+(ua?' class="pri"':'')+' data-action="assign" data-id="'+t.id+'">'+(ua?'배정':'👤')+'</button><button type="button" data-action="edit" data-id="'+t.id+'">✏️</button><button type="button" class="danger" data-action="del" data-id="'+t.id+'" aria-label="업무 삭제">🗑</button></div></div>';
+    const ass=assOf(t),left=isPer(t)?ass.filter(n=>!(t.doneBy||{})[n]).length:0;
+    const evNm=evIdsOf(t).map(id=>(events.find(e=>e.id===id)||{}).name).filter(Boolean)[0];
+    const sub=[esc(t.category||evNm||'기타'),ua?'담당자 없음':left&&ass.length>1?left+'명 남음':ass.map(esc).join(', ')].join(' · ');
+    return '<div class="todo-row" role="button" tabindex="0" data-action="taskDet" data-id="'+t.id+'"><span class="todo-d '+cl+'">'+lb+'</span><div class="todo-main"><div class="todo-ti">'+esc(t.title)+'</div><div class="todo-sub">'+sub+'</div></div>'+
+      (ua?'<button type="button" class="todo-pri" data-action="assign" data-id="'+t.id+'">배정</button>':'<span class="todo-go" aria-hidden="true">›</span>')+'</div>';
   };
-  document.getElementById('todoArea').innerHTML=todo.length?'<div class="todo-list">'+todo.slice(0,10).map(todoRow).join('')+'</div>'+(todo.length>10?'<details class="tc-more" style="margin:0 0 var(--space-2)"><summary>나머지 '+(todo.length-10)+'건 더 보기</summary><div class="todo-list" style="margin-top:var(--space-2)">'+todo.slice(10).map(todoRow).join('')+'</div></details>':''):'<div style="font-size:14px;color:var(--text3);padding:var(--space-2) 0">지금 처리할 업무가 없어요 ✅</div>';
+  const shown=tTodoAll?todo:todo.slice(0,3);
+  document.getElementById('todoArea').innerHTML=todo.length?'<div class="todo-list">'+shown.map(todoRow).join('')+'</div>'+
+    (todo.length>3?'<button type="button" class="more-toggle" data-action="tTodoMore" aria-expanded="'+tTodoAll+'">'+(tTodoAll?'접기':(todo.length-3)+'건 더 보기 ›')+'</button>':''):'';
   renderActivity();
   if(Date.now()-_actLoadedAt>60000)loadActivity();
   document.getElementById('dSum').innerHTML=DEPTS.map(dept=>{
@@ -2757,7 +3083,8 @@ function stuLeft(name){
     .sort((a,b)=>(effDeadline(a)||'9').localeCompare(effDeadline(b)||'9'));
 }
 function renderTStu(){
-  const rows=MEMBERS.map(m=>{
+  const el=document.getElementById('tStu');if(!el)return;
+  const rows=MEMBERS.filter(m=>ppDept==='전체'||m.dept===ppDept).map(m=>{
     const mt=tasks.filter(t=>assOf(t).includes(m.name));
     const left=stuLeft(m.name);
     const dls=left.map(t=>dU(effDeadline(t))).filter(d=>d!==null);
@@ -2875,9 +3202,11 @@ function refresh(){
   renderMyTasks();
   renderSDept();
   renderFront();
-  if(document.getElementById('tView').style.display!=='none'){renderDash();renderTEvents();renderTDept();renderTStu();renderAllTasks();}
+  if(document.getElementById('tView').style.display!=='none'){renderDash();renderTEvents();renderTPeople();renderAllTasks();}
   // 학생 상세 창이 열린 채로 담당자/삭제가 바뀌면 목록도 다시 그림
   if(_stuName&&document.getElementById('stuMov').classList.contains('open'))openStu(_stuName);
+  // 업무 자세히 창이 열려 있으면 다시 그림(업무가 지워졌으면 renderDet가 닫음)
+  if(_detId&&document.getElementById('detMov').classList.contains('open'))renderDet();
 }
 function openDones(){
   ['my','man','all'].forEach(id=>{
@@ -2898,8 +3227,9 @@ function bindStatic(){
   document.getElementById('cvName').addEventListener('keydown',e=>{if(e.key==='Enter')coverGo();});
   document.getElementById('cvTBtn').addEventListener('click',coverTeacher);
   document.getElementById('pwBack').addEventListener('click',goHome);
-  document.getElementById('tBack').addEventListener('click',goHome);
-  document.getElementById('lockBtn').addEventListener('click',()=>{tSignOut();goHome();});
+  // ⋯ 메뉴 안 «학생 화면으로»·«잠금»(2026-12-22) — 메뉴 창을 닫고 예전과 같이
+  document.getElementById('tBack').addEventListener('click',()=>{closeMov('tMenuMov');goHome();});
+  document.getElementById('lockBtn').addEventListener('click',()=>{closeMov('tMenuMov');tSignOut();goHome();});
   document.getElementById('submitBtn').addEventListener('click',submitTask);
   document.getElementById('addSubBtn').addEventListener('click',addSubRow);
   document.getElementById('addCancel').addEventListener('click',()=>closeMov('addMov'));
@@ -3018,7 +3348,6 @@ function bindStatic(){
   // 탭
   document.querySelectorAll('#sTnav .ti').forEach(ti=>ti.addEventListener('click',()=>swTab('sTnav',S_PANELS,parseInt(ti.dataset.tab),sFns)));
   document.querySelectorAll('#tTnav .ti').forEach(ti=>ti.addEventListener('click',()=>swTab('tTnav',T_PANELS,parseInt(ti.dataset.tab),tFns)));
-  document.querySelectorAll('#workSeg button').forEach(b=>b.addEventListener('click',()=>setWork(parseInt(b.dataset.wv))));
 
   // 행사 모달
   document.getElementById('acctClose').addEventListener('click',()=>closeMov('acctMov'));
@@ -3108,7 +3437,7 @@ document.addEventListener('click',function(e){
   if(action==='addSub'){addSub(id);return;}
   if(action==='delSub'){delSub(id,idx);return;}
   if(action==='assign'){openAssign(id);return;}
-  if(action==='dropMe'){dropMe(id);return;}
+  if(action==='dropMe'){dropMe(id);closeMov('detMov');return;} // 내 일이 아니게 됐으니 자세히 창도 닫음
   if(action==='bulkStart'){openBulk(el.dataset.name);return;}
   if(action==='bulkSelf'){openBulk(myName(),true);return;}
   if(action==='bulkCancel'){if(_bulkSelf){closeMov('stuMov');_bulkSelf=false;}else openStu(el.dataset.name);return;}
@@ -3132,11 +3461,32 @@ document.addEventListener('click',function(e){
     return;
   }
   if(action==='copyLink'){copyLink(el.dataset.url);return;}
+  // ── 2026-12-22 재설계에서 더한 동작(모두 창 열기·접기·예전 함수 부르기만, 새 쓰기 없음) ──
+  if(action==='taskDet'){openDet(id);return;}
+  if(action==='detClose'){closeMov('detMov');return;}
+  if(action==='movClose'){closeMov(el.dataset.mov);return;}
+  if(action==='plusOpen'){plusOpen();return;}
+  if(action==='tPlusTask'){closeMov('plusMov');document.getElementById('tAddTaskBtn').click();return;}
+  if(action==='brkFromAdd'){brkFromAdd();return;}
+  if(action==='ckOpen'){renderCk();document.getElementById('ckMov').classList.add('open');return;}
+  if(action==='ntcOpen'){ntcOpen();return;}
+  if(action==='sNextMore'){sNextAll=!sNextAll;renderMyTasks();return;}
+  if(action==='sDoneTog'){sDoneOpen=!sDoneOpen;renderMyTasks();return;}
+  if(action==='tTodoMore'){tTodoAll=!tTodoAll;renderDash();return;}
+  if(action==='ppDept'){ppDept=el.dataset.dept;renderTPeople();return;}
+  if(action==='tMenuOpen'){document.getElementById('tMenuMov').classList.add('open');return;}
+  if(action==='tMenuGo'){
+    const go=el.dataset.go;closeMov('tMenuMov');
+    if(go==='ckAdmMov')ckAdminLoad();
+    if(go==='actMov'){renderActivity();if(Date.now()-_actLoadedAt>60000)loadActivity();}
+    document.getElementById(go).classList.add('open');return;
+  }
+  if(action==='searchOpen'){renderAllTasks();document.getElementById('searchMov').classList.add('open');return;}
   if(action==='goFilter'){
     allFilt=el.dataset.filter;sq='';
     const si=document.getElementById('searchInput');if(si)si.value='';
     document.querySelectorAll('#filterBar .fc').forEach(c=>c.classList.toggle('active',c.dataset.filter===allFilt));
-    workView=3;swTab('tTnav',T_PANELS,1,tFns);return;
+    renderAllTasks();document.getElementById('searchMov').classList.add('open');return;
   }
   if(action==='selfAssign'){selfAssign(id);return;}
   if(action==='meDone'){meDone(id);return;}
@@ -3159,7 +3509,7 @@ document.addEventListener('click',function(e){
   if(action==='brkBack'){brkBack();return;}
   if(action==='brkAll'){brkAll();return;}
   if(action==='brkReg'){brkReg();return;}
-  if(action==='evNew'){openEv(null);return;}
+  if(action==='evNew'){closeMov('addMov');closeMov('plusMov');openEv(null);return;} // ＋ 창의 «🎪 행사» 갈래에서도 온다
   if(action==='evEdit'){openEv(id);return;}
   if(action==='evSeed'){seedOct();return;}
   if(action==='evClose'){setEvClosed(id,true);return;}
@@ -3170,8 +3520,16 @@ document.addEventListener('click',function(e){
     if(ev)fillEvSel('tAddEv',[id]);
     return;
   }
-  if(action==='rmSub'){if(document.querySelectorAll('.sir').length<=1){toast('최소 1개 필요');return;}el.closest('.sir').remove();return;}
+  if(action==='rmSub'){if(document.querySelectorAll('#subList .sir').length<=1){toast('최소 1개 필요');return;}el.closest('.sir').remove();return;}
   if(action==='tAddRmSub'){if(document.querySelectorAll('#tAddSubList .sir').length<=1){toast('최소 1개 필요');return;}el.closest('.sir').remove();return;}
+});
+
+// 키보드: 누를 수 있는 줄(role=button·checkbox, 버튼 아님)은 Enter·Space로도(2026-12-22, 업무 줄·처리할 것 줄·세부 할 일)
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  const el=e.target;
+  if(!el||!el.matches||!el.matches('[data-action][role="button"],[data-action][role="checkbox"]')||el.tagName==='BUTTON')return;
+  e.preventDefault();el.click();
 });
 
 // 이름 change
@@ -3263,6 +3621,7 @@ async function loadNotice(){
     const input=document.getElementById('noticeInput');
     if(text){el.textContent=text;box.style.display='block';if(input)input.value=text;}
     else{box.style.display='none';if(input)input.value='';}
+    NOTICE_TXT=text||'';ntcUpd(); // 학생 머리 📢(2026-12-22)
   }catch(e){}
 }
 
@@ -3399,7 +3758,9 @@ function renderTEvents(){
       area.querySelectorAll('details.evd').forEach(d=>{d.open=open;});
     });
   }
-  let h='<button type="button" class="ev-new" data-action="evNew">+ 행사 등록</button>';
+  // 2026-12-22: «+ 행사 등록»은 오른쪽 아래 ＋로 옮김. 카드는 접힌 채로 진행 막대·«업무 N개 중 M개 끝 · 안 끝낸 사람 K명 · 담당자 없음 X»가 보이고,
+  // 펼치면 업무 줄(이름 칩은 그대로, 줄을 누르면 자세히 창). «+ 이 행사에 업무 추가»는 ＋ 창의 행사 칸으로 대신.
+  let h='';
   if(SHOW_EV_SEED&&!events.length)h+='<button type="button" class="ev-add" data-action="evSeed" style="margin:0 0 var(--space-3);min-height:40px;padding:var(--space-2);font-weight:700">📥 10월 일정 '+EV_OCT.length+'개 한 번에 등록</button>';
   const {up,proj,past}=evSorted();
   const evLeft=e=>{const et=tasks.filter(t=>inEv(t,e.id));return et.length&&et.every(t=>t.status==='완료')?1:0;};
@@ -3407,27 +3768,30 @@ function renderTEvents(){
   const rowHtml=t=>{
     const ass=assOf(t),left=ass.filter(n=>!(t.doneBy||{})[n]);
     const who=!ass.length?'<span class="pp-left">담당자 미배정</span>':t.status==='완료'?'모두 완료':'남은 사람: <span class="pp-left">'+left.map(esc).join(', ')+'</span> ('+(ass.length-left.length)+'/'+ass.length+')';
-    return '<div class="ev-row"><div style="flex:1"><div class="ev-row-ti">'+esc(t.title)+'</div><div class="ev-row-who">'+who+'</div>'+(t.status!=='보류'?doneChips(t):'')+'<div class="ev-row-act"><button type="button" data-action="assign" data-id="'+t.id+'">👤 담당자 변경</button><button type="button" class="danger" data-action="del" data-id="'+t.id+'">🗑 삭제</button></div></div><span class="tag tag-'+t.status+'">'+t.status+'</span><button type="button" class="eb" data-action="edit" data-id="'+t.id+'">✏️</button></div>';
+    return '<div class="ev-row" role="button" tabindex="0" data-action="taskDet" data-id="'+t.id+'"><div style="flex:1;min-width:0"><div class="ev-row-ti">'+esc(t.title)+'</div><div class="ev-row-who">'+who+'</div>'+(t.status!=='보류'?doneChips(t):'')+'</div><span class="tag tag-'+t.status+'">'+t.status+'</span><span class="todo-go" aria-hidden="true">›</span></div>';
   };
   const evCard=e=>{
     const et=tasks.filter(t=>inEv(t,e.id));
     const dn=et.filter(t=>t.status==='완료').length;
-    const left=et.length-dn;
     const pct=et.length?Math.round(dn/et.length*100):0;
     const col=e.dept?dc(e.dept):'var(--accent)';
     const todo=et.filter(t=>t.status!=='완료').sort(byDl),fin=et.filter(t=>t.status==='완료').sort(byDl);
     const rows=todo.map(rowHtml).join('')+(fin.length?'<details class="ev-donegrp"><summary>✓ 완료된 업무 '+fin.length+'개 보기</summary>'+fin.map(rowHtml).join('')+'</details>':'');
-    const badge=!et.length?'<span class="evd-badge ok" style="background:var(--surface2);color:var(--text3)">업무 없음</span>':left?'<span class="evd-badge">남은 업무 '+left+'</span>':'<span class="evd-badge ok">모두 완료</span>';
-    return '<details class="ev evd" data-evid="'+esc(e.id)+'" style="border-left-color:'+col+'"'+(evOpen.has(e.id)?' open':'')+'><summary><span class="arr">▶</span><div class="evd-main"><div class="evd-nm">'+esc(e.name)+'</div><div class="evd-sub">'+(isProj(e)?'📂 ':'📅 ')+evRange(e)+' · '+dn+'/'+et.length+' 완료</div></div>'+badge+'</summary>'+
-      '<div class="evd-bar"><div style="width:'+pct+'%;background:'+col+'"></div></div><div class="evd-bd">'+
+    // 안 끝낸 사람 = 보류 아닌 남은 업무에서 아직 체크 안 한 담당자(중복 없이), 담당자 없음 = 남은 업무 중 미배정
+    const lateP=new Set();todo.filter(t=>t.status!=='보류').forEach(t=>assOf(t).forEach(n=>{if(!(t.doneBy||{})[n])lateP.add(n);}));
+    const noOne=todo.filter(isUA).length;
+    const d=isProj(e)?null:dU(e.start);
+    const pill=isProj(e)?'<span class="pill gray">상시</span>':d>0?'<span class="pill'+(d<=7?' warn':'')+'">D-'+d+'</span>':evEnd(e)>=todayStr()?'<span class="pill ok">진행 중</span>':'<span class="pill gray">지남</span>';
+    const line=!et.length?'연결된 업무 없음':'업무 '+et.length+'개 중 '+dn+'개 끝'+(lateP.size?' · 안 끝낸 사람 '+lateP.size+'명':'')+(noOne?' · <b class="no-one">담당자 없음 '+noOne+'</b>':'');
+    return '<details class="ev evd" data-evid="'+esc(e.id)+'" style="border-left-color:'+col+'"'+(evOpen.has(e.id)?' open':'')+'><summary><div class="evd-main"><div class="evd-top"><span class="evd-nm">'+esc(e.name)+'</span>'+pill+'</div>'+
+      '<div class="evd-bar" role="img" aria-label="진행 '+pct+'%"><div style="width:'+pct+'%;background:'+col+'"></div></div><div class="evd-sub">'+(isProj(e)?'':'📅 '+evRange(e)+' · ')+line+' <span class="arr">›</span></div></div></summary>'+
+      '<div class="evd-bd">'+
       '<div class="ev-dt" style="margin-top:var(--space-2)">'+(evDeptsOf(e).length?deptBadges(e):'')+'<button type="button" class="eb" style="margin-left:auto" data-action="evEdit" data-id="'+esc(e.id)+'">✏️ 행사 수정</button></div>'+
       (e.desc?'<div class="ev-desc">'+esc(e.desc)+'</div>':'')+
       (rows||'<div class="ev-none">연결된 업무가 없어요</div>')+
-      (isProj(e)&&e.closed?'':'<button type="button" class="ev-add" data-action="evAddTask" data-id="'+esc(e.id)+'">+ 이 행사에 업무 추가</button>')+
       (isProj(e)?'<button type="button" class="ev-add" style="border-style:solid" data-action="'+(e.closed?'evReopen':'evClose')+'" data-id="'+esc(e.id)+'">'+(e.closed?'↩ 다시 열기':'🏁 이 행사 종료')+'</button>':'')+'</div></details>';
   };
-  if(up.length+proj.length>1)h=h.replace('</button>','</button><div class="ev-tools"><button type="button" data-evtog="1">모두 펼치기</button><button type="button" data-evtog="0">모두 접기</button></div>');
-  h+='<div class="stl">🎪 진행 중 · 다가오는 행사 ('+up.length+')</div>'+(up.length?up.map(evCard).join(''):'<div class="ev-none">없음</div>');
+  h+='<div class="stl ev-hd">🎪 다가오는 행사 <span class="todo-n">'+(up.length||'')+'</span>'+(up.length+proj.length>1?'<span class="ev-tools"><button type="button" data-evtog="1">모두 펼치기</button><button type="button" data-evtog="0">모두 접기</button></span>':'')+'</div>'+(up.length?up.map(evCard).join(''):'<div class="ev-none">없음 — 오른쪽 아래 ＋ → 행사로 등록해요</div>');
   h+='<div class="stl">📂 상시 행사 · 날짜 없음 ('+proj.length+')</div>'+(proj.length?proj.map(evCard).join(''):'<div class="ev-none">없음 — 행사 등록에서 시작일을 비우면 상시 행사가 돼요</div>');
   // 아직 행사에 안 붙은 10월 이후 업무 — 여기서 ✏️로 행사를 골라 연결
   const un=tasks.filter(t=>!t.eventId&&!t.per&&t.status!=='완료'&&(effDeadline(t)>='2026-10-01'||(!effDeadline(t)&&(t.createdAt||'')>='2026-09-01')))
@@ -3443,10 +3807,13 @@ function renderTEvents(){
 function renderFront(){
   const box=document.getElementById('evFront');if(!box)return;
   const td=todayStr(),lim=addDays(td,31);
-  const list=events.filter(e=>!isProj(e)&&evEnd(e)>=td&&e.start<=lim).sort((a,b)=>a.start.localeCompare(b.start)||a.name.localeCompare(b.name)).slice(0,10);
+  const list=events.filter(e=>!isProj(e)&&evEnd(e)>=td&&e.start<=lim).sort((a,b)=>a.start.localeCompare(b.start)||a.name.localeCompare(b.name)).slice(0,10)
+    .concat(evSorted().proj); // 진행 중인 상시 행사도 뒤에(2026-12-22, 학생 화면에서 상시 행사 카드가 없어져서)
   if(!list.length){box.style.display='none';return;}
+  // 2026-12-22: 학생 화면에서 행사 카드가 없어져, 회장단·부장(canEv)의 행사 ✏️ 수정은 여기(달력 탭)로
+  const ed=canEv(myName());
   box.innerHTML='<div class="ev-front-t">🎪 다가오는 학생회 행사</div>'+list.map(e=>
-    '<div class="ev-front-r"><div class="ev-front-d">'+evRange(e).replace(' ~ ','~<br>')+'</div><div class="ev-front-n">'+esc(e.name)+(e.desc?'<small>'+esc(e.desc)+'</small>':'')+'</div></div>').join('');
+    '<div class="ev-front-r"><div class="ev-front-d">'+evRange(e).replace(' ~ ','~<br>')+'</div><div class="ev-front-n">'+esc(e.name)+(e.desc?'<small>'+esc(e.desc)+'</small>':'')+'</div>'+(ed?'<button type="button" class="eb" data-action="evEdit" data-id="'+esc(e.id)+'" aria-label="'+esc(e.name)+' 행사 수정">✏️</button>':'')+'</div>').join('');
   box.style.display='block';
 }
 
