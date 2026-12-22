@@ -214,7 +214,9 @@ function apAdminPost_(data) {
   const teachers = apTeachers_().map(apTeacherPublic_);
   // 종이 지원서 요약(2026-12-04): 학번 → 양식·초안 합계·쪽 수·학번 확인. 글·그림은 학생을 열 때 따로(apAdminPaperDoc·Img)
   const papers = apPdocMap_();
-  return json_({ ok: true, now: Date.now(), papers: papers, open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
+  // 이알리미 벌점(2026-12-22, 참고용): 이 응답에만 싣는다. 심사위원판·의견판·학생 화면엔 안 준다
+  const demerits = apDemeritMap_();
+  return json_({ ok: true, now: Date.now(), demerits: demerits, papers: papers, open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
 }
 
 /* 학년별 목표 인원(2026-11-30 효니 «1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 + 정말 괜찮은 여자애들만… 인원 조정 부분에서 고민»)
@@ -509,6 +511,28 @@ function apPastMap_(apps) {
       return { year: yearOf(p[0]), sid: String(p[1]), gender: String(p[3] || ''), dept: String(p[4] || ''), result: String(p[5] || ''), rec: String(p[6] || ''), demerit: String(p[7] || ''), note: String(p[8] || '') };
     });
     if (hit.length) out[sid] = hit;
+  });
+  return out;
+}
+
+/* ── 이알리미 벌점(2026-12-22 효니 «전체 임원 심사 분류판에도(관리자 화면) 넣어주면 참고만 할게») ──
+ *  - «임원_벌점» 탭: 학번마다 한 줄. 내역 JSON = [["MM-DD", 항목, 점수(양수)], …], 빈 목록은 «조회했는데 0점». 탭에 없는 학번은 «조회 안 함».
+ *    합계·건수는 내역에서 다시 센다(시트의 벌점·건수 칸은 사람이 보는 용). 웹에서 쓰는 경로는 없다. */
+const AP_DEMERIT_SHEET = '임원_벌점';
+const AP_DEMERIT_HEADERS = ['학번', '벌점', '건수', '내역(JSON)', '조회일'];
+function apDemeritMap_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AP_DEMERIT_SHEET);
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, AP_DEMERIT_HEADERS.length).getValues().forEach(function (r) {
+    const sid = String(r[0]).trim();
+    let list = null;
+    try { list = JSON.parse(r[3]); } catch (e) { list = null; }
+    // 내역 한 건이라도 못 읽으면 그 학번을 통째로 뺀다(틀린 합계나 0점으로 보이지 않게, 심사판도 안 멈추게)
+    if (!sid || !Array.isArray(list) || !list.every(function (x) { return Array.isArray(x) && typeof x[2] === 'number' && isFinite(x[2]); })) return;
+    list = list.map(function (x) { return [String(x[0]), String(x[1]), x[2]]; });
+    const at = r[4] instanceof Date ? Utilities.formatDate(r[4], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[4] || '');
+    out[sid] = { sum: list.reduce(function (a, x) { return a + x[2]; }, 0), list: list, at: at };
   });
   return out;
 }
