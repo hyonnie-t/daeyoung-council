@@ -45,6 +45,40 @@
 ## 연결 점검표
 새 기능이 기존 흐름에서 어떻게 되는지 한 줄씩(웹앱 공통 규칙, 2026-11-14).
 
+**학생·선생님 화면 재설계 (2026-12-22, 학생 D · 선생님 C 시안, 계획·시안: `클로드작업\산출물\학교행정\2026-12-21_학생회앱-재설계\`)** — 저장 칸·Firebase 경로는 그대로(새 경로 없음, 새 localStorage 키는 `daeyoung_notice_seen` 하나). 화면 구조는 `docs/features.md` «화면 구조» 첫 단락. 시험은 실명을 지어낸 이름으로 바꾸고 모든 요청을 메모리 가짜 DB로 가로챈 사본으로만(Firebase에 진짜로 쓰지 않음).
+| 기존 흐름 | 어떻게 되나 | 트리거 |
+|---|---|---|
+| 업무 등록(학생) | 가운데 ＋ 하나(`plusOpen` → `openAdd('')`). 행사는 창 안에서 고름(옛 행사 카드 «＋ 이 행사에 업무 추가» 없음). 저장은 그대로 `submitTask` → `newTask` → `fbPut` → `logAct` | `plusOpen`, `openAdd`, `submitTask` |
+| 업무 등록(선생님) | ＋(`.fab`) → `#plusMov` «업무»(`tPlusTask`) 또는 «행사»(`evNew`) | `tPlusTask` |
+| 행사 없는 업무 | 행사를 안 고르면 «기타»(옛 동작 그대로) | `getEvPick('fEv')` |
+| 말로 쪼개기 | ＋ 창 «말로 쓰면 나눠 줘요» → 고른 첫 행사로 `#brkMov`, 행사를 안 골랐으면 토스트. `CHEER_URL` 없으면 줄 숨김 | `brkFromAdd` |
+| 행사 등록·수정(회장단·부장) | ＋ 창 «행사» 갈래(`canEv`만 보임, 아니면 갈래 줄째 숨김), 수정은 달력 탭 `#evFront` ✏️(상시 행사도) | `evNew`, `evEdit`, `renderFront` |
+| 완료 체크 / 되돌리기 | 큰 칸 «다 했어요»·줄 ○·자세히 창 단추 모두 `meDone`(1인별), 옛 업무는 `chgSt`. 끝낸 일은 «끝낸 일 보기»에서 다시 눌러 되돌림 | `doneBtnAttr`, `meDone` |
+| 옛 업무(상태 방식) | 자세히 창에 상태 단추, 줄 ○는 `chgSt 완료` | `isPer` |
+| 보류 | 맨 뒤 줄, 큰 칸에는 다른 일이 없을 때만 | `renderMyTasks` 정렬 |
+| 내 업무 아님 | 자세히 창 «🙅 내 일 아님»(학생·내 업무일 때만) | `renderDet` |
+| 담당자 변경·배정 | 자세히 창 «👤 담당자», 선생님 처리할 것의 «배정» → 기존 `assignMov` | `assign` |
+| 수정·삭제 | 자세히 창 ✏️(기존 `editMov`)·🗑(선생님만, 기존 `delMov`). 지우면 자세히 창은 닫힘 | `renderDet`, `closeMov` |
+| 세부 할 일 | 자세히 창 안에서 추가·체크·날짜·삭제. `addSub`/`editSD`는 열린 자세히 창 먼저 찾음, 등록 창 세부 할 일은 `#subList` 안만 읽음 | `addSub`, `submitTask` |
+| 여러 개 넘기기 | 학생 더보기 탭 «☑ 여러 개 넘기기»(`bulkSelf`), 선생님 학생 상세의 넘기기 그대로 | `bulkSelf` |
+| 미배정 «내가 할게요» | 할 일 탭 `#unNotice` 그대로(1024px 이상은 오른쪽 위) | `selfAssign` |
+| 출석 도장 | 머리 📌 칩(오늘 안 찍었으면 점) → `#ckMov` 안 기존 `#ckCard`. `renderCk` 첫 줄이 칩 숫자를 바꿈 | `ckChip`, `ckOpen` |
+| 공지 | 학생 📢(새 공지면 점, 연 공지 글을 `daeyoung_notice_seen`에 기억), PC는 왼쪽 공지 칸도. 선생님 ⋯ → `#noticeMov`(쓰기 그대로 `notice.json` PUT) | `ntcUpd`, `loadNotice` |
+| 응원 문구 | 큰 칸 아래 그대로 | `renderMyTasks` |
+| 선거 카드 | 내용 그대로 더보기 탭 맨 위로 옮김 | `#sP5` |
+| 계정·회의록·홈 화면 추가·선생님 모드·로그아웃 | 학생 더보기 탭, 선생님 ⋯ 메뉴(계정·학생 화면·잠금) | `#sP5`, `#tMenuMov` |
+| 탭 배열·출석 IIFE·주소 | `S_PANELS`/`sFns` 4개, `T_PANELS`/`tFns` 4개, 출석 IIFE `tFns[3]`·`tP5`, `T_TAB_KEYS` 그대로 | `S_PANELS`, `T_PANELS`, `_attRenderCore` |
+| 선생님 처리할 것 | 옛 «지금 처리할 업무» 계산 그대로(담당자 없음 + 3일 안·지남), 3줄 + 더 보기, 줄 단추(👤✏️🗑) 대신 자세히 창 | `renderDash`, `tTodoMore` |
+| 행사 진행 카드 | 업무 줄 → 자세히 창(이름 칩·전체 체크는 창 안). «＋ 행사 등록»은 ＋ 버튼으로 | `renderTEvents`, `taskDet` |
+| 전체 업무 찾기·거르기 | 🔍 → `#searchMov`(옛 업무 탭 목록, `goFilter`도 이 창을 엶) | `searchOpen`, `goFilter` |
+| 사람·부서 | 사람 탭: 부서 고르기 + 학생 목록(상세·안내 복사·넘기기 그대로) + 부서 카드 | `renderTPeople`, `ppDept` |
+| 접속 출석 현황·주소 모음·활동 보기 | ⋯ 메뉴 창(`ckAdminLoad`·`renderActivity`+`loadActivity`를 열 때 부름) | `tMenuGo` |
+| 계정·잠금·학생 화면으로 | ⋯ 메뉴, 잠금·학생 화면은 메뉴 창을 먼저 닫음 | `#tBack`, `#lockBtn` |
+| 회의 출석 | 출석 탭 그대로 | `tP5` |
+| 다시 읽기(`refresh`) | `renderTPeople`·열린 자세히 창까지 다시 그림 | `refresh` |
+| 창 겹침 | 목록 창 480·자세히 창 490 < 수정·담당자·삭제·행사 창 500 | z-index |
+| 키보드 | `role=button` 줄은 Enter·Space로 눌림 | keydown 위임 |
+
 **종이 지원서 옮긴 글·스캔을 심사판에 (2026-12-04, 출처: 효니 말 «올려주라 그냥 마음이 바뀌었어» — 12-01 «심사판·시트에 안 올림» 번복)** — 새 서버 경로 apAdminPaperPut·apAdminPaperDoc·apAdminPaperImg·apAdminPaperFix(모두 `apAdminGate_`), apAdmin 응답에 `papers`(요약만). 새 시트 탭 `임원_종이지원서`(학번마다 한 줄: 옮긴 글 JSON·Claude 초안·학번 확인)와 숨긴 탭 `임원_종이그림`(쪽마다 한 줄, JPEG base64 45,000자씩 오른쪽 칸으로). 드라이브를 안 쓴 까닭: 드라이브 권한을 더하면 효니가 편집기에서 다시 허락할 때까지 상점·심사판 서버 전체가 멈춤. **스캔·옮긴 글은 레포에 절대 넣지 않는다** — 묶음 파일은 비공개 OneDrive 폴더에서 `클로드작업\도구\임원지원서_심사판묶음.js`로 만들고, 효니가 심사판 «설정 → 종이 지원서 올리기»에서 골라 올린다
 | 기존 흐름 | 어떻게 되나 | 트리거 |
 |---|---|---|
