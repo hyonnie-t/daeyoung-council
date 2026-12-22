@@ -808,6 +808,8 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   #detMov{background:none;pointer-events:none;justify-content:flex-end;align-items:stretch}
   #detMov .ms{pointer-events:auto;max-width:420px;width:420px;max-height:none;height:100vh;border-radius:0;border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.08);animation:slideL .2s ease-out}
   body.det-open #sView,body.det-open #tView{padding-right:420px}
+  body.det-open .bnav{transform:translateX(calc(-50% - 210px))} /* 오른쪽 자세히 칸에 아래 메뉴가 안 가리게 */
+  body.det-open .fab{right:calc(420px + var(--space-3))}
 }
 @media(prefers-reduced-motion:no-preference){@keyframes slideL{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
 @media(prefers-reduced-motion:reduce){#detMov .ms{animation:none}}
@@ -3435,7 +3437,7 @@ document.addEventListener('click',function(e){
   if(action==='addSub'){addSub(id);return;}
   if(action==='delSub'){delSub(id,idx);return;}
   if(action==='assign'){openAssign(id);return;}
-  if(action==='dropMe'){dropMe(id);return;}
+  if(action==='dropMe'){dropMe(id);closeMov('detMov');return;} // 내 일이 아니게 됐으니 자세히 창도 닫음
   if(action==='bulkStart'){openBulk(el.dataset.name);return;}
   if(action==='bulkSelf'){openBulk(myName(),true);return;}
   if(action==='bulkCancel'){if(_bulkSelf){closeMov('stuMov');_bulkSelf=false;}else openStu(el.dataset.name);return;}
