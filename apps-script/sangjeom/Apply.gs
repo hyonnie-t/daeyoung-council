@@ -333,11 +333,11 @@ const AP_STAGES = [
       hint: '질문을 알아듣고 요점 있게 답하는가' }] },
   { id: 'dept', label: '부서별 적성 면접', place: true, items: [
     { id: 'task', label: '부서에 맞는 준비·솜씨', max: 5,
-      hint: '홍보기획부는 직접 만든 작업물(USB)과 만든 과정 설명이, 다른 부서는 부서 상황 질문에 대한 답이 구체적인가' },
+      hint: '홍보기획부 1지망은 직접 만든 작업물(USB)과 만든 과정 설명이, 그 밖의 지원자는 부서 상황 질문에 대한 답이 구체적인가' },
     { id: 'know', label: '부서 일 이해', max: 5,
-      hint: '이 부서가 1년 동안 하는 일을 알고 있는가' },
+      hint: '1지망 부서가 1년 동안 하는 일을 알고 있는가' },
     { id: 'team', label: '함께 일하기', max: 5,
-      hint: '부서 사람들과 일을 나누고 돕겠다는 답이 자기 경험으로 구체적인가' }] }
+      hint: '부서 사람들과 일을 나누고 돕겠다는 답이 자기 경험(학급·모둠·동아리도 됨)으로 구체적인가' }] }
 ];
 const AP_JUDGE_MAX = 12;
 const AP_JUDGE_WRONG_KEY = 'ap_judge_wrong';
