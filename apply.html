@@ -1997,7 +1997,8 @@ let PE={judge:'',stage:'doc',num:null,draft:{}};
 const peItems=st=>{const o=PAPER_ORDER[st.id];return o&&o.length===st.items.length&&o.every(k=>st.items.some(i=>i.id===k))?o.map(k=>st.items.find(i=>i.id===k)):st.items};
 const peStage=()=>(BOARD.stages||[]).find(s=>s.id===PE.stage)||BOARD.stages[0];
 const peJudges=()=>(BOARD.judges||[]).filter(j=>j.on&&dutyOf(j).stages.includes(peStage().id));
-const peSaved=(jid,sid,app)=>(BOARD.scores||[]).find(x=>x.judge===jid&&x.stage===sid&&x.app===app&&x.full)||null;
+// 덜 매긴 줄(항목이 바뀌기 전 점수 등)도 칸에 그대로 보여서, 다시 저장할 때 옛 점수·메모가 모르게 지워지지 않게 한다. «저장됨» 수는 다 매긴 줄만
+const peSaved=(jid,sid,app)=>(BOARD.scores||[]).find(x=>x.judge===jid&&x.stage===sid&&x.app===app)||null;
 const peKey=app=>PE.judge+'|'+peStage().id+'|'+app;
 function peRows(){
   const j=peJudges().find(x=>x.id===PE.judge),no=r=>PE.num&&PE.num[r.sid];
@@ -2031,7 +2032,7 @@ function peDropGone(){
 }
 const peSum=(sc,items)=>items.every(it=>sc[it.id])?items.reduce((a,it)=>a+sc[it.id],0):'–';
 const peMine=()=>Object.keys(PE.draft).filter(k=>k.startsWith(PE.judge+'|'+peStage().id+'|'));
-function peMsg(){const m=document.getElementById('peMsg');if(!m)return;const n=peMine().length,st=peStage(),rows=peRows();m.textContent=(n?'저장 안 한 줄 '+n+'개 · ':'')+rows.filter(r=>peSaved(PE.judge,st.id,r.id)).length+' / '+rows.length+'명 저장됨'}
+function peMsg(){const m=document.getElementById('peMsg');if(!m)return;const n=peMine().length,st=peStage(),rows=peRows();m.textContent=(n?'저장 안 한 줄 '+n+'개 · ':'')+rows.filter(r=>(peSaved(PE.judge,st.id,r.id)||{}).full).length+' / '+rows.length+'명 저장됨'}
 function peRead(tr){
   const st=peStage(),items=peItems(st),id=tr.dataset.pe,sc={};
   tr.querySelectorAll('[data-pi]').forEach(x=>{if(x.value)sc[x.dataset.pi]=+x.value});
