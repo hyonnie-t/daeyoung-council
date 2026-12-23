@@ -224,6 +224,8 @@ table.dt{width:100%;border-collapse:collapse;font-size:15px}
 .pts span{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:var(--surface2);font-weight:700;color:var(--text2);cursor:pointer;transition:background .15s ease-out,color .15s ease-out,transform .15s ease-out}
 .pts input:checked+span{background:var(--accent);color:#fff;transform:scale(1.06)}
 .pts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.pts.dp{flex-wrap:wrap}
+.pts.dp span{width:auto;padding:0 var(--space-2);font-size:14px}
 .ap.scored{border-color:var(--good)}
 .bd.dirty{background:var(--warn-soft);color:var(--warn);font-weight:700}
 /* ── 심사판 탭·카드 정리(2026-11-30 효니 «심사판 너무 개판이야 UI 엉망진창») ── */
@@ -372,6 +374,7 @@ dialog.pview{width:100%;max-width:none;height:100%;max-height:none;border-radius
 /* 종이 점수 넣기(2026-12-22) */
 .pe [data-pi]{width:48px;height:40px;text-align:center;font-size:16px;font-weight:700;padding:0}
 .pe .pm{width:100%;min-width:10rem;height:40px;font-size:15px}
+.pe select{width:auto;min-width:8rem;height:40px;font-size:15px}
 .pe tr{transition:background .15s ease-out}
 .pe tr.dirty{background:var(--warn-soft)}
 .pe tr.bad{box-shadow:inset 4px 0 0 var(--bad)}
@@ -691,12 +694,15 @@ function mockDb(){let d=null;try{d=JSON.parse(store.get(MOCK_KEY)||'null')}catch
       pin:'1234',status:i===1?'서류 통과':'접수',memo:'',edits:0}));
   }return d}
 function mockSave(d){store.set(MOCK_KEY,JSON.stringify(d))}
-const MOCK_STAGES=[{"id":"doc","label":"1차 서류","items":[{"id":"motive","label":"지원 동기·역할 이해","max":5,"hint":"지원한 부서·자리에서 할 일을 알고, 하고 싶은 까닭이 자기 말로 적혀 있는가"},{"id":"plan","label":"행사 평가·기획(우리 학교에 맞게)","max":5,"hint":"우리 학교 장소·시간·학생 수에 맞게 실제로 할 수 있는 기획인가, 지난 행사의 좋은 점·고칠 점을 짚었는가"},{"id":"solve","label":"갈등 해결 경험","max":5,"hint":"언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가"},{"id":"drive","label":"주도성·성실성 사례","max":5,"hint":"시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가"}]},{"id":"talk","label":"2차 면접","items":[{"id":"real","label":"서류 내용 확인(진정성)","max":5,"hint":"서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가"},{"id":"coop","label":"협업 상황 판단(공통 질문)","max":5,"hint":"모두에게 같은 상황 질문: 부원 사이 다툼·뒷말·일 미루기가 생기면 학생회 전체를 위해 어떻게 할지 구체적으로 답하는가"},{"id":"respect","label":"존중·말투","max":5,"hint":"다른 학생·다른 의견을 말할 때 깎아내리지 않고 존중하는 말로 하는가"},{"id":"duty","label":"책임감·약속","max":5,"hint":"회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가"},{"id":"speak","label":"말하기·소통","max":5,"hint":"질문을 알아듣고 요점 있게 답하는가"}]},{"id":"dept","label":"3차 부서 면접","items":[{"id":"task","label":"부서 실습","max":5,"hint":"부서 과제를 정해진 시간 안에 해냈는가(결과물로)"},{"id":"know","label":"부서 일 이해","max":5,"hint":"이 부서가 1년 동안 하는 일을 알고 있는가"},{"id":"team","label":"함께 일하기","max":5,"hint":"실습 중 다른 지원자·선배와 나누고 돕는가(본 행동으로)"}]}];
+const MOCK_STAGES=[{"id":"doc","label":"1차 서류","items":[{"id":"motive","label":"지원 동기·역할 이해","max":5,"hint":"지원한 부서·자리에서 할 일을 알고, 하고 싶은 까닭이 자기 말로 적혀 있는가"},{"id":"plan","label":"행사 평가·기획(우리 학교에 맞게)","max":5,"hint":"우리 학교 장소·시간·학생 수에 맞게 실제로 할 수 있는 기획인가, 지난 행사의 좋은 점·고칠 점을 짚었는가"},{"id":"solve","label":"갈등 해결 경험","max":5,"hint":"언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가"},{"id":"drive","label":"주도성·성실성 사례","max":5,"hint":"시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가"}]},{"id":"talk","label":"인성 면접","items":[{"id":"real","label":"서류 내용 확인(진정성)","max":5,"hint":"서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가"},{"id":"coop","label":"협업 상황 판단(공통 질문)","max":5,"hint":"모두에게 같은 상황 질문: 부원 사이 다툼·뒷말·일 미루기가 생기면 학생회 전체를 위해 어떻게 할지 구체적으로 답하는가"},{"id":"respect","label":"존중·말투","max":5,"hint":"다른 학생·다른 의견을 말할 때 깎아내리지 않고 존중하는 말로 하는가"},{"id":"duty","label":"책임감·약속","max":5,"hint":"회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가"},{"id":"speak","label":"말하기·소통","max":5,"hint":"질문을 알아듣고 요점 있게 답하는가"}]},{"id":"dept","label":"부서별 적성 면접","place":true,"items":[{"id":"task","label":"부서에 맞는 준비·솜씨","max":5,"hint":"홍보기획부 1지망은 직접 만든 작업물(USB)과 만든 과정 설명이, 그 밖의 지원자는 부서 상황 질문에 대한 답이 구체적인가"},{"id":"know","label":"부서 일 이해","max":5,"hint":"1지망 부서가 1년 동안 하는 일을 알고 있는가"},{"id":"team","label":"함께 일하기","max":5,"hint":"부서 사람들과 일을 나누고 돕겠다는 답이 자기 경험(학급·모둠·동아리도 됨)으로 구체적인가"}]}];
 // 시험 모드 가짜 스캔: 글자만 적은 흰 종이 JPEG(실제 학생 그림 없음)
 const MOCK_IMG={};
 function mockScan(name,n){const c=document.createElement('canvas');c.width=496;c.height=702;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,496,702);g.strokeStyle='#999';g.strokeRect(24,24,448,654);g.fillStyle='#333';g.font='bold 28px sans-serif';g.fillText('시험용 가짜 스캔 '+n+'쪽',48,90);g.font='20px sans-serif';g.fillText(name,48,130);for(let y=180;y<660;y+=36){g.beginPath();g.moveTo(48,y);g.lineTo(448,y);g.stroke()}return c.toDataURL('image/jpeg',0.7).split(',')[1]}
 // 심사위원이 맡은 일. 옛 서버·옛 기록에 칸이 없으면 모든 단계·전체 부서·지원서 보임(예전 그대로)
 const ALL_STAGES=['doc','talk','dept'];
+/* 부서별 적성 면접(서버가 place를 준 단계)에서 고르는 «어울리는 부서» = 점수 JSON의 fit(2026-12-23, 출처: 효니 말 «부장 4인 -> 부서별 적성 면접(2차): 부서 배정 결정»). 합계엔 안 들어간다 */
+const isDept=x=>DEPTS.some(d=>d.name===x);
+const scVal=(k,v)=>k==='fit'?v:+v;
 const dutyOf=j=>({stages:Array.isArray(j.stages)?j.stages:ALL_STAGES,dept:j.dept||'',paper:j.paper!==false});
 async function mockCall(b){
   await new Promise(r=>setTimeout(r,250));
@@ -704,12 +710,12 @@ async function mockCall(b){
   d.judges=d.judges||[];d.scores=d.scores||[];
   const norm=k=>String(k||'').trim().toLowerCase().replace(/[\s-]/g,'');
   const jOf=k=>d.judges.find(j=>j.on&&j.code===norm(k));
-  const sv=x=>{const st=MOCK_STAGES.find(t=>t.id===x.stage);const ok=it=>Number.isInteger(x.scores[it.id]);return Object.assign({},x,{total:st?st.items.reduce((a,it)=>a+(ok(it)?x.scores[it.id]:0),0):0,full:!!st&&st.items.every(ok)})};
+  const sv=x=>{const st=MOCK_STAGES.find(t=>t.id===x.stage);const ok=it=>Number.isInteger(x.scores[it.id]);return Object.assign({},x,{total:st?st.items.reduce((a,it)=>a+(ok(it)?x.scores[it.id]:0),0):0,full:!!st&&st.items.every(ok)&&(!st.place||isDept(x.scores.fit))})};
   // 심사위원 맡은 일(2026-12-22) — Apply.gs apJudgeStages_·apJudgeScreenStages_·apJudgeSees_와 같은 규칙
   const pub=j=>({id:j.id,name:j.name,on:j.on,stages:dutyOf(j).stages,dept:dutyOf(j).dept,paper:dutyOf(j).paper});
   const jScreen=j=>dutyOf(j).stages.filter(id=>id!=='doc'||dutyOf(j).paper);
   const jInDept=(j,r)=>!j.dept||r.d1===j.dept,jSees=(j,r)=>!hidden(r)&&r.status!=='불합격'&&jInDept(j,r);
-  const cleanSc=(st,raw)=>{if(!raw||typeof raw!=='object')return null;const sc={};for(const it of st.items){const n=Number(raw[it.id]);if(!Number.isInteger(n)||n<1||n>it.max)return null;sc[it.id]=n}return sc};
+  const cleanSc=(st,raw)=>{if(!raw||typeof raw!=='object')return null;const sc={};for(const it of st.items){const n=Number(raw[it.id]);if(!Number.isInteger(n)||n<1||n>it.max)return null;sc[it.id]=n}if(st.place){if(!isDept(raw.fit))return null;sc.fit=raw.fit}return sc};
   if(A==='apJudge'||A==='apJudgeScore'){
     const j=jOf(b.jkey);if(!j)return {ok:false,error:'no_auth'};
     if(A==='apJudge')return {ok:true,now:Date.now(),judge:pub(j),stages:MOCK_STAGES.filter(s=>jScreen(j).includes(s.id)),rows:d.rows.filter(r=>jScreen(j).length&&jSees(j,r)).map(r=>({id:r.id,sid:r.sid,name:r.name,gender:r.gender,track:r.track,cand:r.cand,d1:r.d1,d2:r.d2,role:r.role})),mine:d.scores.filter(x=>x.judge===j.id&&jScreen(j).includes(x.stage)).map(sv),
@@ -1181,7 +1187,7 @@ function keepDrafts(){
   document.querySelectorAll('#jgroups article[data-app]').forEach(card=>{
     if(!card.querySelector('[data-state].dirty'))return;
     const id=card.dataset.app,sc={};
-    card.querySelectorAll('.pts input:checked').forEach(x=>{sc[x.name.slice(('s-'+id+'-').length)]=+x.value});
+    card.querySelectorAll('.pts input:checked').forEach(x=>{const k=x.name.slice(('s-'+id+'-').length);sc[k]=scVal(k,x.value)});
     JDRAFT[card.dataset.stage+'|'+id]={scores:sc,memo:(card.querySelector('.memo input')||{}).value||''};
   });
 }
@@ -1197,7 +1203,7 @@ function renderJudge(){
     <div class="row" style="flex:none"><button type="button" class="btn sm line" data-act="jReload">새로고침</button><button type="button" class="btn sm ghost" data-act="jOut">나가기</button></div></div></div>
   <section class="card" aria-labelledby="hStage"><h2 id="hStage">심사 단계</h2>
     <div class="seg" role="group" aria-label="심사 단계">${JB.stages.map(x=>`<button type="button" data-jstage="${esc(x.id)}" aria-pressed="${x.id===st.id}">${esc(x.label)}</button>`).join('')}</div>
-    <p class="muted" style="margin-top:var(--space-2)">${st.items.map(it=>esc(it.label)+' '+it.max+'점').join(' · ')} (합계 ${st.items.reduce((a,it)=>a+it.max,0)}점). 항목마다 점수를 고르고 «저장»을 눌러요. 저장한 뒤에도 고쳐서 다시 저장할 수 있어요.${JB.papers&&Object.keys(JB.papers).length?' 종이 지원서는 카드의 «지원서 스캔 보며 매기기»를 누르면 스캔을 크게 보면서 바로 매길 수 있어요(창 안 «이전·다음»으로 넘겨요).':''}</p>
+    <p class="muted" style="margin-top:var(--space-2)">${st.items.map(it=>esc(it.label)+' '+it.max+'점').join(' · ')} (합계 ${st.items.reduce((a,it)=>a+it.max,0)}점). 항목마다 점수를 고르고${st.place?' <b>어울리는 부서</b>도 하나 고른 뒤(1지망과 달라도 돼요)':''} «저장»을 눌러요. 저장한 뒤에도 고쳐서 다시 저장할 수 있어요.${JB.papers&&Object.keys(JB.papers).length?' 종이 지원서는 카드의 «지원서 스캔 보며 매기기»를 누르면 스캔을 크게 보면서 바로 매길 수 있어요(창 안 «이전·다음»으로 넘겨요).':''}</p>
     ${st.items.some(it=>it.hint)?`<details class="rubric" style="margin-top:var(--space-2)"><summary>채점 기준 보기</summary><p class="muted" style="margin:var(--space-2) 0">모든 항목: 5 구체적 사례·근거 분명 · 3 있으나 일반적 · 1 없음·관련 없음 (4·2는 그 사이). 소문이 아니라 서류·답변·본 행동으로만 매겨요.</p><ul style="margin:0;padding-left:var(--space-4)">${st.items.map(it=>`<li><b>${esc(it.label)}</b>${it.hint?' — '+esc(it.hint):''}</li>`).join('')}</ul></details>`:''}
     <p class="prog" role="status"><b id="jDone">${jProgress()}</b> / ${JB.rows.length}명 매김${JB.judge.dept?' · '+esc(JB.judge.dept)+' 1지망 지원자만 보여요':''}</p>
   </section>
@@ -1222,6 +1228,7 @@ function jCard(r,pre='s'){
     <div class="prefs">1지망 <b>${esc(r.d1)}</b>${r.d2?' · 2지망 '+esc(r.d2):''}</div>
     ${pre==='s'&&pp?`<button type="button" class="btn sm line" data-act="jView" data-app="${esc(r.id)}">지원서 스캔 보며 매기기 <span class="muted">· ${pp.pages}쪽</span></button>`:''}
     ${st.items.map(it=>`<div class="sc" data-item="${esc(it.id)}" role="radiogroup" aria-label="${esc(r.name)} ${esc(it.label)}"><span class="sl">${esc(it.label)}</span><span class="pts">${Array.from({length:it.max},(_,k)=>k+1).map(n=>`<label><input type="radio" name="${pre}-${esc(r.id)}-${esc(it.id)}" value="${n}" ${m.scores[it.id]===n?'checked':''}><span>${n}</span></label>`).join('')}</span></div>`).join('')}
+    ${st.place?`<div class="sc" data-item="fit" role="radiogroup" aria-label="${esc(r.name)} 어울리는 부서"><span class="sl"><b>어울리는 부서</b></span><span class="pts dp">${DEPTS.map(d=>`<label><input type="radio" name="${pre}-${esc(r.id)}-fit" value="${esc(d.name)}" ${m.scores.fit===d.name?'checked':''}><span>${esc(d.name)}</span></label>`).join('')}</span></div>`:''}
     <div class="memo"><label class="visually-hidden" for="${esc(mid)}">${esc(r.name)} 메모</label><input type="text" id="${esc(mid)}" maxlength="300" placeholder="메모(선택)" value="${esc(m.memo)}"><button type="button" class="btn xs" data-act="jSave" data-app="${esc(r.id)}">저장</button></div>
   </article>`;
 }
@@ -1236,6 +1243,7 @@ async function jSave(id,btn){
   const st=jStage(),card=btn.closest('article[data-app]'),r=JB.rows.find(x=>x.id===id);if(!card||!r)return;
   const sc={},miss=[];
   st.items.forEach(it=>{const c=card.querySelector('.sc[data-item="'+CSS.escape(it.id)+'"] input:checked');if(c)sc[it.id]=+c.value;else miss.push(it.label)});
+  if(st.place){const c=card.querySelector('.sc[data-item="fit"] input:checked');if(c)sc.fit=c.value;else miss.push('어울리는 부서')}
   if(miss.length){toast('아직 안 고른 항목: '+miss.join(', '));return}
   btn.disabled=true;
   const res=await call({action:'apJudgeScore',jkey:JKEY,app:id,stage:st.id,scores:sc,memo:(card.querySelector('.memo input')||{}).value||''});
@@ -1245,7 +1253,7 @@ async function jSave(id,btn){
   delete JDRAFT[st.id+'|'+id];
   jRedraw(r);
   document.getElementById('jDone').textContent=jProgress();
-  toast(r.name+' '+res.score.total+'점 저장했어요.');
+  toast(r.name+' '+res.score.total+'점'+(res.score.scores.fit?' · '+res.score.scores.fit:'')+' 저장했어요.');
 }
 
 // 목록·보기 창의 그 지원자 카드를 지금 값으로 다시 그림
@@ -1260,7 +1268,7 @@ let JVW=null;
 const jvOrder=()=>[...document.querySelectorAll('#jgroups article[data-app]')].map(x=>x.dataset.app);
 function jvStash(){
   const c=document.querySelector('#pvText article[data-app]');if(!c||!c.querySelector('[data-state].dirty'))return;
-  const id=c.dataset.app,sc={};c.querySelectorAll('.sc[data-item]').forEach(x=>{const k=x.querySelector('input:checked');if(k)sc[x.dataset.item]=+k.value});
+  const id=c.dataset.app,sc={};c.querySelectorAll('.sc[data-item]').forEach(x=>{const k=x.querySelector('input:checked');if(k)sc[x.dataset.item]=scVal(x.dataset.item,k.value)});
   JDRAFT[c.dataset.stage+'|'+id]={scores:sc,memo:(c.querySelector('.memo input')||{}).value||''};
   const r=JB&&JB.rows.find(y=>y.id===id);if(r){const lc=document.querySelector('#jgroups article[data-app="'+CSS.escape(id)+'"]');if(lc){const t=document.createElement('div');t.innerHTML=jCard(r).trim();lc.replaceWith(t.firstElementChild)}}
 }
@@ -1962,8 +1970,9 @@ function showList(i){
 let SV={stage:'',dept:''};
 /* 심사위원 맡은 일(2026-12-22, 출처: 효니 말 «만들어주는데 1차 서류는 종이로만 채점하고 점수는 내가 넣을건데»)
  * 지원서를 안 보는 사람은 1차가 심사위원판에 안 나오고, 효니가 «종이 점수 넣기»로 대신 넣는다. */
-const JROLES=[['회장·부회장 (모든 단계, 지원서 안 봄)',{stages:ALL_STAGES,dept:'',paper:false}],['선생님 (모든 단계, 지원서 봄)',{stages:ALL_STAGES,dept:'',paper:true}],
-  ...DEPTS.map(d=>[d.name+' 부장 (3차, 자기 부서만)',{stages:['dept'],dept:d.name,paper:false}])];
+// 2026-12-23: 인성 면접 = 교사 2+회장단 2, 부서별 적성 면접 = 부장 4(모든 지원자). 다르게 맡기려면 «맡은 일»에서 고친다
+const JROLES=[['회장·부회장 (서류·인성 면접, 지원서 안 봄)',{stages:['doc','talk'],dept:'',paper:false}],['선생님 (서류·인성 면접, 지원서 봄)',{stages:['doc','talk'],dept:'',paper:true}],
+  ['부장 (부서별 적성 면접, 모든 지원자)',{stages:['dept'],dept:'',paper:false}]];
 function dutyText(j){
   const d=dutyOf(j),st=(BOARD.stages||[]).filter(s=>d.stages.includes(s.id)).map(s=>s.label+(s.id==='doc'&&!d.paper?'(종이)':''));
   return st.join(' · ')+' / '+(d.dept?d.dept+' 1지망만':'전체 지원자')+' / 지원서 '+(d.paper?'보임':'안 보임');
@@ -1988,7 +1997,8 @@ let PE={judge:'',stage:'doc',num:null,draft:{}};
 const peItems=st=>{const o=PAPER_ORDER[st.id];return o&&o.length===st.items.length&&o.every(k=>st.items.some(i=>i.id===k))?o.map(k=>st.items.find(i=>i.id===k)):st.items};
 const peStage=()=>(BOARD.stages||[]).find(s=>s.id===PE.stage)||BOARD.stages[0];
 const peJudges=()=>(BOARD.judges||[]).filter(j=>j.on&&dutyOf(j).stages.includes(peStage().id));
-const peSaved=(jid,sid,app)=>(BOARD.scores||[]).find(x=>x.judge===jid&&x.stage===sid&&x.app===app&&x.full)||null;
+// 덜 매긴 줄(항목이 바뀌기 전 점수 등)도 칸에 그대로 보여서, 다시 저장할 때 옛 점수·메모가 모르게 지워지지 않게 한다. «저장됨» 수는 다 매긴 줄만
+const peSaved=(jid,sid,app)=>(BOARD.scores||[]).find(x=>x.judge===jid&&x.stage===sid&&x.app===app)||null;
 const peKey=app=>PE.judge+'|'+peStage().id+'|'+app;
 function peRows(){
   const j=peJudges().find(x=>x.id===PE.judge),no=r=>PE.num&&PE.num[r.sid];
@@ -2009,9 +2019,9 @@ function renderPaperEntry(){
       <label class="btn sm line" for="peF">${PE.num?'접수번호 순서로 보는 중':'접수번호 대조표 고르기'}</label><input class="visually-hidden" type="file" id="peF" accept=".csv">
     </div>
     ${PE.judge?`<p class="muted" style="margin:var(--space-2) 0">숫자를 누르면 다음 칸으로 넘어가요. 한 줄을 모두 비우고 저장하면 그 점수가 지워져요.${st.id==='doc'?' 칸 순서는 종이 채점표와 같아요.':''}${PE.num?'':' 대조표를 고르면 종이와 같은 접수번호 순서로 줄이 서요(파일은 이 컴퓨터에서만 읽어요).'}</p>
-    <div style="overflow-x:auto"><table class="dt pe"><thead><tr><th>${PE.num?'접수번호 · 이름':'이름'}</th>${items.map(it=>`<th>${esc(it.label)}</th>`).join('')}<th>합계</th><th>메모(선택)</th></tr></thead><tbody>${rows.map(r=>{
+    <div style="overflow-x:auto"><table class="dt pe"><thead><tr><th>${PE.num?'접수번호 · 이름':'이름'}</th>${items.map(it=>`<th>${esc(it.label)}</th>`).join('')}${st.place?'<th>어울리는 부서</th>':''}<th>합계</th><th>메모(선택)</th></tr></thead><tbody>${rows.map(r=>{
       const s=peSaved(PE.judge,st.id,r.id),d=PE.draft[peKey(r.id)],v=d||{scores:s?s.scores:{},memo:s?s.memo:''},n=PE.num&&PE.num[r.sid];
-      return `<tr data-pe="${esc(r.id)}"${d?' class="dirty"':''}><td>${n?'<b>'+esc(n.no)+'</b> ':PE.num?'<span class="muted">번호 없음</span> ':''}${esc(r.name)} <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.d1)}${r.status==='불합격'?' · 불합격':''}</span></td>${items.map(it=>`<td><input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-pi="${esc(it.id)}" data-max="${it.max}" aria-label="${esc(r.name)} ${esc(it.label)}" value="${esc(String(v.scores[it.id]??''))}"></td>`).join('')}<td data-psum>${peSum(v.scores,items)}</td><td><input type="text" class="pm" maxlength="300" data-pmemo aria-label="${esc(r.name)} 메모" value="${esc(v.memo||'')}"></td></tr>`}).join('')||`<tr><td colspan="${items.length+3}" class="empty">지원자가 없어요</td></tr>`}</tbody></table></div>
+      return `<tr data-pe="${esc(r.id)}"${d?' class="dirty"':''}><td>${n?'<b>'+esc(n.no)+'</b> ':PE.num?'<span class="muted">번호 없음</span> ':''}${esc(r.name)} <span class="muted">${esc(sidLabel(r.sid))} · ${esc(r.d1)}${r.status==='불합격'?' · 불합격':''}</span></td>${items.map(it=>`<td><input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-pi="${esc(it.id)}" data-max="${it.max}" aria-label="${esc(r.name)} ${esc(it.label)}" value="${esc(String(v.scores[it.id]??''))}"></td>`).join('')}${st.place?`<td><select data-pfit aria-label="${esc(r.name)} 어울리는 부서"><option value="">고르기</option>${DEPTS.map(x=>`<option ${v.scores.fit===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>`:''}<td data-psum>${peSum(v.scores,items)}</td><td><input type="text" class="pm" maxlength="300" data-pmemo aria-label="${esc(r.name)} 메모" value="${esc(v.memo||'')}"></td></tr>`}).join('')||`<tr><td colspan="${items.length+3+(st.place?1:0)}" class="empty">지원자가 없어요</td></tr>`}</tbody></table></div>
     <div class="row pebar"><button type="button" class="btn" data-act="peSave">저장</button><span class="muted" id="peMsg" role="status"></span></div>`:'<p class="muted" style="margin-top:var(--space-2)">종이로 채점한 심사위원을 고르면 점수 넣는 표가 나와요.</p>'}`;
   peMsg();
 }
@@ -2022,12 +2032,13 @@ function peDropGone(){
 }
 const peSum=(sc,items)=>items.every(it=>sc[it.id])?items.reduce((a,it)=>a+sc[it.id],0):'–';
 const peMine=()=>Object.keys(PE.draft).filter(k=>k.startsWith(PE.judge+'|'+peStage().id+'|'));
-function peMsg(){const m=document.getElementById('peMsg');if(!m)return;const n=peMine().length,st=peStage(),rows=peRows();m.textContent=(n?'저장 안 한 줄 '+n+'개 · ':'')+rows.filter(r=>peSaved(PE.judge,st.id,r.id)).length+' / '+rows.length+'명 저장됨'}
+function peMsg(){const m=document.getElementById('peMsg');if(!m)return;const n=peMine().length,st=peStage(),rows=peRows();m.textContent=(n?'저장 안 한 줄 '+n+'개 · ':'')+rows.filter(r=>(peSaved(PE.judge,st.id,r.id)||{}).full).length+' / '+rows.length+'명 저장됨'}
 function peRead(tr){
   const st=peStage(),items=peItems(st),id=tr.dataset.pe,sc={};
   tr.querySelectorAll('[data-pi]').forEach(x=>{if(x.value)sc[x.dataset.pi]=+x.value});
+  const pf=tr.querySelector('[data-pfit]');if(pf&&pf.value)sc.fit=pf.value;
   const memo=tr.querySelector('[data-pmemo]').value.trim(),s=peSaved(PE.judge,st.id,id),was=s?s.scores:{};
-  const same=st.items.every(it=>(sc[it.id]||0)===(was[it.id]||0))&&memo===(s?s.memo:'');
+  const same=st.items.every(it=>(sc[it.id]||0)===(was[it.id]||0))&&(sc.fit||'')===(was.fit||'')&&memo===(s?s.memo:'');
   if(same)delete PE.draft[peKey(id)];else PE.draft[peKey(id)]={scores:sc,memo};
   tr.classList.toggle('dirty',!same);tr.classList.remove('bad');tr.querySelector('[data-psum]').textContent=peSum(sc,items);peMsg();
 }
@@ -2035,9 +2046,9 @@ async function peSave(btn){
   const st=peStage(),jid=PE.judge,j=(BOARD.judges||[]).find(x=>x.id===jid),keys=peMine();
   if(!keys.length){toast('바뀐 점수가 없어요.');return}
   const list=[],bad=[];
-  keys.forEach(k=>{const app=k.split('|')[2],d=PE.draft[k],n=st.items.filter(it=>d.scores[it.id]).length;
-    if(n===st.items.length)list.push({app,scores:d.scores,memo:d.memo});else if(!n&&!d.memo)list.push({app,scores:null,memo:''});else bad.push(app)});
-  if(bad.length){bad.forEach(id=>document.querySelector('tr[data-pe="'+CSS.escape(id)+'"]')?.classList.add('bad'));document.querySelector('tr.bad input[data-pi]')?.focus();
+  keys.forEach(k=>{const app=k.split('|')[2],d=PE.draft[k],n=st.items.filter(it=>d.scores[it.id]).length+(st.place&&d.scores.fit?1:0);
+    if(n===st.items.length+(st.place?1:0))list.push({app,scores:d.scores,memo:d.memo});else if(!n&&!d.memo)list.push({app,scores:null,memo:''});else bad.push(app)});
+  if(bad.length){bad.forEach(id=>document.querySelector('tr[data-pe="'+CSS.escape(id)+'"]')?.classList.add('bad'));[...document.querySelectorAll('tr.bad [data-pi],tr.bad [data-pfit]')].find(x=>!x.value)?.focus();
     toast('점수를 다 안 채운 줄이 '+bad.length+'개 있어요. 채우거나 모두 비운 뒤 다시 저장해 주세요.');return}
   const gone=list.filter(x=>!x.scores).length;
   if(gone&&!await ask('점수 '+gone+'명 몫을 지울까요?','<p>모두 비운 줄이 있어요. '+esc(j.name)+'의 '+esc(st.label)+' 점수가 그 학생에게서 지워져요.</p>','지우고 저장',true))return;
@@ -2072,9 +2083,9 @@ function judgeSection(){
   return `<section class="card" aria-labelledby="hJudge"><h2 id="hJudge">심사위원 <span class="muted">(사람마다 입장 번호가 달라요)</span></h2>
     <ul class="jlist">${js.map(j=>`<li><span><b>${esc(j.name)}</b> ${j.on?'':'<span class="bd">꺼짐</span>'} <span class="muted">· 매김 ${sc.filter(x=>x.judge===j.id&&x.full&&liveIds.has(x.app)).length}건</span><br><span class="muted">${esc(dutyText(j))}</span></span>
       <span class="row" style="flex:none"><button type="button" class="btn xs line" data-act="jDuty" data-id="${esc(j.id)}">맡은 일</button><button type="button" class="btn xs ghost" data-act="jReissue" data-id="${esc(j.id)}">번호 새로 만들기</button><button type="button" class="btn xs ghost" data-act="jToggle" data-id="${esc(j.id)}">${j.on?'끄기':'켜기'}</button></span></li>`).join('')||'<li class="empty">아직 없어요. 아래에서 더해 주세요.</li>'}</ul>
-    <form id="jAddForm" class="row" style="margin-top:var(--space-2)"><label class="visually-hidden" for="jName">심사위원 이름</label><input type="text" id="jName" maxlength="20" required placeholder="예: 회장, 3학년 부회장, ○○ 선생님" style="flex:1;min-width:12rem;height:40px">
+    <form id="jAddForm" class="row" style="margin-top:var(--space-2)"><label class="visually-hidden" for="jName">심사위원 이름</label><input type="text" id="jName" maxlength="20" required placeholder="예: 회장, 알림부 부장, ○○ 선생님" style="flex:1;min-width:12rem;height:40px">
       <label class="visually-hidden" for="jRole">맡은 일</label><select id="jRole" required style="flex:1;min-width:12rem;height:40px"><option value="">맡은 일 고르기</option>${JROLES.map((x,i)=>`<option value="${i}">${esc(x[0])}</option>`).join('')}</select><button class="btn sm" style="flex:none">더하기</button></form>
-    <p class="muted" style="margin-top:var(--space-2)">심사위원판 주소는 <b>apply.html?judge=1</b>이에요. 번호는 만들 때 한 번만 보여요. 잊으면 «번호 새로 만들기»를 누르면 옛 번호는 바로 막혀요. «끄기»를 해도 매긴 점수는 남아요. 지원서를 안 보는 사람은 1차 서류가 화면에 안 나와요. 종이 점수는 «심사 점수» 탭에서 대신 넣어요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">심사위원판 주소는 <b>apply.html?judge=1</b>이에요. 번호는 만들 때 한 번만 보여요. 잊으면 «번호 새로 만들기»를 누르면 옛 번호는 바로 막혀요. «끄기»를 해도 매긴 점수는 남아요. 지원서를 안 보는 사람은 1차 서류가 화면에 안 나와요. 종이 점수는 «심사 점수» 탭에서 대신 넣어요. 참관만 하는 사람은 더하지 않아도 돼요.</p>
   </section>`;
 }
 function scoreSection(){
@@ -2087,7 +2098,7 @@ function scoreSection(){
       <span class="copy"><button type="button" class="btn sm line" data-copy="scores" aria-label="점수표 복사(엑셀에 붙여 넣기)">점수표 복사</button><span class="tip" role="status"></span></span>
     </div>
     <div style="overflow-x:auto;margin-top:var(--space-2)"><table class="dt" id="scoreTable"></table></div>
-    <p class="muted" style="margin-top:var(--space-2)">평균은 그 단계 항목을 다 매긴 심사위원만으로 내요. 평균 높은 순이에요. 줄을 누르면 항목별 점수와 메모가 보여요.</p>
+    <p class="muted" style="margin-top:var(--space-2)">평균은 그 단계 항목을 다 매긴 심사위원만으로 내요. 평균 높은 순이에요. 줄을 누르면 항목별 점수와 메모가 보여요. 부서별 적성 면접에서는 부장들이 고른 «어울리는 부서»를 많은 순으로 보여요.</p>
   </section>`;
 }
 function scoreModel(){
@@ -2102,16 +2113,18 @@ function scoreModel(){
   }).sort((a,b)=>(b.avg==null?-1:b.avg)-(a.avg==null?-1:a.avg)||a.r.sid.localeCompare(b.r.sid));
   return {st,cols,rows,max:st.items.reduce((a,it)=>a+it.max,0)};
 }
+// 어울리는 부서 모음: «알림부 3 · 홍보기획부 1»(많은 순)
+function fitText(x){const c={};x.per.forEach(p=>{if(p&&p.scores.fit)c[p.scores.fit]=(c[p.scores.fit]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(' · ')}
 const avgText=v=>v==null?'–':(Math.round(v*10)/10).toString();
 function renderScores(){
   const t=document.getElementById('scoreTable');if(!t)return;
   const m=scoreModel();if(!m){t.innerHTML='';return}
-  t.innerHTML=`<thead><tr><th>이름</th><th>1지망</th>${m.cols.map(j=>`<th>${esc(j.name)}</th>`).join('')}<th>평균 (${m.max}점)</th><th>매긴 사람</th></tr></thead><tbody>${m.rows.map(x=>`<tr class="pick" data-sapp="${esc(x.r.id)}" tabindex="0"><td><b>${esc(x.r.name)}</b> <span class="muted">${esc(sidLabel(x.r.sid))}</span></td><td>${esc(x.r.d1)}</td>${x.per.map(p=>p?`<td>${p.total}</td>`:'<td class="dim">–</td>').join('')}<td><b>${avgText(x.avg)}</b></td><td>${x.n}/${x.of}</td></tr>`).join('')||`<tr><td colspan="${m.cols.length+4}" class="empty">없어요</td></tr>`}</tbody>`;
+  t.innerHTML=`<thead><tr><th>이름</th><th>1지망</th>${m.cols.map(j=>`<th>${esc(j.name)}</th>`).join('')}<th>평균 (${m.max}점)</th>${m.st.place?'<th>어울리는 부서</th>':''}<th>매긴 사람</th></tr></thead><tbody>${m.rows.map(x=>`<tr class="pick" data-sapp="${esc(x.r.id)}" tabindex="0"><td><b>${esc(x.r.name)}</b> <span class="muted">${esc(sidLabel(x.r.sid))}</span></td><td>${esc(x.r.d1)}</td>${x.per.map(p=>p?`<td>${p.total}</td>`:'<td class="dim">–</td>').join('')}<td><b>${avgText(x.avg)}</b></td>${m.st.place?`<td>${esc(fitText(x))||'–'}</td>`:''}<td>${x.n}/${x.of}</td></tr>`).join('')||`<tr><td colspan="${m.cols.length+4+(m.st.place?1:0)}" class="empty">없어요</td></tr>`}</tbody>`;
 }
 function scoreTsv(){
   const m=scoreModel();if(!m)return '';
-  return ['학번\t이름\t구분\t1지망\t2지망\t'+m.cols.map(j=>j.name).join('\t')+(m.cols.length?'\t':'')+'평균\t매긴 사람']
-    .concat(m.rows.map(x=>[x.r.sid,x.r.name,tName(x.r)+(x.r.role?'('+roleShort(x.r.role)+')':''),x.r.d1,x.r.d2||'',...x.per.map(p=>p?p.total:''),x.avg==null?'':avgText(x.avg),x.n].join('\t'))).join('\n');
+  return ['학번\t이름\t구분\t1지망\t2지망\t'+m.cols.map(j=>j.name).join('\t')+(m.cols.length?'\t':'')+'평균\t'+(m.st.place?'어울리는 부서\t':'')+'매긴 사람']
+    .concat(m.rows.map(x=>[x.r.sid,x.r.name,tName(x.r)+(x.r.role?'('+roleShort(x.r.role)+')':''),x.r.d1,x.r.d2||'',...x.per.map(p=>p?p.total:''),x.avg==null?'':avgText(x.avg),...(m.st.place?[fitText(x)]:[]),x.n].join('\t'))).join('\n');
 }
 function showScoreDetail(id){
   const m=scoreModel();if(!m)return;const x=m.rows.find(y=>y.r.id===id);if(!x)return;
@@ -2119,7 +2132,7 @@ function showScoreDetail(id){
   document.getElementById('listTitle').textContent=x.r.name+' · '+m.st.label+' · 평균 '+avgText(x.avg);
   const all=(BOARD.scores||[]).filter(s=>s.app===id&&s.stage===m.st.id&&(s.memo||Object.keys(s.scores).length)); // 비운 종이 점수는 뺌
   document.getElementById('listBody').innerHTML=(BOARD.judges||[]).filter(j=>all.some(s=>s.judge===j.id)).map(j=>{const s=all.find(y=>y.judge===j.id);
-    return `<li><span><b>${esc(j.name)}</b> <span class="muted">${s.full?s.total+'점':'덜 매김'}</span></span><span class="muted">${m.st.items.map(it=>esc(it.label)+' '+(s.scores[it.id]??'–')).join(' · ')}${s.memo?'<br>메모: '+esc(s.memo):''}</span></li>`}).join('')||'<li class="empty">아직 매긴 사람이 없어요</li>';
+    return `<li><span><b>${esc(j.name)}</b> <span class="muted">${s.full?s.total+'점':'덜 매김'}</span></span><span class="muted">${m.st.items.map(it=>esc(it.label)+' '+(s.scores[it.id]??'–')).join(' · ')}${s.scores.fit?'<br>어울리는 부서: <b>'+esc(s.scores.fit)+'</b>':''}${s.memo?'<br>메모: '+esc(s.memo):''}</span></li>`}).join('')||'<li class="empty">아직 매긴 사람이 없어요</li>';
   document.getElementById('listDlg').showModal();
 }
 async function showCode(name,code){

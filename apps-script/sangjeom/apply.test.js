@@ -375,7 +375,7 @@ ok('종이: 다른 학번으로 옮기기(글·그림 같이)', r.ok && r.papers
 ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '10305', pin: '1234' })).includes('흐림'));
 /* ── 심사위원 맡은 일·종이 점수 대신 넣기(2026-12-22) ── */
 {
-  const D = { motive: 4, plan: 3, solve: 2, drive: 5 }, T = { real: 3, coop: 3, respect: 3, duty: 3, speak: 3 }, P3 = { task: 5, know: 4, team: 3 };
+  const D = { motive: 4, plan: 3, solve: 2, drive: 5 }, T = { real: 3, coop: 3, respect: 3, duty: 3, speak: 3 }, P3 = { task: 5, know: 4, team: 3, fit: '홍보기획부' };
   // 부서가 다른 지원자와 종이 지원서를 하나씩 확실히 둔다
   const o1 = POST(base({ sid: '10833', name: '맡은일가', d1: '알림부', d2: '' })), o2 = POST(base({ sid: '10834', name: '맡은일나', d1: '행사진행부', d2: '알림부' }));
   const pu = pput({ sid: '10833', imgs: [JPG(6)] });
@@ -406,6 +406,18 @@ ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'a
   ok('종이 점수: 고치기·비우기(줄은 안 늘어남)', q.ok && sc(q, kid, inD, 'doc').total === 15 && !sc(q, kid, outD, 'doc').full && sc(q, kid, outD, 'doc').total === 0 && cnt() === n0 + 2);
   ok('종이 점수: 심사위원 본인 화면엔 1차 점수가 안 감', see(kid).mine.length === 1 && see(kid).mine[0].stage === 'talk');
   ok('종이 점수: 맡지 않은 단계·부서는 거부', PUT(head, 'doc', [{ app: inD, scores: D }]).error === 'bad_input' && PUT(head, 'dept', [{ app: outD, scores: P3 }]).error === 'not_found');
+  // 부서별 적성 면접: 어울리는 부서(fit) — 2026-12-23
+  const lead = add('홍보기획부 부장', { stages: ['dept'], dept: '', paper: false }), L = see(lead);
+  ok('적성 면접: 부장은 모든 지원자, 적성 단계만', L.ok && L.stages.length === 1 && L.stages[0].place === true && L.rows.length === all.rows.length && !Object.keys(L.papers).length);
+  const s1 = S(lead, inD, 'dept', P3);
+  ok('적성 면접: 1지망과 다른 부서를 골라도 저장, 합계엔 점수만', s1.ok && s1.score.total === 12 && s1.score.full && s1.score.scores.fit === '홍보기획부' && see(lead).mine[0].scores.fit === '홍보기획부');
+  ok('적성 면접: 부서를 안 고르거나 없는 부서면 거부', [undefined, '', '없는부', 0, ['알림부']].every(f => S(lead, inD, 'dept', Object.assign({}, P3, { fit: f })).error === 'bad_input'));
+  ok('적성 면접: 거부된 뒤에도 먼저 저장한 값 그대로', see(lead).mine.length === 1 && see(lead).mine[0].scores.fit === '홍보기획부');
+  ok('인성 면접·서류엔 어울리는 부서를 안 남김', S(kid, inD, 'talk', Object.assign({ fit: '알림부' }, T)).ok && !('fit' in see(kid).mine.find(x => x.stage === 'talk').scores));
+  ok('종이로 넣을 때도 어울리는 부서 필요', PUT(lead, 'dept', [{ app: outD, scores: { task: 1, know: 1, team: 1 } }]).error === 'bad_input' && PUT(lead, 'dept', [{ app: outD, scores: P3 }]).ok);
+  const sh = sheets['임원_심사점수'].rows, oi = sh.findIndex(r => r[0] === outD && r[1] === lead.judge.id);
+  sh[oi][4] = JSON.stringify({ task: 5, know: 4, team: 3 });
+  ok('적성 면접: 부서 없이 남은 옛 줄은 «덜 매김»', see(lead).mine.find(x => x.app === outD).full === false);
   const duty = (id, d) => A(Object.assign({ action: 'apAdminJudge', op: 'duty', id }, d));
   ok('맡은 일 고치기: 이상한 값 거부', [{ stages: [], dept: '', paper: false }, { stages: ['x'], dept: '', paper: false }, { stages: ['talk'], dept: '없는부', paper: false }, { stages: ['talk'], dept: '' }].every(d => duty(kid.judge.id, d).error === 'bad_input'));
   ok('맡은 일 고치기: 번호 그대로, 바로 반영', duty(kid.judge.id, { stages: ['talk'], dept: '', paper: false }).ok && see(kid).stages.map(s => s.id).join() === 'talk');

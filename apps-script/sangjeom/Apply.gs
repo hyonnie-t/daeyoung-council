@@ -307,7 +307,9 @@ const AP_SCORE_HEADERS = ['신청ID', '심사위원ID', '심사위원', '단계'
 const APS = { APP: 0, JID: 1, JNAME: 2, STAGE: 3, JSON: 4, TOTAL: 5, MEMO: 6, AT: 7, SID: 8, NAME: 9 };
 /* 2026-12-01 평가표 확정(출처: 효니 말 «응, 만들어» — 기존·신규 같은 표, 선발 계획서 «단계별 평가표»·1차 서류 항목).
  * 점수 기준(모든 항목 같음): 5 구체적 사례·근거 분명 / 3 있으나 일반적 / 1 없음·관련 없음(4·2는 그 사이).
- * hint는 심사위원판·심사판 «채점 기준»에 보인다. 옛 2차 «문제 해결»(solve)은 coop·respect로 나눔. */
+ * hint는 심사위원판·심사판 «채점 기준»에 보인다. 옛 2차 «문제 해결»(solve)은 coop·respect로 나눔.
+ * 2026-12-23 면접 방식 바꿈(출처: 효니 말 «교사2인+학생회장단2인 -> 인성 면접(1차): 합불 여부 결정», «부장 4인 -> 부서별 적성 면접(2차): 부서 배정 결정», «실습은 빼고»):
+ * 이름만 인성 면접(talk)·부서별 적성 면접(dept)으로, 실습 항목은 준비·솜씨로. place 단계는 심사위원이 «어울리는 부서»(점수 JSON의 fit, 합계엔 안 들어감)도 꼭 고른다. */
 const AP_STAGES = [
   { id: 'doc', label: '1차 서류', items: [
     { id: 'motive', label: '지원 동기·역할 이해', max: 5,
@@ -318,7 +320,7 @@ const AP_STAGES = [
       hint: '언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가' },
     { id: 'drive', label: '주도성·성실성 사례', max: 5,
       hint: '시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가' }] },
-  { id: 'talk', label: '2차 면접', items: [
+  { id: 'talk', label: '인성 면접', items: [
     { id: 'real', label: '서류 내용 확인(진정성)', max: 5,
       hint: '서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가' },
     { id: 'coop', label: '협업 상황 판단(공통 질문)', max: 5,
@@ -329,13 +331,13 @@ const AP_STAGES = [
       hint: '회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가' },
     { id: 'speak', label: '말하기·소통', max: 5,
       hint: '질문을 알아듣고 요점 있게 답하는가' }] },
-  { id: 'dept', label: '3차 부서 면접', items: [
-    { id: 'task', label: '부서 실습', max: 5,
-      hint: '부서 과제를 정해진 시간 안에 해냈는가(결과물로)' },
+  { id: 'dept', label: '부서별 적성 면접', place: true, items: [
+    { id: 'task', label: '부서에 맞는 준비·솜씨', max: 5,
+      hint: '홍보기획부 1지망은 직접 만든 작업물(USB)과 만든 과정 설명이, 그 밖의 지원자는 부서 상황 질문에 대한 답이 구체적인가' },
     { id: 'know', label: '부서 일 이해', max: 5,
-      hint: '이 부서가 1년 동안 하는 일을 알고 있는가' },
+      hint: '1지망 부서가 1년 동안 하는 일을 알고 있는가' },
     { id: 'team', label: '함께 일하기', max: 5,
-      hint: '실습 중 다른 지원자·선배와 나누고 돕는가(본 행동으로)' }] }
+      hint: '부서 사람들과 일을 나누고 돕겠다는 답이 자기 경험(학급·모둠·동아리도 됨)으로 구체적인가' }] }
 ];
 const AP_JUDGE_MAX = 12;
 const AP_JUDGE_WRONG_KEY = 'ap_judge_wrong';
@@ -392,7 +394,7 @@ function apScoreView_(r) {
   const st = apStage_(String(r[APS.STAGE]));
   // 합계는 지금 항목 기준으로 다시 센다(항목을 바꾼 뒤에도 화면과 맞게)
   const total = st ? st.items.reduce(function (a, it) { const n = Number(sc[it.id]); return a + (Number.isInteger(n) ? n : 0); }, 0) : 0;
-  const full = !!st && st.items.every(function (it) { return Number.isInteger(Number(sc[it.id])) && sc[it.id] !== '' && sc[it.id] != null; });
+  const full = !!st && st.items.every(function (it) { return Number.isInteger(Number(sc[it.id])) && sc[it.id] !== '' && sc[it.id] != null; }) && (!st.place || AP_DEPTS.indexOf(sc.fit) >= 0);
   return { app: String(r[APS.APP]), judge: String(r[APS.JID]), stage: String(r[APS.STAGE]), scores: sc, total: total, full: full, memo: String(r[APS.MEMO] || ''), at: sjTime_(r[APS.AT]) };
 }
 // 심사위원에게 보여 줄 신청서: 심사에 필요한 칸만(교사 추천·심사 상태·메모·확인 번호·답은 빼고), 취소·보관은 빼고
@@ -413,7 +415,7 @@ function apJudgePost_(data) {
     papers: j.paper !== false ? apJudgePapers_(apps) : {} });
 }
 
-/* 점수 검사: 항목을 모두 1~만점 정수로 채웠을 때만 {항목:점수}, 아니면 null */
+/* 점수 검사: 항목을 모두 1~만점 정수로 채웠을 때만 {항목:점수}, 아니면 null. place 단계는 어울리는 부서(fit)도 있어야 한다 */
 function apCleanScores_(st, raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const sc = {};
@@ -421,6 +423,10 @@ function apCleanScores_(st, raw) {
     const it = st.items[i], n = Number(raw[it.id]);
     if (!Number.isInteger(n) || n < 1 || n > it.max) return null;
     sc[it.id] = n;
+  }
+  if (st.place) {
+    if (AP_DEPTS.indexOf(raw.fit) < 0) return null;
+    sc.fit = raw.fit;
   }
   return sc;
 }
