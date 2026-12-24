@@ -11,6 +11,12 @@
   function roomsOf(p) { return p.kind === 'req' && p.to && p.to !== p.room ? [p.room, p.to] : [p.room]; }
   function inRoom(p, room) { return roomsOf(p).includes(room); }
 
+  // 다른 부서 방에 쓰기. false면 읽기만(부탁은 «요청»으로) — 효니가 «모두 쓰기»를 고르면 g.TALK의 othersWrite만 true로.
+  // 화면에서만 막는다: 이름·부서를 고르기만 하는 구조라 DB 규칙으로는 부서를 확인할 수 없다(2027 비밀번호 로그인 뒤 다시 볼 것)
+  function canWrite(room, me) { return !!me.teacher || g.TALK.othersWrite || room === ALL || room === me.dept; }
+  // 답글: 글이 보이는 방 가운데 쓸 수 있는 방이 있거나(요청은 받는 부서도) 내가 쓴 글
+  function canReply(p, me) { return p.by === me.name || roomsOf(p).some(r => canWrite(r, me)); }
+
   // 서버에서 읽은 것({posts,replies,acks,status})을 글 목록으로 묶는다. 새 글이 위로
   function threads(d) {
     return list(d.posts).map(p => {
@@ -49,7 +55,8 @@
   // 한 번에 읽는 양을 묶는다: 최근 글 n개만 읽고, 답글·확인·상태는 그 글들 것부터 읽는다(글 번호는 서버가 시간순으로 만든다)
   // get(경로, 쿼리) → 값. me를 주면 그 사람의 «본 시각»도 읽는다
   async function read(get, n, me) {
-    const posts = await get('talk/posts', 'orderBy="$key"&limitToLast=' + n) || {};
+    // 글은 번호가 아니라 서버 시각(at, 규칙이 강제) 순으로 — 지어낸 번호로 진짜 글을 밀어내지 못하게
+    const posts = await get('talk/posts', 'orderBy="at"&limitToLast=' + n) || {};
     const from = Object.keys(posts).sort()[0];
     const part = p => from ? get('talk/' + p, 'orderBy="$key"&startAt=' + JSON.stringify(from)) : null;
     const [replies, acks, status, seen] = await Promise.all([part('replies'), part('acks'), part('status'),
@@ -57,5 +64,5 @@
     return { posts, replies: replies || {}, acks: acks || {}, status: status || {}, seen: seen || {}, more: Object.keys(posts).length >= n };
   }
 
-  g.TALK = { ALL, TEACHER, TEXT_MAX, REPLY_MAX, roomsOf, inRoom, threads, isUnread, unreadIn, badge, openReqs, seenMark, read };
+  g.TALK = { othersWrite: false, canWrite, canReply, ALL, TEACHER, TEXT_MAX, REPLY_MAX, roomsOf, inRoom, threads, isUnread, unreadIn, badge, openReqs, seenMark, read };
 })(typeof window !== 'undefined' ? window : globalThis);

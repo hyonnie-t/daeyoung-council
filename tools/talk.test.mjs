@@ -52,9 +52,16 @@ ok('끝난 요청', T.openReqs(T.threads({ ...base, status: { b: { st: 'done' } 
 
 ok('본 시각은 방 안의 가장 늦은 시각', [T.seenMark(ts, '전체'), T.seenMark(ts, '알림부'), T.seenMark(ts, '없는방')], [10, 20, 0]);
 
+const 가 = { name: '가', dept: '기획부' }, 다 = { name: '다', dept: '체육부' };
+ok('쓰기: 내 부서·전체만', ['기획부', '전체', '알림부'].map(r => T.canWrite(r, 가)), [true, true, false]);
+ok('선생님은 어디든', T.canWrite('알림부', { name: '선생님', dept: '선생님', teacher: true }), true);
+ok('답글: 보낸 부서·받은 부서는 되고 다른 부서는 안 됨', [가, { name: '라', dept: '알림부' }, 다].map(m => T.canReply(by('b'), m)), [true, true, false]);
+ok('내가 쓴 글에는 부서가 바뀌어도 답글', T.canReply(by('b'), { name: '나', dept: '체육부' }), true);
+T.othersWrite = true; ok('모두 쓰기로 바꾸면', [T.canWrite('알림부', 가), T.canReply(by('b'), 다)], [true, true]); T.othersWrite = false;
+
 const calls = [];
 const got = await T.read(async (p, q) => { calls.push([p, q]); return p === 'talk/posts' ? { '-b': {}, '-a': {} } : null; }, 2, '가 나');
-ok('최근 글 n개만', calls[0], ['talk/posts', 'orderBy="$key"&limitToLast=2']);
+ok('최근 글 n개만', calls[0], ['talk/posts', 'orderBy="at"&limitToLast=2']);
 ok('딸린 것은 가장 앞 글부터', calls.slice(1, 4), ['replies', 'acks', 'status'].map(p => ['talk/' + p, 'orderBy="$key"&startAt="-a"']));
 ok('이름은 주소에 맞게 바꿔서', calls[4], ['talk/seen/' + encodeURIComponent('가 나'), undefined]);
 ok('더 있음 표시와 빈 칸', [got.more, got.replies, got.seen], [true, {}, {}]);

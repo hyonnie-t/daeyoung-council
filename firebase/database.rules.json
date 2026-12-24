@@ -68,26 +68,29 @@
     "talk": {
       ".read": "auth != null",
       "posts": {
+        ".indexOn": [
+          "at"
+        ],
         "$id": {
           ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.exists()) || (data.child('uid').val() === auth.uid && data.child('hidden').val() !== true && (newData.exists() || !root.child('talk').child('replies').child($id).exists())))",
-          ".validate": "$id.length <= 40 && newData.hasChildren(['room', 'kind', 'text', 'by', 'dept', 'uid', 'at']) && (newData.child('kind').val() !== 'req' || newData.child('to').isString())",
+          ".validate": "$id.length <= 40 && $id.matches(/^[-_0-9A-Za-z]+$/) && newData.hasChildren(['room', 'kind', 'text', 'by', 'dept', 'uid', 'at']) && (newData.child('kind').val() !== 'req' || newData.child('to').isString())",
           "room": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (!data.exists() || newData.val() === data.val())"
+            ".validate": "newData.isString() && newData.val().matches(/^(전체|회장단|알림부|행사진행부|홍보기획부|자율질서부)$/) && (!data.exists() || newData.val() === data.val())"
           },
           "kind": {
             ".validate": "(newData.val() === 'note' || newData.val() === 'ask' || newData.val() === 'req') && (!data.exists() || newData.val() === data.val())"
           },
           "to": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (!data.exists() || newData.val() === data.val())"
+            ".validate": "newData.isString() && newData.val().matches(/^(회장단|알림부|행사진행부|홍보기획부|자율질서부)$/) && (!data.exists() || newData.val() === data.val())"
           },
           "text": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600 && (newData.val() === data.val() || newData.parent().child('uid').val() === auth.uid)"
           },
           "by": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (newData.val() !== '선생님' || root.child('admins').child(auth.uid).val() === true))"
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (!newData.val().contains('선생님') || root.child('admins').child(auth.uid).val() === true))"
           },
           "dept": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (newData.val() !== '선생님' || root.child('admins').child(auth.uid).val() === true))"
+            ".validate": "newData.isString() && (data.exists() ? newData.val() === data.val() : (newData.val().matches(/^(회장단|알림부|행사진행부|홍보기획부|자율질서부)$/) || (newData.val() === '선생님' && root.child('admins').child(auth.uid).val() === true)))"
           },
           "uid": {
             ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === auth.uid"
@@ -123,15 +126,15 @@
           ".write": "auth != null && !newData.exists() && root.child('admins').child(auth.uid).val() === true",
           "$id": {
             ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.exists()) || (data.child('uid').val() === auth.uid && data.child('hidden').val() !== true))",
-            ".validate": "$id.length <= 40 && root.child('talk').child('posts').child($pid).exists() && newData.hasChildren(['text', 'by', 'dept', 'uid', 'at'])",
+            ".validate": "$id.length <= 40 && $id.matches(/^[-_0-9A-Za-z]+$/) && root.child('talk').child('posts').child($pid).exists() && newData.hasChildren(['text', 'by', 'dept', 'uid', 'at'])",
             "text": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 400 && (newData.val() === data.val() || newData.parent().child('uid').val() === auth.uid)"
             },
             "by": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (newData.val() !== '선생님' || root.child('admins').child(auth.uid).val() === true))"
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (!newData.val().contains('선생님') || root.child('admins').child(auth.uid).val() === true))"
             },
             "dept": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : (newData.val() !== '선생님' || root.child('admins').child(auth.uid).val() === true))"
+              ".validate": "newData.isString() && (data.exists() ? newData.val() === data.val() : (newData.val().matches(/^(회장단|알림부|행사진행부|홍보기획부|자율질서부)$/) || (newData.val() === '선생님' && root.child('admins').child(auth.uid).val() === true)))"
             },
             "uid": {
               ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === auth.uid"
@@ -158,7 +161,7 @@
         "$pid": {
           ".write": "auth != null && !newData.exists() && (root.child('admins').child(auth.uid).val() === true || root.child('talk').child('posts').child($pid).child('uid').val() === auth.uid)",
           "$name": {
-            ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (($name !== '선생님') && (!data.exists() || data.child('uid').val() === auth.uid)))",
+            ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!$name.contains('선생님') && (!data.exists() || data.child('uid').val() === auth.uid)))",
             ".validate": "$name.length <= 20 && root.child('talk').child('posts').child($pid).exists() && newData.hasChildren(['uid', 'at'])",
             "uid": {
               ".validate": "newData.val() === auth.uid"
@@ -180,7 +183,7 @@
             ".validate": "newData.val() === 'wait' || newData.val() === 'seen' || newData.val() === 'done'"
           },
           "by": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (newData.val() !== '선생님' || root.child('admins').child(auth.uid).val() === true)"
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (!newData.val().contains('선생님') || root.child('admins').child(auth.uid).val() === true)"
           },
           "uid": {
             ".validate": "newData.val() === auth.uid"
@@ -196,8 +199,8 @@
       "seen": {
         "$name": {
           "$room": {
-            ".write": "auth != null && newData.exists() && ($name !== '선생님' || root.child('admins').child(auth.uid).val() === true)",
-            ".validate": "$name.length <= 20 && $room.length <= 20 && newData.isNumber() && newData.val() <= now"
+            ".write": "auth != null && newData.exists() && (!$name.contains('선생님') || root.child('admins').child(auth.uid).val() === true)",
+            ".validate": "$name.length <= 20 && $room.matches(/^(전체|회장단|알림부|행사진행부|홍보기획부|자율질서부)$/) && newData.isNumber() && newData.val() <= now"
           }
         }
       }
