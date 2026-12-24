@@ -134,7 +134,7 @@ select{min-height:48px}
 #gate{position:fixed;inset:0;background:var(--paper-2);display:flex;align-items:center;justify-content:center;z-index:5}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,8px);background:var(--ink);color:#fff;font-size:14px;padding:var(--space-2) var(--space-3);border-radius:var(--r2);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s ease-out;z-index:9;width:max-content;max-width:calc(100% - 32px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-.ronly{margin:0;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex:none}
+.ronly{margin:0;padding:var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex:none}
 .ronly[hidden]{display:none}
 .offline{background:var(--bad-wash);color:var(--bad);font-size:13px;font-weight:700;padding:var(--space-2) var(--space-3);flex:none}
 .mockbar{color:var(--info);font-weight:700}
@@ -392,6 +392,7 @@ async function create(path,body,dr){
 const newCid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
 
 // 다른 부서 방에서 «요청하기»를 누르면 글은 내 부서 방에 쓰고, 받는 부서를 그 방으로 채운다
+let ASK=''; // 한 번만 쓰고 지운다 — 취소한 뒤 내 부서 방 «글 쓰기»가 요청으로 열리지 않게
 const homeRoom=()=>TALK.canWrite(ROOM,ME)?ROOM:ME.dept;
 
 // ── 그리기 ──
@@ -503,8 +504,8 @@ $('rForm').addEventListener('submit',async e=>{
 // ── 글 쓰기 칸 ── WR: {id(고칠 때만), room, kind, to}
 function setWTitle(){$('wTitle').textContent=WR.id?'글 고치기':WR.room+' 방에 쓰기';}
 function openWrite(t){
-  const d=DR.new||{};
-  WR=t?{id:t.id,room:t.room,kind:t.kind,to:t.to||''}:{room:homeRoom(),kind:d.kind||'note',to:d.to||''};
+  const d=DR.new||{},ask=ASK;ASK='';
+  WR=t?{id:t.id,room:t.room,kind:t.kind,to:t.to||''}:{room:homeRoom(),kind:ask?'req':d.text&&d.kind||'note',to:ask||d.text&&d.to||''};
   $('wText').value=t?DR['e:'+t.id]??t.text:d.text||'';$('wKindF').hidden=!!t;$('wEvF').hidden=true;
   setWTitle();paintWrite();
   if(!t)loadEvs(d.ev||'');
@@ -548,7 +549,7 @@ $('vWrite').addEventListener('submit',async e=>{
     if(ok){delete DR.new;drSave();}
   }
   $('wGo').disabled=false;$('wText').readOnly=false;
-  if(ok){toast(w.id?'글을 고쳤어요.':w.kind==='req'?w.to+'에 요청했어요.':'글을 올렸어요.');if(!w.id)$('list').scrollTop=0;if(WR===w)back();}
+  if(ok){toast(w.id?'글을 고쳤어요.':w.kind==='req'?w.to+'에 요청했어요.':'글을 올렸어요.');if(!w.id)$('list').scrollTop=0;if(WR===w||(!w.id&&WR&&!WR.id&&$('wText').value.trim()===text))back();}
 });
 
 // ── 누르기 ──
@@ -559,8 +560,8 @@ document.addEventListener('click',async e=>{
   if(a==='refresh')return load();
   if(a==='back')return back();
   if(a==='write'){
-    const ask=!TALK.canWrite(ROOM,ME);if(ask){DR.new={...DR.new,kind:'req',to:ROOM};drSave();}
-    if(location.hash!=='#write')go('write');else if(ask&&WR&&!WR.id){WR.kind='req';WR.to=ROOM;paintWrite();}
+    const ask=!TALK.canWrite(ROOM,ME);if(ask)ASK=ROOM;
+    if(location.hash!=='#write')go('write');else if(ask&&WR&&!WR.id){ASK='';WR.kind='req';WR.to=ROOM;paintWrite();}
     return;
   }
   if(a==='open'){if(SEL!==el.dataset.id||WR)go('p='+encodeURIComponent(el.dataset.id));return;}
