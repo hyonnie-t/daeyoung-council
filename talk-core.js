@@ -7,8 +7,8 @@
   const list = o => Object.entries(o || {}).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ ...v, id }));
   const byAt = (a, b) => (a.at || 0) - (b.at || 0);
 
-  // 글 하나가 보이는 방: 쓴 방 + (요청이면) 받는 부서 방
-  function roomsOf(p) { return p.kind === 'req' && p.to && p.to !== p.room ? [p.room, p.to] : [p.room]; }
+  // 글 하나가 보이는 방: 쓴 방 + (받는 부서를 고른 요청·질문이면) 그 부서 방
+  function roomsOf(p) { return (p.kind === 'req' || p.kind === 'ask') && p.to && p.to !== p.room ? [p.room, p.to] : [p.room]; }
   function inRoom(p, room) { return roomsOf(p).includes(room); }
 
   // 다른 부서 방에 쓰기. false면 읽기만(부탁은 «요청»으로) — 효니가 «모두 쓰기»를 고르면 g.TALK의 othersWrite만 true로.
@@ -47,6 +47,11 @@
   }
   // 우리 부서가 받았는데 아직 안 끝난 요청
   function openReqs(ts, dept) { return ts.filter(t => t.kind === 'req' && t.to === dept && t.st !== 'done' && !t.hidden && !t.gone); }
+  // 방 목록에 보일 마지막 말(글이나 답글). 가린 것·지운 것은 뺀다
+  function latest(ts, room) {
+    const on = x => !x.hidden && !x.gone;
+    return ts.filter(t => inRoom(t, room) && on(t)).flatMap(t => [t, ...t.replies.filter(on)]).sort(byAt).pop() || null;
+  }
   // 방을 봤을 때 남길 시각. 글의 서버 시각만 쓴다 — 폰 시계가 틀려도 안 읽은 수가 안 어긋나게
   function seenMark(ts, room) {
     return Math.max(0, ...ts.filter(t => inRoom(t, room)).flatMap(t => [t.at || 0, ...t.replies.map(r => r.at || 0)]));
@@ -64,5 +69,5 @@
     return { posts, replies: replies || {}, acks: acks || {}, status: status || {}, seen: seen || {}, more: Object.keys(posts).length >= n };
   }
 
-  g.TALK = { othersWrite: false, canWrite, canReply, ALL, TEACHER, TEXT_MAX, REPLY_MAX, roomsOf, inRoom, threads, isUnread, unreadIn, badge, openReqs, seenMark, read };
+  g.TALK = { othersWrite: false, canWrite, canReply, ALL, TEACHER, TEXT_MAX, REPLY_MAX, roomsOf, inRoom, threads, isUnread, unreadIn, badge, openReqs, latest, seenMark, read };
 })(typeof window !== 'undefined' ? window : globalThis);

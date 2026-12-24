@@ -59,6 +59,9 @@ ok('답글: 보낸 부서·받은 부서는 되고 다른 부서는 안 됨', [�
 ok('내가 쓴 글에는 부서가 바뀌어도 답글', T.canReply(by('b'), { name: '나', dept: '체육부' }), true);
 T.othersWrite = true; ok('모두 쓰기로 바꾸면', [T.canWrite('알림부', 가), T.canReply(by('b'), 다)], [true, true]); T.othersWrite = false;
 
+ok('질문도 받는 부서 방에', T.roomsOf({ kind: 'ask', room: '기획부', to: '알림부' }), ['기획부', '알림부']);
+ok('방의 마지막 말: 답글 포함, 가린·지운 글 빼고', [T.latest(ts, '기획부').at, T.latest(ts, '알림부').id, T.latest(ts, '없는방')], [35, 'b', null]);
+
 const calls = [];
 const got = await T.read(async (p, q) => { calls.push([p, q]); return p === 'talk/posts' ? { '-b': {}, '-a': {} } : null; }, 2, '가 나');
 ok('최근 글 n개만', calls[0], ['talk/posts', 'orderBy="at"&limitToLast=2']);
