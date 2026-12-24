@@ -17,7 +17,7 @@
   --paper:#f6f6f9;--paper-2:#fff;--line:#e2e2ea;--line-2:#8b8c9d;--muted:#5c5f6b;--ink:#212529;
   --accent:#5b52e8;--accent-wash:#efedff;
   --ok:#1f7a33;--ok-wash:#e4f5e8;--bad:#c02626;--bad-wash:#fdeaea;--warn:#8a4b00;--warn-wash:#fff0d6;--info:#125a9c;--info-wash:#e3f2fd;
-  --r1:6px;--r2:10px;--r3:16px;
+  --r1:6px;--r2:10px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
@@ -65,20 +65,12 @@ body:not([data-view=home]) #rp,body:not([data-view=list]) #left,body:not([data-v
 .reqs[open] summary::after{transform:rotate(90deg)}
 .reqs button{display:block;width:100%;text-align:left;padding:var(--space-2) var(--space-3);min-height:44px;border-top:1px solid rgba(138,75,0,.18);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* 방 안의 글: 말풍선. 내 글은 오른쪽. 누르면 글 하나로 들어간다 */
-.row{display:block;width:100%;text-align:left;padding:var(--space-2) var(--space-3)}
-.row .tx{background:var(--paper);border-radius:var(--r3);padding:var(--space-2) var(--space-3);width:fit-content;max-width:88%}
-.row:hover .tx{background:var(--line)}
-.row.me .meta,.row.me .foot{justify-content:flex-end}
-.row.me .meta time{margin-left:0}
-.row.me .tx{margin-left:auto;background:var(--accent);color:#fff}
-.row.me:hover .tx{background:#4a41d6}
-.row.me .tx .off{color:#fff}
-.foot .go{color:var(--accent);font-weight:700}
+/* 방 안의 글: 시안 1의 줄 목록. 누르면 글 하나로 들어간다 */
+.row{display:block;width:100%;text-align:left;padding:var(--space-3);border-bottom:1px solid var(--line)}
+.row:hover{background:var(--paper)}
 .row:active{transform:none}
 .row:focus-visible,.reqs :focus-visible{outline-offset:-3px}
 .row.on{background:var(--accent-wash)}
-.row.on:not(.me) .tx{background:var(--paper-2)}
 .meta{display:flex;align-items:center;gap:var(--space-2);font-size:13px;color:var(--muted);margin-bottom:var(--space-1);min-width:0}
 .meta b{font-size:14px;color:var(--ink);white-space:nowrap}
 .meta .dp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -88,16 +80,19 @@ body:not([data-view=home]) #rp,body:not([data-view=list]) #left,body:not([data-v
 .tag.req{background:var(--warn-wash);color:var(--warn)}
 .new{font-size:12px;font-weight:700;color:var(--bad);white-space:nowrap}
 .tx{white-space:pre-wrap}
-.row .tx{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.row .tx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tx a{color:var(--info)}
 .off{color:var(--muted)}
 .foot{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);margin-top:var(--space-2);font-size:13px;font-weight:500;color:var(--muted)}
+.foot:empty{display:none}
 .foot .mine{color:var(--ok)}
 .s-wait{color:var(--warn)}.s-seen{color:var(--info)}.s-done{color:var(--ok)}
 .empty{padding:var(--space-6) var(--space-4);text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:var(--space-2)}
 .empty .btn{margin-top:var(--space-4)}
 .more{display:flex!important;margin:var(--space-3) auto}
+.padfab{height:80px} /* 8pt 예외: 떠 있는 «글 쓰기»(48px)+위아래 16px만큼 비움 */
+.btn.fab{position:absolute;right:var(--space-3);bottom:calc(var(--space-3) + env(safe-area-inset-bottom));border-radius:24px;box-shadow:0 4px 12px rgba(33,37,41,.22)}
 .btn{min-height:48px;padding:0 var(--space-4);border-radius:var(--r2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;flex:none}
 .btn.go{background:var(--accent);color:#fff}
 .btn.go:hover{background:#4a41d6}
@@ -133,7 +128,7 @@ body:not([data-view=home]) #rp,body:not([data-view=list]) #left,body:not([data-v
 textarea,select{width:100%;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--paper-2);padding:var(--space-2) var(--space-3);font-size:16px;line-height:1.5}
 textarea:focus,select:focus{outline:3px solid #cfcaff;border-color:var(--accent)}
 textarea::placeholder{color:var(--muted)}
-#rText,#qText{min-height:48px;max-height:140px;resize:none;field-sizing:content}
+#rText{min-height:48px;max-height:140px;resize:none;field-sizing:content}
 .edbar{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent)}
 .edbar button{min-height:44px;padding:0 var(--space-2);color:var(--muted)}
 .form{padding:var(--space-3)}
@@ -149,8 +144,6 @@ select{min-height:48px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .other{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .other p{grid-column:1/-1;font-size:13px;color:var(--muted)}
-.kinds{min-height:44px;font-size:14px;font-weight:700;color:var(--accent);padding:0 var(--space-2);margin-left:calc(var(--space-2) * -1);border-radius:var(--r1)}
-.kinds:hover{background:var(--accent-wash)}
 .ronly{margin:0;padding:var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex:none}
 .ronly[hidden]{display:none}
 .offline{background:var(--bad-wash);color:var(--bad);font-size:13px;font-weight:700;padding:0 var(--space-3);flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
@@ -164,6 +157,7 @@ select{min-height:48px}
   #left .bar .back,.bar .rf{display:none}
   .rm.on{background:var(--accent-wash)}
   .post,.reply,.form{padding:var(--space-4)}
+  .row{padding-left:var(--space-4);padding-right:var(--space-4)}
   .bar,.compose{padding-left:var(--space-4);padding-right:var(--space-4)}
 }
 @media(min-width:1024px){
@@ -194,10 +188,7 @@ select{min-height:48px}
     <section class="pane" id="left" aria-label="방의 글">
       <div class="bar"><button type="button" class="ic back" data-a="back" aria-label="방 목록으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="rTitle"></h2><button type="button" class="ic rf" data-a="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></div>
       <div class="scroll" id="list"></div>
-      <form class="compose" id="qForm" hidden>
-        <button type="button" class="kinds" data-a="write">+ 질문·요청으로 쓰기</button>
-        <div class="ln"><textarea id="qText" rows="1" placeholder="메시지 쓰기" aria-label="메시지"></textarea><button class="btn go" id="qGo">남기기</button></div>
-      </form>
+      <button type="button" class="btn go fab" id="fab" data-a="write" hidden>글 쓰기</button>
       <div class="compose other" id="qOther" hidden><p>다른 부서 방은 읽기만 해요. 궁금한 점이나 부탁은 여기서 보내세요.</p>
         <button type="button" class="btn line" data-a="write" data-k="ask">질문하기</button><button type="button" class="btn go" data-a="write" data-k="req">요청하기</button></div>
     </section>
@@ -355,7 +346,7 @@ const db=MOCK?mock:real;
 
 // ── 상태 ──
 let D=null,TS=[],LIMIT=PAGE,ROOM='',SNAP={},SEL='',WR=null,RED='',SURE='',OPENREQ=false; // SNAP: 방에 들어온 순간의 «본 시각»(«새 글» 표시용)
-let EVS=null,seq=0,busy=false,lastSig='',firstPaint=true,firstRooms=true,toEnd=true,keepTop=false; // toEnd: 다음에 그릴 때 맨 아래(가장 새 글)로
+let EVS=null,seq=0,busy=false,lastSig='',firstPaint=true,firstRooms=true,toTop=true; // toTop: 다음에 그릴 때 맨 위(가장 새 글)로
 // 쓰던 글은 이 창에 남긴다(올리기 실패·뒤로 가기·새로고침에도). 사람마다 따로
 let DR={};
 const dKey=()=>'talk_draft_'+ME.name;
@@ -383,7 +374,7 @@ async function load(quiet){
   }catch(e){
     if(s!==seq)return;
     if(D){$('offline').hidden=false;const m=document.querySelector('.more');if(m)m.disabled=false;return;}
-    $('qForm').hidden=$('qOther').hidden=true;$('reqs').innerHTML='';
+    $('fab').hidden=$('qOther').hidden=true;$('reqs').innerHTML='';
     $('list').innerHTML=$('rooms').innerHTML=e.kind==='auth'
       ?'<div class="empty"><b>아직 열리지 않았어요</b>선생님이 열면 여기서 이야기할 수 있어요.<br><button type="button" class="btn line" data-a="refresh">다시 확인하기</button></div>'
       :'<div class="empty"><b>글을 불러오지 못했어요</b>인터넷 연결을 확인해 주세요.<br><button type="button" class="btn line" data-a="refresh">다시 불러오기</button></div>';
@@ -441,24 +432,24 @@ function paintRooms(){
   $('rTitle').textContent=ROOM;
 }
 function veil(x){return x.gone?'<span class="off">쓴 사람이 지운 글이에요.</span>':x.hidden&&!ME.teacher?'<span class="off">선생님이 가린 글이에요.</span>':'';}
-function head(t,extra){return '<div class="meta">'+(t.kind&&t.kind!=='note'?'<span class="tag '+esc(t.kind)+'">'+esc(KIND[t.kind]||'글')+'</span>':'')+'<b>'+esc(t.by)+'</b>'+(t.dept!==t.by?'<span class="dp">'+esc(t.dept)+'</span>':'')+(extra||'')+'<time>'+when(t.at)+'</time></div>';}
+function head(t,extra){return '<div class="meta">'+(t.kind?'<span class="tag '+esc(t.kind)+'">'+esc(KIND[t.kind]||'글')+'</span>':'')+'<b>'+esc(t.by)+'</b>'+(t.dept!==t.by?'<span class="dp">'+esc(t.dept)+'</span>':'')+(extra||'')+'<time>'+when(t.at)+'</time></div>';}
 const HID='<div class="ev">학생에게는 가려져 있어요.</div>';
 const live=t=>t.replies.filter(r=>!r.hidden).length;
 function paintList(){
-  const ts=TS.filter(t=>TALK.inRoom(t,ROOM)).reverse(),box=$('list'),old=box.scrollHeight,top=box.scrollTop,end=toEnd||old-top-box.clientHeight<48;
-  let h=D.more?'<button type="button" class="btn line more" data-a="more">지난 글 더 보기</button>':'';
-  h+=ts.map(t=>{
+  const ts=TS.filter(t=>TALK.inRoom(t,ROOM)),box=$('list'),top=box.scrollTop;
+  let h=ts.map(t=>{
     const nw=TALK.isUnread(t,ME.name,{...D.seen,[ROOM]:SNAP[ROOM]}),ack=t.acks.some(a=>a.name===ME.name),n=live(t);
-    return '<button type="button" class="row'+(t.by===ME.name?' me':'')+(t.id===SEL?' on':'')+'" data-a="open" data-id="'+esc(t.id)+'">'+head(t,nw?'<span class="new">새 글</span>':'')+
+    return '<button type="button" class="row'+(t.id===SEL?' on':'')+'" data-a="open" data-id="'+esc(t.id)+'">'+head(t,nw?'<span class="new">새 글</span>':'')+
       '<div class="tx">'+(veil(t)||esc(t.text))+'</div>'+(t.hidden&&ME.teacher?HID:'')+
       '<div class="foot">'+(t.kind==='req'?'<span class="s-'+esc(t.st)+'">'+esc(t.to)+' · '+esc(ST[t.st]||'')+'</span>':t.kind==='ask'&&t.to?'<span>'+esc(t.to)+'에 질문</span>':'')+
-      (t.acks.length?'<span'+(ack?' class="mine"':'')+'>'+(ack?'✓ ':'')+'확인 '+t.acks.length+'명</span>':'')+(n?'<span class="go">답글 '+n+'</span>':!veil(t)&&TALK.canReply(t,ME)?'<span class="go">답글 쓰기</span>':'')+'</div></button>';}).join('');
+      (t.acks.length?'<span'+(ack?' class="mine"':'')+'>'+(ack?'✓ ':'')+'확인 '+t.acks.length+'명</span>':'')+(n?'<span>답글 '+n+'</span>':'')+'</div></button>';}).join('');
   const can=TALK.canWrite(ROOM,ME);
   if(!ts.length)h+='<div class="empty"><b>아직 글이 없어요</b>'+(ROOM===TALK.ALL?'모두에게 알릴 일을 첫 글로 남겨 보세요.':can?esc(ROOM)+'에서 나눌 이야기를 남겨 보세요.':'궁금한 점이나 부탁할 일을 보내 보세요.')+'</div>';
-  box.innerHTML=h;
+  if(D.more)h+='<button type="button" class="btn line more" data-a="more">지난 글 더 보기</button>';
+  box.innerHTML=h+(can?'<div class="padfab"></div>':'');
   box.classList.toggle('enter',firstPaint);firstPaint=false;
-  box.scrollTop=end?box.scrollHeight:keepTop?box.scrollHeight-old+top:top;toEnd=keepTop=false;
-  $('qForm').hidden=!can;$('qOther').hidden=can;
+  box.scrollTop=toTop?0:top;toTop=false;
+  $('fab').hidden=!can;$('qOther').hidden=can;
 }
 // 내 글: 고치기·지우기 / 선생님: 가리기·지우기. 지우기는 그 자리에서 한 번 더 묻는다
 function acts(x,rid){
@@ -495,7 +486,7 @@ function back(){if(inApp>0){inApp--;history.back();return;}
   const v=view();clearHash();if(v==='post'||v==='write')history.replaceState(null,'',location.pathname+location.search+'#r='+encodeURIComponent(ROOM));route();}
 function enter(r){
   const fresh=r!==ROOM||view()==='home';ROOM=r;
-  if(fresh){if(D)SNAP[ROOM]=+D.seen[ROOM]||0;firstPaint=toEnd=true;fillQuick();lastSig='';}
+  if(fresh){if(D)SNAP[ROOM]=+D.seen[ROOM]||0;firstPaint=toTop=true;lastSig='';}
 }
 function route(){
   let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch(e){}
@@ -539,32 +530,11 @@ $('rForm').addEventListener('submit',async e=>{
   if(ok&&SEL===pid&&!WR){RED='';fillReply();if(!rid)$('thread').scrollTop=$('thread').scrollHeight;}
 });
 
-// ── 방 아래 바로 쓰는 칸 ── 종류는 알림(note). 질문·요청은 «글 쓰기 칸»으로
-const qKey=()=>'q:'+ROOM;
-function fillQuick(){$('qText').value=(DR[qKey()]||{}).text||'';}
-$('qText').maxLength=TALK.TEXT_MAX;
-$('qText').addEventListener('input',()=>{const d=DR[qKey()]||(DR[qKey()]={});d.text=$('qText').value;drSave();});
-$('qText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('qForm').requestSubmit();}});
-$('qForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const text=$('qText').value.trim(),room=ROOM,k=qKey();
-  if(!text){toast('메시지를 써 주세요.');$('qText').focus();return;}
-  if(busy)return;
-  $('qGo').disabled=true;$('qText').readOnly=true;
-  const d=DR[k]||(DR[k]={});d.text=$('qText').value;
-  if(d.sent!==text){d.cid=newCid();d.sent=text;d.tried=false;}
-  toEnd=true;
-  const ok=await write(()=>create('talk/posts',{room,kind:'note',text,by:ME.name,dept:ME.dept,uid:ME.uid,at:NOW,cid:d.cid},d),'메시지를 남기지 못했어요.');
-  if(ok){delete DR[k];drSave();}
-  $('qGo').disabled=false;$('qText').readOnly=false;
-  if(ok&&ROOM===room)fillQuick();
-});
-
 // ── 글 쓰기 칸 ── WR: {id(고칠 때만), room, kind, to}
 function setWTitle(){$('wTitle').textContent=WR.id?'글 고치기':WR.room+' 방에 쓰기';}
 function openWrite(t){
   const d=DR.new||{},ask=ASK;ASK=null;
-  WR=t?{id:t.id,room:t.room,kind:t.kind,to:t.to||''}:{room:homeRoom(),kind:ask?ask.kind:d.text&&d.kind||'ask',to:ask?ask.to:d.text&&d.to||''};
+  WR=t?{id:t.id,room:t.room,kind:t.kind,to:t.to||''}:{room:homeRoom(),kind:ask?ask.kind:d.text&&d.kind||'note',to:ask?ask.to:d.text&&d.to||''};
   $('wText').value=t?DR['e:'+t.id]??t.text:d.text||'';$('wKindF').hidden=!!t;$('wEvF').hidden=true;
   setWTitle();paintWrite();
   if(!t)loadEvs(d.ev||'');
@@ -595,7 +565,7 @@ $('vWrite').addEventListener('submit',async e=>{
   const w=WR,text=$('wText').value.trim();
   if(!w.id&&w.kind==='req'&&!w.to){toast('부탁할 부서를 골라 주세요.');return;}
   if(!text){toast('내용을 써 주세요.');$('wText').focus();return;}
-  $('wGo').disabled=true;$('wText').readOnly=true;let ok;if(!w.id)toEnd=true;
+  $('wGo').disabled=true;$('wText').readOnly=true;let ok;if(!w.id){toTop=true;LISTTOP=0;}
   if(w.id)ok=await write(()=>db.patch('talk/posts/'+w.id,{text,editAt:NOW}),'글을 고치지 못했어요.');
   if(w.id&&ok){delete DR['e:'+w.id];drSave();}
   if(!w.id){
@@ -624,7 +594,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(a==='open'){LISTTOP=$('list').scrollTop;if(SEL!==el.dataset.id||WR)go('p='+encodeURIComponent(el.dataset.id));return;}
-  if(a==='more'){LIMIT+=PAGE;keepTop=true;el.disabled=true;return load();}
+  if(a==='more'){LIMIT+=PAGE;el.disabled=true;return load();}
   if(a==='room'){
     const h='r='+encodeURIComponent(rid);
     if(wide()&&view()==='list'){history.replaceState(null,'','#'+h);route();}else go(h); // 넓은 화면에서 방만 옮길 땐 뒤로 가기를 쌓지 않는다
@@ -685,7 +655,7 @@ async function who(){
   if(ME==='net'){ME=null;$('gateIn').innerHTML='<b>선생님 로그인을 확인하지 못했어요</b>인터넷 연결을 확인하고 다시 열어 주세요.<br><button type="button" class="btn go" id="again">다시 확인하기</button>';$('gate').hidden=false;$('again').onclick=()=>location.reload();return;}
   if(!ME){gate();return;}
   $('who').innerHTML=(MOCK?'<span class="mockbar">시험판 · </span>':'')+esc(ME.name)+(ME.teacher?'':' · '+esc(ME.dept));
-  ROOM=ME.teacher?TALK.ALL:ME.dept;drLoad();fillQuick();paintRooms();route();
+  ROOM=ME.teacher?TALK.ALL:ME.dept;drLoad();paintRooms();route();
   await load();
   if(location.hash.startsWith('#edit='))route();
   const again=()=>{if(!document.hidden&&!busy)load(true);};
