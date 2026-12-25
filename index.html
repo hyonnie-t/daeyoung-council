@@ -457,6 +457,8 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .rc-tx b{font-size:15px;color:var(--accent)}
 .rc-tx small{font-size:12px;color:var(--text3)}
 .rc-go{font-size:22px;color:var(--accent);font-weight:700}
+.rc-n{background:var(--danger);color:#fff;font-size:13px;font-weight:700;min-width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-2)}
+#talkCard[hidden],.rc-n[hidden]{display:none}
 .my-strip{display:flex;gap:var(--space-2);margin-bottom:var(--space-3)}
 /* 2026-12-22: 숫자 3칸(.my-strip .ms)은 새 학생 화면에서 안 쓴다. 모달 시트(.ms)와 이름이 겹쳐 모달 안 <b>·<span>까지 바꾸던 것을 .my-strip 안으로 좁힘 */
 .my-strip .ms{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-2) var(--space-1);text-align:center;box-shadow:var(--sh)}
@@ -1036,6 +1038,8 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     <div id="linkHub">
       <div class="lk-g">학생에게 주는 주소</div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📱</span><a class="lk-tx" href="./" target="_blank" rel="noopener"><b>학생회 앱</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/" aria-label="학생회 앱 주소 복사">복사</button></div>
+      <!-- 새 창으로 열지 않는다: «이 창에서만» 로그인한 선생님이면 새 창에서 로그인이 풀려 가리기·지우기를 못 한다 -->
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">💬</span><a class="lk-tx" href="talk.html"><b>소통(부서 글·요청)</b><small>임원 모두 · 선생님은 글 가리기</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/talk.html" aria-label="소통 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗳️</span><a class="lk-tx" href="election.html" target="_blank" rel="noopener"><b>선관위 회의 결정(선거)</b><small>선관위원</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/election.html" aria-label="선관위 회의 결정 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🙋</span><a class="lk-tx" href="candidate.html" target="_blank" rel="noopener"><b>학생회장 후보 안내</b><small>후보(주소·QR로)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/candidate.html" aria-label="학생회장 후보 안내 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📝</span><a class="lk-tx" href="apply.html" target="_blank" rel="noopener"><b>2027 임원 신청서</b><small>지원 학생 · 공고 때 «신청 열기»</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html" aria-label="2027 임원 신청서 주소 복사">복사</button></div>
@@ -1046,9 +1050,9 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="teacher.html" target="_blank" rel="noopener"><b>학생회장 선거 담임 안내</b><small>담임 선생님(메신저로) · teacher.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/teacher.html" aria-label="학생회장 선거 담임 안내 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?teacher=1" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍⚖️</span><a class="lk-tx" href="apply.html?judge=1" target="_blank" rel="noopener"><b>임원 심사위원판</b><small>심사위원마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?judge=1" aria-label="임원 심사위원판 주소 복사">복사</button></div>
-      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗒️</span><a class="lk-tx" href="apply.html?opinion=1" target="_blank" rel="noopener"><b>임원 지원자 선생님 의견</b><small>담임·학년부장 · 선생님마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html?opinion=1" aria-label="임원 지원자 선생님 의견 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">📋</span><a class="lk-tx" href="apply.html?teacher=1" target="_blank" rel="noopener"><b>임원 신청 심사판</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply-board.html" aria-label="임원 신청 심사판 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍⚖️</span><a class="lk-tx" href="apply.html?judge=1" target="_blank" rel="noopener"><b>임원 심사위원판</b><small>심사위원마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply-judge.html" aria-label="임원 심사위원판 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗒️</span><a class="lk-tx" href="apply.html?opinion=1" target="_blank" rel="noopener"><b>임원 지원자 선생님 의견</b><small>담임·학년부장 · 선생님마다 입장 번호(심사판에서 만듦)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply-opinion.html" aria-label="임원 지원자 선생님 의견 주소 복사">복사</button></div>
     </div>
     <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="linkMov">닫기</button></div>
   </div>
@@ -1272,6 +1276,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 </div>
 
 <div id="toast"></div>
+<script src="talk-core.js"></script>
 <script>
 // ── 상수 ──
 const MEMBERS=[
@@ -1633,7 +1638,27 @@ async function ckAdminLoad(){
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ckAdm'&&e.target.open)ckAdminLoad();},true);
 
 function loadMe(){try{const n=localStorage.getItem(ME_KEY);return n&&gm(n).name?n:'';}catch(e){return '';}}
-function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.removeItem(ME_KEY);}catch(e){}}
+function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.removeItem(ME_KEY);}catch(e){}talkCard();}
+// ── 소통 카드(talk.html로 가는 줄 + 안 읽은 수, 2026-12-25) ── 계산은 talk-core.js. 규칙이 아직 없거나(401) 못 읽으면 조용히 숨긴다
+const INFO_KEY='daeyoung_me_info'; // talk.html이 읽는 {name,dept} — 학생 명단을 이 파일 한 곳에만 두려고
+let _talkNo=0;
+async function talkCard(){
+  const el=document.getElementById('talkCard'),name=loadMe(),no=++_talkNo;
+  try{if(name)localStorage.setItem(INFO_KEY,JSON.stringify({name,dept:gd(name)}));else localStorage.removeItem(INFO_KEY);}catch(e){}
+  if(!name){el.hidden=true;return;}
+  try{
+    const d=await TALK.read(async(p,q)=>{
+      const r=await fetch(FB+'/'+p+'.json'+(q?'?'+q.replace(/"[^"]*"/g,s=>encodeURIComponent(s)):''));
+      if(!r.ok)throw new Error(r.status);
+      return r.json();
+    },40,name);
+    if(no!==_talkNo)return;
+    const ts=TALK.threads(d),n=TALK.badge(ts,name,gd(name),d.seen),q=TALK.openReqs(ts,gd(name)).length;
+    const b=document.getElementById('talkN');b.hidden=!n;b.textContent=n;
+    document.getElementById('talkSub').textContent=[q?'받은 요청 '+q+'개':'',n?'새 글 '+n+'개':''].filter(Boolean).join(' · ')||'부서끼리 알리고 부탁하기';
+    el.hidden=false;
+  }catch(e){if(no===_talkNo)el.hidden=true;}
+}
 
 // ── 로컬 저장 ──
 function saveLocal(){localStorage.setItem(SK,JSON.stringify(tasks));}
@@ -2009,6 +2034,7 @@ function enterStudent(){
   if(me)['s0Name','s1Name'].forEach(id=>{document.getElementById(id).value=me;});
   buildCWList(me);
   fillEvSel('fEv','');
+  talkCard();
   // 로컬 캐시로 먼저 그리고, 서버 데이터는 도착하면 조용히 갈아끼운다
   renderAll_s();
   Promise.all([fbLoad(),evLoad()]).then(([a,b])=>{if(a||b){fillEvSel('fEv',getEvPick('fEv'));renderAll_s();}});
@@ -2024,6 +2050,7 @@ function enterTeacher(n){
 }
 // 선생님 화면/비밀번호 화면에서 나가면 학생 화면(기본 화면)으로
 function goHome(){
+  closeMov('detMov'); // 선생님 자세히 창이 학생 화면 위에 남지 않게(2026-12-22)
   ['tView','pwScreen'].forEach(id=>document.getElementById(id).style.display='none');
   tLeave();
   T_PENDING_TAB=0;
@@ -2175,7 +2202,10 @@ const CHEER={
   clear:['내 몫은 전부 끝났어요. 정말 수고했어요 🎉','남은 업무가 없어요! 친구가 도움이 필요한지 물어봐도 좋겠어요.'],
   steady:['남은 업무는 {n}개예요. 마감이 멀어도 하나씩 미리 해둬요.','아직 {n}개 남았어요. 시간 있을 때 하나만 끝내둬요.']
 };
-const _cheerMem={},_cheerBusy=new Set();
+const CHEER_WAIT=6000,CHEER_LATE=60000; // 6초 안에 오면 바로 바꾸고, 늦게 오면(60초까지) 저장만 해 두었다가 다음에 열 때 보여준다
+const _cheerMem={},_cheerTried=new Set();let _cheerNow='';
+// 말투 번호 0·1·2(질문형/짧은 권유/응원 한마디). 학생+날짜로 정하고, 서버에는 이 숫자만 보낸다(이름은 안 보냄)
+function cheerTone(seed){let h=0;for(const c of seed+'tone')h=(h*31+c.charCodeAt(0))>>>0;h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;return ((h^(h>>>16))>>>0)%3;} // 뒤의 두 번 곱하기는 섞기(없으면 셋 중 하나로 쏠린다)
 function cheerPick(key,n,seed){
   const b=CHEER[key];let h=0;
   for(const c of seed+key)h=(h*31+c.charCodeAt(0))>>>0;
@@ -2194,28 +2224,31 @@ function cheerHtml(name,all,nOver,nSoon,nLeft){
   else if(nSoon)parts.push(cheerPick('soon',nSoon,seed));
   if(!nOver&&!nSoon)parts.push(!nLeft?cheerPick('clear',0,seed):idle>=3?cheerPick('idle',nLeft,seed):cheerPick('steady',nLeft,seed));
   const cls=nOver?'over':nSoon?'soon':(recent||!nLeft)?'good':'';
-  const ctx={over:nOver,soon:nSoon,left:nLeft,recent,idle:Math.min(idle,99)};
+  const ctx={over:nOver,soon:nSoon,left:nLeft,recent,idle:Math.min(idle,99),v:cheerTone(seed)};
   const key=name+'|'+todayStr()+'|'+JSON.stringify(ctx);
+  _cheerNow=key;
+  if(CHEER_URL&&!_cheerMem[key]&&!_cheerTried.has(key)){
+    try{const c=localStorage.getItem('cheer_'+key);if(c)_cheerMem[key]=c;}catch(e){}
+    if(!_cheerMem[key])cheerAI(key,ctx);
+  }
   const text=_cheerMem[key]||parts.join(' ');
-  if(CHEER_URL&&!_cheerMem[key])cheerAI(key,ctx);
   return '<div class="cheer '+cls+'"><span id="cheerTxt">'+esc(text)+'</span></div>';
 }
+// 같은 상황은 화면을 연 동안 한 번만 부른다(다시 그릴 때마다 부르면 AI 호출이 겹친다)
 async function cheerAI(key,ctx){
-  if(_cheerBusy.has(key))return;
-  try{const c=localStorage.getItem('cheer_'+key);if(c){_cheerMem[key]=c;return;}}catch(e){}
-  _cheerBusy.add(key);
+  _cheerTried.add(key);
+  const t0=Date.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),CHEER_LATE);
   try{
-    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
     const r=await fetch(CHEER_URL+(CHEER_URL.includes('?')?'&':'?')+'mode=cheer&'+new URLSearchParams(ctx),{signal:ac.signal});
-    clearTimeout(to);
     const d=await r.json();
     const tx=d&&typeof d.text==='string'?d.text.trim():'';
     if(!tx||tx.length>120)return;
-    _cheerMem[key]=tx;
     try{localStorage.setItem('cheer_'+key,tx);}catch(e){}
-    const el=document.getElementById('cheerTxt');if(el)el.textContent=tx;
+    if(Date.now()-t0>CHEER_WAIT)return; // 늦은 답: 읽던 문구를 바꾸지 않는다
+    _cheerMem[key]=tx;
+    const el=document.getElementById('cheerTxt');if(el&&_cheerNow===key)el.textContent=tx; // 그사이 이름·상황이 바뀌었으면 안 건드린다
   }catch(e){console.warn('응원 메시지 AI 실패(문구 은행 사용):',e);}
-  finally{_cheerBusy.delete(key);}
+  finally{clearTimeout(to);}
 }
 const sEvOpen=new Map();
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('ev-fold'))sEvOpen.set(d.dataset.evid,d.open);},true);
@@ -3576,16 +3609,16 @@ document.addEventListener('click',function(e){
   if(action==='sDoneTog'){sDoneOpen=!sDoneOpen;renderMyTasks();return;}
   if(action==='tTodoMore'){tTodoAll=!tTodoAll;renderDash();return;}
   if(action==='ppDept'){ppDept=el.dataset.dept;renderTPeople();return;}
-  if(action==='tMenuOpen'){document.getElementById('tMenuMov').classList.add('open');return;}
+  if(action==='tMenuOpen'){closeMov('detMov');document.getElementById('tMenuMov').classList.add('open');return;}
   if(action==='tMenuGo'){
     const go=el.dataset.go;closeMov('tMenuMov');
     if(go==='ckAdmMov')ckAdminLoad();
     if(go==='actMov'){renderActivity();if(Date.now()-_actLoadedAt>60000)loadActivity();}
     document.getElementById(go).classList.add('open');return;
   }
-  if(action==='searchOpen'){renderAllTasks();document.getElementById('searchMov').classList.add('open');return;}
+  if(action==='searchOpen'){closeMov('detMov');renderAllTasks();document.getElementById('searchMov').classList.add('open');return;}
   if(action==='goFilter'){
-    allFilt=el.dataset.filter;sq='';
+    closeMov('detMov');allFilt=el.dataset.filter;sq='';
     const si=document.getElementById('searchInput');if(si)si.value='';
     document.querySelectorAll('#filterBar .fc').forEach(c=>c.classList.toggle('active',c.dataset.filter===allFilt));
     renderAllTasks();document.getElementById('searchMov').classList.add('open');return;
@@ -3927,6 +3960,8 @@ loadNotice();
 fillAllSels();
 buildCWList('');
 bindStatic();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)talkCard();}); // 소통에 다녀오거나 앱을 다시 열면 안 읽은 수를 다시
+window.addEventListener('pageshow',e=>{if(e.persisted)talkCard();});
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
 (async()=>{
   try{localStorage.removeItem('daeyoung_t_ok');}catch(e){} // 예전 비밀번호 «기억하기» 표시(2026-12-01 구글 로그인으로 바꿈)
