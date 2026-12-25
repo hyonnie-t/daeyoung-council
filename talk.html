@@ -44,6 +44,7 @@ button:disabled{opacity:.55;cursor:default}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 /* 폰은 한 번에 한 칸: 방 목록 → 방 → 글. 방에 들어가면 위 제목 줄은 그 방 이름 줄로 바뀐다 */
 @media(max-width:767px){body:not([data-view=home]) .top{display:none}}
+body.in-app .top{display:none} /* 학생회 앱 «소통» 탭에 끼웠을 때: 머리는 바깥 앱 것을 쓴다 */
 body:not([data-view=home]) #rp,body:not([data-view=list]) #left,body:not([data-view=post]):not([data-view=write]) #right{display:none}
 
 .rm{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:72px;padding:var(--space-2) var(--space-3);text-align:left;border-bottom:1px solid var(--line)}
@@ -175,6 +176,7 @@ select{min-height:48px}
 </style>
 </head>
 <body data-view="home">
+<script>if(window.parent!==window&&/[?&]in=app(&|$)/.test(location.search))document.body.classList.add('in-app');</script>
 <div id="app">
   <header class="top">
     <a class="ic back" href="./" aria-label="학생회 앱으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -358,6 +360,11 @@ const wide=()=>matchMedia('(min-width:768px)').matches;
 
 const spin=on=>document.querySelectorAll('.ic[data-a=refresh]').forEach(e=>e.classList.toggle('busy',on));
 const view=()=>document.body.dataset.view;
+// 학생회 앱 «소통» 탭에 끼운 화면인가(index.html talkLay). 다른 탭을 보는 동안은 화면에 없으니 «봤음»을 남기거나 다시 읽지 않는다
+const APP=document.body.classList.contains('in-app');
+const off=()=>document.hidden||(APP&&!window.frameElement.getClientRects().length);
+function tell(){if(APP)parent.postMessage({talk:'state',view:view(),n:D&&ME&&!ME.teacher?TALK.badge(TS,ME.name,ME.dept,D.seen):null},location.origin);}
+if(APP)window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data&&e.data.talk==='refresh'&&ME&&!busy)load(!!D);});
 const roomShown=()=>view()==='list'||(view()==='home'&&wide())||matchMedia('(min-width:1024px)').matches; // 방의 글이 지금 화면에 보이나
 
 // ── 읽기 ──
@@ -370,7 +377,7 @@ async function load(quiet){
     if(D)for(const r in D.seen)d.seen[r]=Math.max(+d.seen[r]||0,+D.seen[r]||0);
     D=d;TS=TALK.threads(D);$('offline').hidden=true;
     if(!(ROOM in SNAP))SNAP[ROOM]=+D.seen[ROOM]||0;
-    fit();paint();markSeen();
+    fit();paint();markSeen();tell();
   }catch(e){
     if(s!==seq)return;
     if(D){$('offline').hidden=false;const m=document.querySelector('.more');if(m)m.disabled=false;return;}
@@ -382,10 +389,10 @@ async function load(quiet){
 }
 // 목록이 실제로 보일 때만 «봤음»으로 남긴다
 async function markSeen(){
-  if(!D||document.hidden||!roomShown())return;
+  if(!D||off()||!roomShown())return;
   const room=ROOM,m=TALK.seenMark(TS,room);
   if(m<=(+D.seen[room]||0))return;
-  D.seen[room]=m;keepFocus(paintRooms);
+  D.seen[room]=m;keepFocus(paintRooms);tell();
   try{await db.put('talk/seen/'+encodeURIComponent(ME.name)+'/'+encodeURIComponent(room),m);}catch(e){} // 못 남기면 다음에 열 때 다시 남긴다
 }
 // ── 쓰기 ── fn이 끝나면 다시 읽는다. 성공하면 true
@@ -511,6 +518,7 @@ function route(){
   document.body.dataset.view=WR?'write':SEL?'post':list?'list':'home';
   if(list&&from!=='list'&&from!=='home'&&!matchMedia('(min-width:1024px)').matches)$('list').scrollTop=LISTTOP; // 글에서 돌아오면 보던 자리로
   if(D){paint();markSeen();}else paintPost();
+  tell();
 }
 window.addEventListener('popstate',route);
 
@@ -649,7 +657,7 @@ document.addEventListener('click',async e=>{
 });
 
 // ── 시작 ──
-function gate(){$('gateIn').innerHTML='<b>이름을 먼저 골라 주세요</b>학생회 앱 첫 화면에서 이름을 고르고 다시 들어오면 돼요.<br><a class="btn go" href="./">학생회 앱으로 가기</a>';$('gate').hidden=false;}
+function gate(){$('gateIn').innerHTML='<b>이름을 먼저 골라 주세요</b>학생회 앱 첫 화면에서 이름을 고르고 다시 들어오면 돼요.<br><a class="btn go" href="./" target="_top">학생회 앱으로 가기</a>';$('gate').hidden=false;}
 async function who(){
   if(MOCK){
     const as=Q.get('as');if(Q.get('write')==='all')TALK.othersWrite=true; // 시안 견주기용
@@ -669,7 +677,7 @@ async function who(){
   ROOM=ME.teacher?TALK.ALL:ME.dept;drLoad();paintRooms();route();
   await load();
   if(location.hash.startsWith('#edit='))route();
-  const again=()=>{if(!document.hidden&&!busy)load(true);};
+  const again=()=>{if(!off()&&!busy)load(true);};
   setInterval(again,POLL);document.addEventListener('visibilitychange',again);window.addEventListener('online',again);
 })();
 </script>

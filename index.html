@@ -458,7 +458,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .rc-tx small{font-size:12px;color:var(--text3)}
 .rc-go{font-size:22px;color:var(--accent);font-weight:700}
 .rc-n{background:var(--danger);color:#fff;font-size:13px;font-weight:700;min-width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-2)}
-#talkCard[hidden],.rc-n[hidden]{display:none}
+.rc-n[hidden]{display:none}
 .my-strip{display:flex;gap:var(--space-2);margin-bottom:var(--space-3)}
 /* 2026-12-22: 숫자 3칸(.my-strip .ms)은 새 학생 화면에서 안 쓴다. 모달 시트(.ms)와 이름이 겹쳐 모달 안 <b>·<span>까지 바꾸던 것을 .my-strip 안으로 좁힘 */
 .my-strip .ms{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-2) var(--space-1);text-align:center;box-shadow:var(--sh)}
@@ -694,6 +694,27 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .bplus:active span{transform:scale(.92)}
 #sView{padding-bottom:calc(80px + env(safe-area-inset-bottom))} /* 아래 메뉴(56px)+＋가 위로 나온 만큼 가리지 않게 */
 #sView .s0-side{display:none}
+/* 소통 탭(2026-12-25, 효니 고른 «안 1»): 위 «글 / 부서 현황» 전환 + talk.html을 끼운 칸. 글을 볼 때(tk-on)는 머리와 아래 메뉴 사이를 꽉 채우고,
+   폰에서 방·글·쓰기로 들어가면(tk-full) 머리·아래 메뉴를 숨겨 ＋와 «글 쓰기»가 겹치지 않게 한다. 배치는 talkLay */
+.bnav .tn{position:relative}
+.nv-n{position:absolute;top:-2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 var(--space-1);border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center} /* 8pt 예외: 아이콘 위 작은 숫자 */
+.nv-n[hidden]{display:none}
+.tk-top{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-3)}
+.tk-seg{flex:1;max-width:360px;display:flex;gap:var(--space-1);padding:var(--space-1);background:var(--surface2);border-radius:12px}
+.tk-seg button{flex:1;min-height:40px;border:none;border-radius:9px;background:none;font-family:inherit;font-size:14px;font-weight:700;color:var(--text2);cursor:pointer;transition:background .15s,color .15s}
+.tk-seg button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:var(--sh)}
+.tk-re{width:40px;height:40px;margin-left:auto;border:none;border-radius:10px;background:none;color:var(--text2);font-size:20px;font-family:inherit;cursor:pointer}
+.tk-re:hover{background:var(--surface2)}
+#talkPane iframe{display:block;width:100%;height:100%;border:0}
+#talkPane[hidden],.tk-re[hidden]{display:none}
+body.tk-on #sP4.active{position:fixed;left:0;right:0;top:var(--ah-h,57px);bottom:var(--nav-h,60px);z-index:90;display:flex;flex-direction:column;padding:0;background:var(--surface)}
+body.tk-on .tk-top{margin:0;padding:var(--space-2) var(--space-3)}
+body.tk-on #talkPane{flex:1;min-height:0}
+@media(max-width:767px){
+  body.tk-full #sP4.active{top:0;bottom:0;z-index:210;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  body.tk-full .tk-top,body.tk-full #sTnav{display:none}
+}
+@media(min-width:768px){body.tk-on #sP4.active{bottom:calc(var(--nav-h,60px) + 24px);border:1px solid var(--border);border-top:none}} /* 가운데 ＋가 위로 나온 만큼 띄움 */
 /* 큰 칸(가장 급한 일 하나) */
 .big-task{background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:var(--space-3);box-shadow:var(--sh2);margin-bottom:var(--space-3)}
 .big-task.red{border-color:var(--danger)}.big-task.warn{border-color:#f08c00}.big-task.ok{border-color:var(--accent3)}.big-task.gray{border-color:var(--border)}
@@ -894,7 +915,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 
 <!-- 학생 화면 -->
 <div id="sView" style="display:none">
-  <!-- 2026-12-22 재설계(효니 고른 시안 «학생 D»): 머리 = 이름·부서 + 📌 출석 한 칸 + 📢 공지, 아래 메뉴 = 할 일·달력·＋·부서·더보기 -->
+  <!-- 2026-12-22 재설계(효니 고른 시안 «학생 D»): 머리 = 이름·부서 + 📌 출석 한 칸 + 📢 공지, 아래 메뉴 = 할 일·달력·＋·소통·더보기(2026-12-25 부서 자리에 소통, 부서 현황은 소통 탭 안) -->
   <div class="ah">
     <h2 id="sHdr">학생 모드</h2>
     <span class="hbadge" id="sBadge"></span>
@@ -905,7 +926,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     <button type="button" class="ti active" data-tab="0"><span class="tn">✅</span>할 일</button>
     <button type="button" class="ti" data-tab="1"><span class="tn">📅</span>달력</button>
     <button type="button" class="bplus" data-action="plusOpen" aria-label="새로 등록"><span>＋</span><b>등록</b></button>
-    <button type="button" class="ti" data-tab="2"><span class="tn">🏢</span>부서</button>
+    <button type="button" class="ti" data-tab="2" id="talkTab"><span class="tn">💬<i class="nv-n" id="talkN" hidden></i></span>소통</button>
     <button type="button" class="ti" data-tab="3"><span class="tn">⋯</span>더보기</button>
   </nav>
   <div class="tp active" id="sP0">
@@ -932,7 +953,12 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
     <div class="ch"><button type="button" class="cn" id="sCP">‹</button><div class="ct" id="sCT"></div><button type="button" class="cn" id="sCN">›</button></div>
     <div class="cg" id="sCG"></div><div id="sCD"></div>
   </div>
-  <div class="tp" id="sP4"><div id="sDept"></div></div>
+  <!-- 소통 탭(2026-12-25): 글 = talk.html?in=app 을 끼움(처음 열 때 talkLay가 만든다), 부서 현황 = 예전 «부서» 탭 그대로 -->
+  <div class="tp" id="sP4">
+    <div class="tk-top"><div class="tk-seg" role="group" aria-label="소통 보기 고르기"><button type="button" data-action="tkMode" data-m="talk" aria-pressed="true">글</button><button type="button" data-action="tkMode" data-m="dept" aria-pressed="false">부서 현황</button></div><button type="button" class="tk-re" id="tkRe" data-action="tkRefresh" aria-label="소통 새로고침">↻</button></div>
+    <div id="talkPane"></div>
+    <div id="sDept" hidden></div>
+  </div>
   <!-- 더보기 탭(2026-12-22): 예전 머리·맨 아래에 흩어져 있던 단추를 한 곳에. id(btnT·sChName·installWrap·btnInstall)는 그대로 -->
   <div class="tp" id="sP5">
     <div class="more-list">
@@ -1639,13 +1665,13 @@ document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ckAdm'&&e.tar
 
 function loadMe(){try{const n=localStorage.getItem(ME_KEY);return n&&gm(n).name?n:'';}catch(e){return '';}}
 function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.removeItem(ME_KEY);}catch(e){}talkCard();}
-// ── 소통 카드(talk.html로 가는 줄 + 안 읽은 수, 2026-12-25) ── 계산은 talk-core.js. 규칙이 아직 없거나(401) 못 읽으면 조용히 숨긴다
+// ── 소통 탭의 안 읽은 수(아래 메뉴 배지, 2026-12-25) ── 계산은 talk-core.js. 규칙이 아직 없거나(401) 못 읽으면 숫자만 숨긴다
 const INFO_KEY='daeyoung_me_info'; // talk.html이 읽는 {name,dept} — 학생 명단을 이 파일 한 곳에만 두려고
 let _talkNo=0;
 async function talkCard(){
-  const el=document.getElementById('talkCard'),name=loadMe(),no=++_talkNo;
+  const name=loadMe(),no=++_talkNo;
   try{if(name)localStorage.setItem(INFO_KEY,JSON.stringify({name,dept:gd(name)}));else localStorage.removeItem(INFO_KEY);}catch(e){}
-  if(!name){el.hidden=true;return;}
+  if(!name){talkBadge(0);return;}
   try{
     const d=await TALK.read(async(p,q)=>{
       const r=await fetch(FB+'/'+p+'.json'+(q?'?'+q.replace(/"[^"]*"/g,s=>encodeURIComponent(s)):''));
@@ -1653,12 +1679,37 @@ async function talkCard(){
       return r.json();
     },40,name);
     if(no!==_talkNo)return;
-    const ts=TALK.threads(d),n=TALK.badge(ts,name,gd(name),d.seen),q=TALK.openReqs(ts,gd(name)).length;
-    const b=document.getElementById('talkN');b.hidden=!n;b.textContent=n;
-    document.getElementById('talkSub').textContent=[q?'받은 요청 '+q+'개':'',n?'새 글 '+n+'개':''].filter(Boolean).join(' · ')||'부서끼리 알리고 부탁하기';
-    el.hidden=false;
-  }catch(e){if(no===_talkNo)el.hidden=true;}
+    talkBadge(TALK.badge(TALK.threads(d),name,gd(name),d.seen));
+  }catch(e){if(no===_talkNo)talkBadge(0);}
 }
+function talkBadge(n){
+  const b=document.getElementById('talkN');b.hidden=!n;b.textContent=n>99?'99+':n;
+  document.getElementById('talkTab').setAttribute('aria-label',n?'소통, 새 글 '+n+'개':'소통');
+}
+// 소통 탭 배치: 글(끼운 talk.html) / 부서 현황. 이름이나 선생님 로그인이 바뀌면 끼운 화면을 새로 만든다(앞사람 이름으로 쓰지 않게)
+let _tkMode='talk',_tkView='home',_tkWho=null;
+const tkFr=()=>document.querySelector('#talkPane iframe');
+function tkRefresh(){const f=tkFr();if(f&&f.contentWindow)f.contentWindow.postMessage({talk:'refresh'},location.origin);}
+function talkLay(){
+  const on=document.getElementById('sP4').classList.contains('active')&&_tkMode==='talk',pane=document.getElementById('talkPane');
+  document.querySelectorAll('.tk-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===_tkMode)));
+  pane.hidden=document.getElementById('tkRe').hidden=_tkMode!=='talk';
+  document.getElementById('sDept').hidden=_tkMode==='talk';
+  if(on){
+    let t='';try{t=localStorage.getItem(T_FLAG_KEY)||sessionStorage.getItem(T_FLAG_KEY)||'';}catch(e){}
+    const who=loadMe()+'|'+t;
+    if(_tkWho!==who||!tkFr()){_tkWho=who;_tkView='home';pane.innerHTML='<iframe src="talk.html?in=app" title="소통 — 부서 글과 요청"></iframe>';}
+    const nh=document.getElementById('sTnav').offsetHeight,rs=document.documentElement.style; // 메뉴 높이는 글꼴·아이폰 아래 여백마다 달라 실제로 잰다(숨어 있으면 0이라 건너뜀)
+    rs.setProperty('--ah-h',document.querySelector('#sView .ah').offsetHeight+'px');if(nh)rs.setProperty('--nav-h',nh+'px');
+  }
+  document.body.classList.toggle('tk-on',on);
+  document.body.classList.toggle('tk-full',on&&_tkView!=='home');
+}
+window.addEventListener('message',e=>{ // 끼운 talk.html이 알려 주는 것: 지금 화면(home·list·post·write), 안 읽은 수
+  const f=tkFr();if(e.origin!==location.origin||!f||e.source!==f.contentWindow||!e.data||e.data.talk!=='state')return;
+  if(typeof e.data.n==='number'){_talkNo++;talkBadge(e.data.n);}
+  if(e.data.view!==_tkView){_tkView=e.data.view;talkLay();}
+});
 
 // ── 로컬 저장 ──
 function saveLocal(){localStorage.setItem(SK,JSON.stringify(tasks));}
@@ -2077,9 +2128,9 @@ function swTab(navId,panels,n,fns){
   panels.forEach((p,i)=>{const el=document.getElementById(p);if(el)el.classList.toggle('active',i===n);});
   fns[n]&&fns[n]();
   if(navId==='tTnav')tSyncUrl(n);
-  if(navId==='sTnav')window.scrollTo(0,0); // 아래 메뉴로 탭을 바꾸면 맨 위부터
+  if(navId==='sTnav'){window.scrollTo(0,0);talkLay();if(n===2)tkRefresh();} // 아래 메뉴로 탭을 바꾸면 맨 위부터
 }
-// 2026-12-22 재설계: 학생 = 할 일·달력·부서·더보기(아래 메뉴, 가운데 ＋는 탭이 아님), 선생님 = 행사·사람·달력·출석.
+// 2026-12-22 재설계: 학생 = 할 일·달력·소통(글/부서 현황)·더보기(아래 메뉴, 가운데 ＋는 탭이 아님), 선생님 = 행사·사람·달력·출석.
 // 출석 IIFE(_initAttTabSystem)는 그대로 tFns[3]·T_PANELS[3](tP5)에 꽂힌다. 주소 ?tab= 키(T_TAB_KEYS)는 dash·work·cal·att 그대로(dash=행사, work=사람)
 const S_PANELS=['sP0','sP3','sP4','sP5'];
 const T_PANELS=['tP0','tPP','tP1','tP5'];
@@ -3579,6 +3630,8 @@ document.addEventListener('click',function(e){
   if(action==='bulkPick'){bulkPick(el.dataset.name);return;}
   if(action==='openStu'){openStu(el.dataset.name);return;}
   if(action==='copyNag'){copyNag(el.dataset.name);return;}
+  if(action==='tkMode'){_tkMode=el.dataset.m;window.scrollTo(0,0);talkLay();if(_tkMode==='talk')tkRefresh();return;}
+  if(action==='tkRefresh'){tkRefresh();return;}
   if(action==='sdDept'){sdSel=el.dataset.dept;renderSDept();return;}
   if(action==='actRange'){actRange=el.dataset.range;renderActivity();return;}
   if(action==='actCsv'){exportActCsv(el.dataset.kind);return;}
