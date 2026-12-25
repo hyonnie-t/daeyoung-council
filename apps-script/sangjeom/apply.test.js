@@ -149,8 +149,8 @@ ok('심사판에 보관 상태 목록', A({ action: 'apAdmin' }).statuses.includ
 /* ── 심사위원별 점수(2026-11-24) ── */
 const J = b => POST(b);
 ok('심사위원 더하기는 관리 비밀번호 필요', POST({ action: 'apAdminJudge', key: 'nope1', op: 'add', name: '회장' }).error === 'no_auth');
-const ja = A({ action: 'apAdminJudge', op: 'add', name: '회장' });
-const jb = A({ action: 'apAdminJudge', op: 'add', name: '=부회장' });
+const ja = A({ action: 'apAdminJudge', op: 'add', name: '회장', stages: ['doc', 'talk', 'dept'], dept: '', paper: true });
+const jb = A({ action: 'apAdminJudge', op: 'add', name: '=부회장', stages: ['doc', 'talk', 'dept'], dept: '', paper: true });
 ok('심사위원 더하기(번호는 응답에만)', ja.ok && /^[a-z2-9]{4}-[a-z2-9]{4}$/.test(ja.code) && ja.code !== jb.code && !JSON.stringify(props).includes(ja.code.replace('-', '')) && !ja.judges.some(j => 'hash' in j));
 ok('같은 이름 거부', A({ action: 'apAdminJudge', op: 'add', name: '회장' }).error === 'exists');
 ok('번호 틀리면 no_auth', J({ action: 'apJudge', jkey: 'aaaa-aaaa' }).error === 'no_auth');
@@ -211,6 +211,19 @@ pastSh.appendRow([2025, '10101', '다른이', '남', '알림부', '선발', '', 
 const adm2 = A({ action: 'apAdmin' });
 ok('작년 이력: 이름+학년 하나 오른 사람만', adm2.history['20901'] && adm2.history['20901'].length === 1 && adm2.history['20901'][0].result === '탈락' && adm2.history['20901'][0].sid === '10633');
 ok('작년 이력: 다른 학생엔 안 붙음', Object.keys(adm2.history).length === 1);
+// 이알리미 벌점(2026-12-22)
+ok('벌점: 탭이 없으면 빈 칸', adm2.demerits && Object.keys(adm2.demerits).length === 0);
+const demSh = ss.insertSheet('임원_벌점');
+demSh.appendRow(['학번', '벌점', '건수', '내역(JSON)', '조회일']);
+demSh.appendRow([20901, 4, 2, JSON.stringify([['03-19', '벌점시험항목', 1], ['04-02', '실내외 소란', 3]]), '2026-12-22']);
+demSh.appendRow(['10101', 0, 0, '[]', '2026-12-22']);
+demSh.appendRow(['10102', 9, 1, '깨진 글', '2026-12-22']);
+demSh.appendRow(['10103', 1, 1, '[null]', '2026-12-22']);
+demSh.appendRow(['10104', 1, 1, '[["03-19","지각","1점"]]', '2026-12-22']);
+const dm = A({ action: 'apAdmin' }).demerits;
+ok('벌점: 합계는 내역에서 셈, 숫자 학번도 됨', dm['20901'] && dm['20901'].sum === 4 && dm['20901'].list.length === 2 && dm['20901'].at === '2026-12-22');
+ok('벌점: 0점과 조회 안 함·깨진 내역 구분', dm['10101'] && dm['10101'].sum === 0 && !('10102' in dm) && !('10103' in dm) && !('10104' in dm));
+ok('벌점: 비밀번호 없으면 안 줌', !JSON.stringify(POST({ action: 'apAdmin', key: 'wrong-key' })).includes('벌점시험항목'));
 POST(base({ sid: '20902', name: '종이나', answers: { rec: '아니요' } }));
 ok('종이 묶음: 신청 안 한 학번 섞이면 거부', A({ action: 'apAdminPaper', set: { '20901': true, '20939': true } }).error === 'not_found');
 ok('종이 묶음: 값이 참·거짓 아니면 거부', A({ action: 'apAdminPaper', set: { '20901': 'yes' } }).error === 'bad_input');
@@ -222,8 +235,10 @@ r = A({ action: 'apAdminPaper', set: { '20902': false } });
 ok('종이 묶음: 지우기, 줄 수 그대로', r.ok && r.notes['20902'].paper === '' && sheets['임원_교사기록'].rows.length === nRows);
 const jv = J({ action: 'apJudge', jkey: re.code });
 ok('심사위원판엔 기록·이력이 안 감', jv.ok && !('notes' in jv) && !('history' in jv) && !JSON.stringify(jv).includes('성실함'));
+ok('심사위원판엔 벌점이 안 감', !('demerits' in jv) && !JSON.stringify(jv).includes('벌점시험항목'));
 const mine = POST({ action: 'apMine', sid: '20901', pin: '1234' });
 ok('학생 화면엔 기록이 안 감', mine.ok && !JSON.stringify(mine).includes('성실함') && !('note' in mine.app));
+ok('학생 화면엔 벌점이 안 감', !JSON.stringify(mine).includes('demerit') && !JSON.stringify(mine).includes('벌점시험항목'));
 
 /* 2026-11-30 선생님 의견 직접 넣기(?opinion=1)·학년별 목표 인원 */
 ok('선생님: 비밀번호 없으면 못 만듦', POST({ action: 'apAdminTeacher', op: 'add', list: [{ name: '2-9 담임', scope: '209' }] }).ok === false);
@@ -238,6 +253,7 @@ const c209 = tc.codes[0].code, cg1 = tc.codes[1].code, call_ = tc.codes[2].code;
 ok('선생님: 틀린 번호', O('zzzz-zzzz', { action: 'apOpinion' }).error === 'no_auth');
 ok('선생님: 심사 비밀번호로는 못 들어옴', POST({ action: 'apOpinion', okey: KEY }).error === 'no_auth');
 let ov = O(c209, { action: 'apOpinion' });
+ok('선생님 의견판엔 벌점이 안 감', ov.ok && !('demerits' in ov) && !JSON.stringify(ov).includes('벌점시험항목'));
 ok('선생님(반): 자기 반만 보임', ov.ok && ov.rows.length >= 1 && ov.rows.every(x => x.sid.startsWith('209')) && ov.teacher.name === '2-9 담임');
 ok('선생님: 심사 상태·메모·답·확인 번호·다른 의견 안 줌', ov.rows.every(x => !('status' in x) && !('memo' in x) && !('answers' in x) && !('pin' in x)) && !JSON.stringify(ov).includes('성실함') && !('notes' in ov));
 ov = O(cg1, { action: 'apOpinion' });
@@ -357,6 +373,63 @@ ok('종이: 옮길 학번에 이미 있으면 exists', A({ action: 'apAdminPaper
 r = A({ action: 'apAdminPaperFix', sid: '10305', to: '10306' });
 ok('종이: 다른 학번으로 옮기기(글·그림 같이)', r.ok && r.papers['10306'] && !r.papers['10305'] && A({ action: 'apAdminPaperImg', sid: '10306', n: 1 }).img === JPG(5) && A({ action: 'apAdminPaperDoc', sid: '10305' }).error === 'not_found');
 ok('종이: 학생 화면(apMine)엔 안 감', !JSON.stringify(POST({ action: 'apMine', sid: '10305', pin: '1234' })).includes('흐림'));
+/* ── 심사위원 맡은 일·종이 점수 대신 넣기(2026-12-22) ── */
+{
+  const D = { motive: 4, plan: 3, solve: 2, drive: 5 }, T = { real: 3, coop: 3, respect: 3, duty: 3, speak: 3 }, P3 = { task: 5, know: 4, team: 3, fit: '홍보기획부' };
+  // 부서가 다른 지원자와 종이 지원서를 하나씩 확실히 둔다
+  const o1 = POST(base({ sid: '10833', name: '맡은일가', d1: '알림부', d2: '' })), o2 = POST(base({ sid: '10834', name: '맡은일나', d1: '행사진행부', d2: '알림부' }));
+  const pu = pput({ sid: '10833', imgs: [JPG(6)] });
+  ok('맡은 일: 시험용 신청 준비', o1.ok && o2.ok && pu.ok);
+  const add = (name, duty) => A(Object.assign({ action: 'apAdminJudge', op: 'add', name }, duty));
+  const kid = add('학생심사', { stages: ['doc', 'talk', 'dept'], dept: '', paper: false });
+  const head = add('알림부장', { stages: ['dept'], dept: '알림부', paper: false });
+  const see = c => J({ action: 'apJudge', jkey: c.code });
+  const all = see(re), k = see(kid), h = see(head);
+  ok('맡은 일: 지원서 안 봄이면 1차가 화면에 없고 스캔 단추도 없음', k.ok && k.stages.map(s => s.id).join() === 'talk,dept' && !Object.keys(k.papers).length && k.rows.length === all.rows.length);
+  const sid = Object.keys(all.papers)[0];
+  ok('맡은 일: 지원서 안 봄이면 글·스캔 경로도 막힘', !!sid && J({ action: 'apJudgePaperDoc', jkey: re.code, sid }).ok && J({ action: 'apJudgePaperDoc', jkey: kid.code, sid }).error === 'not_found' && J({ action: 'apJudgePaperImg', jkey: kid.code, sid, n: 1 }).error === 'not_found');
+  ok('맡은 일: 부장은 3차·1지망 자기 부서만', h.ok && h.stages.map(s => s.id).join() === 'dept' && h.rows.some(x => x.sid === '10833') && h.rows.every(x => x.d1 === '알림부') && !h.rows.some(x => x.sid === '10834'));
+  const inD = all.rows.find(x => x.sid === '10833').id, outD = all.rows.find(x => x.sid === '10834').id;
+  const S = (c, app, stage, scores) => J({ action: 'apJudgeScore', jkey: c.code, app, stage, scores });
+  ok('맡은 일: 부장은 다른 부서·다른 단계 못 매김', S(head, outD, 'dept', P3).error === 'not_found' && S(head, inD, 'talk', T).error === 'not_found' && S(head, inD, 'dept', P3).ok);
+  ok('맡은 일: 지원서 안 보는 사람은 1차를 직접 못 매김, 2차는 됨', S(kid, inD, 'doc', D).error === 'not_found' && S(kid, inD, 'talk', T).ok);
+  const PUT = (j, stage, list, key) => POST({ action: 'apAdminScores', key: key || KEY, judge: j.judge.id, stage, list });
+  const cnt = () => sheets['임원_심사점수'].rows.length, n0 = cnt(), sc = (q, j, app, stage) => q.scores.find(x => x.judge === j.judge.id && x.app === app && x.stage === stage);
+  ok('종이 점수: 비밀번호 필요', PUT(kid, 'doc', [{ app: inD, scores: D }], 'nope1').error === 'no_auth');
+  ok('종이 점수: 하나라도 이상하면 아무것도 안 씀', PUT(kid, 'doc', [{ app: inD, scores: D }, { app: outD, scores: { motive: 6, plan: 1, solve: 1, drive: 1 } }]).error === 'bad_input'
+    && PUT(kid, 'doc', [{ app: inD, scores: D }, { app: 'x', scores: D }]).error === 'not_found' && PUT(kid, 'doc', [{ app: inD, scores: D }, { app: inD, scores: D }]).error === 'bad_input' && cnt() === n0);
+  let q = PUT(kid, 'doc', [{ app: inD, scores: D, memo: '=메모' }, { app: outD, scores: D }]);
+  ok('종이 점수: 여러 명 넣기', q.ok && sc(q, kid, inD, 'doc').total === 14 && sc(q, kid, inD, 'doc').full && sc(q, kid, outD, 'doc').full && cnt() === n0 + 2);
+  ok('종이 점수: 항목이 제자리에', JSON.stringify(sc(q, kid, inD, 'doc').scores) === JSON.stringify(D));
+  ok('종이 점수: 2차 점수는 그대로', sc(q, kid, inD, 'talk').total === 15);
+  q = PUT(kid, 'doc', [{ app: inD, scores: Object.assign({}, D, { motive: 5 }) }, { app: outD, scores: null }]);
+  ok('종이 점수: 고치기·비우기(줄은 안 늘어남)', q.ok && sc(q, kid, inD, 'doc').total === 15 && !sc(q, kid, outD, 'doc').full && sc(q, kid, outD, 'doc').total === 0 && cnt() === n0 + 2);
+  ok('종이 점수: 심사위원 본인 화면엔 1차 점수가 안 감', see(kid).mine.length === 1 && see(kid).mine[0].stage === 'talk');
+  ok('종이 점수: 맡지 않은 단계·부서는 거부', PUT(head, 'doc', [{ app: inD, scores: D }]).error === 'bad_input' && PUT(head, 'dept', [{ app: outD, scores: P3 }]).error === 'not_found');
+  // 부서별 적성 면접: 어울리는 부서(fit) — 2026-12-23
+  const lead = add('홍보기획부 부장', { stages: ['dept'], dept: '', paper: false }), L = see(lead);
+  ok('적성 면접: 부장은 모든 지원자, 적성 단계만', L.ok && L.stages.length === 1 && L.stages[0].place === true && L.rows.length === all.rows.length && !Object.keys(L.papers).length);
+  const s1 = S(lead, inD, 'dept', P3);
+  ok('적성 면접: 1지망과 다른 부서를 골라도 저장, 합계엔 점수만', s1.ok && s1.score.total === 12 && s1.score.full && s1.score.scores.fit === '홍보기획부' && see(lead).mine[0].scores.fit === '홍보기획부');
+  ok('적성 면접: 부서를 안 고르거나 없는 부서면 거부', [undefined, '', '없는부', 0, ['알림부']].every(f => S(lead, inD, 'dept', Object.assign({}, P3, { fit: f })).error === 'bad_input'));
+  ok('적성 면접: 거부된 뒤에도 먼저 저장한 값 그대로', see(lead).mine.length === 1 && see(lead).mine[0].scores.fit === '홍보기획부');
+  ok('인성 면접·서류엔 어울리는 부서를 안 남김', S(kid, inD, 'talk', Object.assign({ fit: '알림부' }, T)).ok && !('fit' in see(kid).mine.find(x => x.stage === 'talk').scores));
+  ok('종이로 넣을 때도 어울리는 부서 필요', PUT(lead, 'dept', [{ app: outD, scores: { task: 1, know: 1, team: 1 } }]).error === 'bad_input' && PUT(lead, 'dept', [{ app: outD, scores: P3 }]).ok);
+  const sh = sheets['임원_심사점수'].rows, oi = sh.findIndex(r => r[0] === outD && r[1] === lead.judge.id);
+  sh[oi][4] = JSON.stringify({ task: 5, know: 4, team: 3 });
+  ok('적성 면접: 부서 없이 남은 옛 줄은 «덜 매김»', see(lead).mine.find(x => x.app === outD).full === false);
+  const duty = (id, d) => A(Object.assign({ action: 'apAdminJudge', op: 'duty', id }, d));
+  ok('맡은 일 고치기: 이상한 값 거부', [{ stages: [], dept: '', paper: false }, { stages: ['x'], dept: '', paper: false }, { stages: ['talk'], dept: '없는부', paper: false }, { stages: ['talk'], dept: '' }].every(d => duty(kid.judge.id, d).error === 'bad_input'));
+  ok('맡은 일 고치기: 번호 그대로, 바로 반영', duty(kid.judge.id, { stages: ['talk'], dept: '', paper: false }).ok && see(kid).stages.map(s => s.id).join() === 'talk');
+  duty(kid.judge.id, { stages: ['doc'], dept: '', paper: false });
+  ok('맡은 일: 1차만 + 지원서 안 봄이면 화면 단계 없음', see(kid).ok && see(kid).stages.length === 0 && see(kid).rows.length === 0);
+  const old = add('옛화면', {});
+  ok('옛 화면으로 더하면 모든 단계·지원서 안 보임', old.ok && old.judge.stages.length === 3 && old.judge.paper === false);
+  const jp = JSON.parse(props.APPLY_2027_JUDGES);
+  jp.forEach(x => { if (x.id === old.judge.id) { delete x.stages; delete x.dept; delete x.paper; } });
+  props.APPLY_2027_JUDGES = JSON.stringify(jp);
+  ok('전에 만든 심사위원(맡은 일 기록 없음)은 예전처럼 모두 보임', see(old).stages.length === 3 && Object.keys(see(old).papers).length === Object.keys(all.papers).length);
+}
 const fail = results.filter(x => x.startsWith('FAIL'));
 console.log(results.join('\n'));
 console.log(fail.length ? fail.length + ' FAIL' : 'ALL PASS ' + results.length);

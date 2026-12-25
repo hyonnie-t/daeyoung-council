@@ -214,7 +214,9 @@ function apAdminPost_(data) {
   const teachers = apTeachers_().map(apTeacherPublic_);
   // 종이 지원서 요약(2026-12-04): 학번 → 양식·초안 합계·쪽 수·학번 확인. 글·그림은 학생을 열 때 따로(apAdminPaperDoc·Img)
   const papers = apPdocMap_();
-  return json_({ ok: true, now: Date.now(), papers: papers, open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
+  // 이알리미 벌점(2026-12-22, 참고용): 이 응답에만 싣는다. 심사위원판·의견판·학생 화면엔 안 준다
+  const demerits = apDemeritMap_();
+  return json_({ ok: true, now: Date.now(), demerits: demerits, papers: papers, open: !!cfg.open, accepting: apAccepting_(cfg), past: apPastDeadline_(), deadline: AP_DEADLINE, g2New: !!cfg.g2New, rows: rows, statuses: AP_STATUSES, judges: judges, scores: scores, stages: AP_STAGES, notes: notes, history: history, tones: AP_TONES, teachers: teachers, targets: apTargets_(cfg.targets) || {} });
 }
 
 /* 학년별 목표 인원(2026-11-30 효니 «1학년 신입생들이 더 많이 필요… 3학년은 남학생들 보충 + 정말 괜찮은 여자애들만… 인원 조정 부분에서 고민»)
@@ -295,14 +297,19 @@ function apAdminMarkPost_(data) {
  *    잊으면 «번호 새로 만들기»(옛 번호는 바로 막힘). 빼려면 «끄기»(매긴 점수는 남는다).
  *  - 심사위원은 apply.html?judge=1에서 입장 번호로 들어와 자기 점수만 보고 매긴다. 다른 사람 점수·심사 상태·메모·교사 추천·확인 번호는 안 보인다.
  *  - 점수는 «임원_심사점수» 시트에 (신청ID, 심사위원ID, 단계)마다 한 줄. 효니 심사판이 사람별 합계·평균으로 모아 보여 준다.
- *  - 단계·항목·만점은 AP_STAGES가 정한다(화면은 서버가 준 대로 그린다). 항목을 바꾸면 이미 매긴 점수의 옛 항목은 합계에서 빠진다. */
-const AP_JUDGE_PROP = 'APPLY_2027_JUDGES';   // [{id, name, hash, on}]
+ *  - 단계·항목·만점은 AP_STAGES가 정한다(화면은 서버가 준 대로 그린다). 항목을 바꾸면 이미 매긴 점수의 옛 항목은 합계에서 빠진다.
+ *  - 맡은 일(2026-12-22, 출처: 효니 말 «만들어주는데 1차 서류는 종이로만 채점하고 점수는 내가 넣을건데 2차 면접도 같은 주소로 들어가면 지원서가 보이는 구조라는 거야?»):
+ *    stages 맡은 단계(없으면 모두), dept 맡은 부서(1지망이 그 부서인 지원자만, 없으면 전체), paper 지원서(스캔·옮긴 글) 보기(옛 기록에 없으면 보임).
+ *    지원서를 못 보는 사람의 1차 서류는 종이로 채점하므로 심사위원판에 안 나오고, 효니가 apAdminScores로 대신 넣는다. */
+const AP_JUDGE_PROP = 'APPLY_2027_JUDGES';   // [{id, name, hash, on, stages, dept, paper}] (stages·dept·paper = «맡은 일»)
 const AP_SCORE_SHEET = '임원_심사점수';
 const AP_SCORE_HEADERS = ['신청ID', '심사위원ID', '심사위원', '단계', '점수(JSON)', '합계', '메모', '고친 시각', '학번', '이름'];
 const APS = { APP: 0, JID: 1, JNAME: 2, STAGE: 3, JSON: 4, TOTAL: 5, MEMO: 6, AT: 7, SID: 8, NAME: 9 };
 /* 2026-12-01 평가표 확정(출처: 효니 말 «응, 만들어» — 기존·신규 같은 표, 선발 계획서 «단계별 평가표»·1차 서류 항목).
  * 점수 기준(모든 항목 같음): 5 구체적 사례·근거 분명 / 3 있으나 일반적 / 1 없음·관련 없음(4·2는 그 사이).
- * hint는 심사위원판·심사판 «채점 기준»에 보인다. 옛 2차 «문제 해결»(solve)은 coop·respect로 나눔. */
+ * hint는 심사위원판·심사판 «채점 기준»에 보인다. 옛 2차 «문제 해결»(solve)은 coop·respect로 나눔.
+ * 2026-12-23 면접 방식 바꿈(출처: 효니 말 «교사2인+학생회장단2인 -> 인성 면접(1차): 합불 여부 결정», «부장 4인 -> 부서별 적성 면접(2차): 부서 배정 결정», «실습은 빼고»):
+ * 이름만 인성 면접(talk)·부서별 적성 면접(dept)으로, 실습 항목은 준비·솜씨로. place 단계는 심사위원이 «어울리는 부서»(점수 JSON의 fit, 합계엔 안 들어감)도 꼭 고른다. */
 const AP_STAGES = [
   { id: 'doc', label: '1차 서류', items: [
     { id: 'motive', label: '지원 동기·역할 이해', max: 5,
@@ -313,7 +320,7 @@ const AP_STAGES = [
       hint: '언제·무슨 일·내가 한 행동·결과가 다 있는가, 남 탓 없이 내 행동을 돌아봤는가' },
     { id: 'drive', label: '주도성·성실성 사례', max: 5,
       hint: '시키지 않아도 먼저 한 일, 맡은 일을 끝까지 해낸 사례가 구체적인가' }] },
-  { id: 'talk', label: '2차 면접', items: [
+  { id: 'talk', label: '인성 면접', items: [
     { id: 'real', label: '서류 내용 확인(진정성)', max: 5,
       hint: '서류에 쓴 사례를 물었을 때 자기 경험으로 자세히 말하는가' },
     { id: 'coop', label: '협업 상황 판단(공통 질문)', max: 5,
@@ -324,13 +331,13 @@ const AP_STAGES = [
       hint: '회의·행사 참여, 맡은 일 마감을 어떻게 지킬지 분명한가' },
     { id: 'speak', label: '말하기·소통', max: 5,
       hint: '질문을 알아듣고 요점 있게 답하는가' }] },
-  { id: 'dept', label: '3차 부서 면접', items: [
-    { id: 'task', label: '부서 실습', max: 5,
-      hint: '부서 과제를 정해진 시간 안에 해냈는가(결과물로)' },
+  { id: 'dept', label: '부서별 적성 면접', place: true, items: [
+    { id: 'task', label: '부서에 맞는 준비·솜씨', max: 5,
+      hint: '홍보기획부 1지망은 직접 만든 작업물(USB)과 만든 과정 설명이, 그 밖의 지원자는 부서 상황 질문에 대한 답이 구체적인가' },
     { id: 'know', label: '부서 일 이해', max: 5,
-      hint: '이 부서가 1년 동안 하는 일을 알고 있는가' },
+      hint: '1지망 부서가 1년 동안 하는 일을 알고 있는가' },
     { id: 'team', label: '함께 일하기', max: 5,
-      hint: '실습 중 다른 지원자·선배와 나누고 돕는가(본 행동으로)' }] }
+      hint: '부서 사람들과 일을 나누고 돕겠다는 답이 자기 경험(학급·모둠·동아리도 됨)으로 구체적인가' }] }
 ];
 const AP_JUDGE_MAX = 12;
 const AP_JUDGE_WRONG_KEY = 'ap_judge_wrong';
@@ -350,7 +357,21 @@ function apNewCode_() {
   for (let i = 0; i < 8; i++) s += AP_CODE_CHARS.charAt(parseInt(b.substr(i * 4, 4), 16) % AP_CODE_CHARS.length);
   return s.slice(0, 4) + '-' + s.slice(4);
 }
-function apJudgePublic_(j) { return { id: j.id, name: j.name, on: j.on !== false }; }
+function apJudgePublic_(j) { return { id: j.id, name: j.name, on: j.on !== false, stages: apJudgeStages_(j), dept: j.dept || '', paper: j.paper !== false }; }
+function apJudgeStages_(j) { return AP_STAGES.map(function (s) { return s.id; }).filter(function (id) { return !Array.isArray(j.stages) || j.stages.indexOf(id) >= 0; }); }
+// 심사위원판에서 직접 매기는 단계: 지원서를 못 보면 1차 서류는 뺀다(종이 채점)
+function apJudgeScreenStages_(j) { return apJudgeStages_(j).filter(function (id) { return id !== 'doc' || j.paper !== false; }); }
+function apJudgeInDept_(j, r) { return !j.dept || String(r[APC.D1]) === j.dept; }
+// 심사위원판에 보이는 신청: 취소·보관·불합격이 아니고 맡은 부서
+function apJudgeSees_(j, r) { return !apOpinionHidden_(r) && apJudgeInDept_(j, r); }
+/* 화면이 보낸 맡은 일 검사. 하나라도 이상하면 null */
+function apDuty_(data) {
+  if (!Array.isArray(data.stages) || typeof data.paper !== 'boolean') return null;
+  const stages = AP_STAGES.map(function (s) { return s.id; }).filter(function (id) { return data.stages.indexOf(id) >= 0; });
+  const dept = String(data.dept == null ? '' : data.dept);
+  if (!stages.length || stages.length !== data.stages.length || (dept && AP_DEPTS.indexOf(dept) < 0)) return null;
+  return { stages: stages, dept: dept, paper: data.paper };
+}
 /* 심사위원 관문: 켜진 심사위원 중 번호가 맞는 사람. 틀리면 공통 횟수를 센다 */
 function apJudgeGate_(data) {
   if ((Number(CacheService.getScriptCache().get(AP_JUDGE_WRONG_KEY)) || 0) >= AP_JUDGE_WRONG_MAX) return { err: sjErr_('busy') };
@@ -373,7 +394,7 @@ function apScoreView_(r) {
   const st = apStage_(String(r[APS.STAGE]));
   // 합계는 지금 항목 기준으로 다시 센다(항목을 바꾼 뒤에도 화면과 맞게)
   const total = st ? st.items.reduce(function (a, it) { const n = Number(sc[it.id]); return a + (Number.isInteger(n) ? n : 0); }, 0) : 0;
-  const full = !!st && st.items.every(function (it) { return Number.isInteger(Number(sc[it.id])) && sc[it.id] !== '' && sc[it.id] != null; });
+  const full = !!st && st.items.every(function (it) { return Number.isInteger(Number(sc[it.id])) && sc[it.id] !== '' && sc[it.id] != null; }) && (!st.place || AP_DEPTS.indexOf(sc.fit) >= 0);
   return { app: String(r[APS.APP]), judge: String(r[APS.JID]), stage: String(r[APS.STAGE]), scores: sc, total: total, full: full, memo: String(r[APS.MEMO] || ''), at: sjTime_(r[APS.AT]) };
 }
 // 심사위원에게 보여 줄 신청서: 심사에 필요한 칸만(교사 추천·심사 상태·메모·확인 번호·답은 빼고), 취소·보관은 빼고
@@ -386,22 +407,71 @@ function apJudgeApp_(r) {
 function apJudgePost_(data) {
   const g = apJudgeGate_(data);
   if (g.err) return g.err;
-  const apps = apRows_().rows.filter(function (r) { return !apOpinionHidden_(r); }).map(apJudgeApp_);
-  const mine = apScoreRows_().rows.filter(function (r) { return String(r[APS.JID]) === g.judge.id; }).map(apScoreView_);
-  return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(g.judge), stages: AP_STAGES, rows: apps, mine: mine, papers: apJudgePapers_(apps) });
+  const j = g.judge, on = apJudgeScreenStages_(j);
+  // 화면에서 매길 단계가 없으면(1차만 종이로) 지원자 이름도 안 준다
+  const apps = on.length ? apRows_().rows.filter(function (r) { return apJudgeSees_(j, r); }).map(apJudgeApp_) : [];
+  const mine = apScoreRows_().rows.filter(function (r) { return String(r[APS.JID]) === j.id && on.indexOf(String(r[APS.STAGE])) >= 0; }).map(apScoreView_);
+  return json_({ ok: true, now: Date.now(), judge: apJudgePublic_(j), stages: AP_STAGES.filter(function (s) { return on.indexOf(s.id) >= 0; }), rows: apps, mine: mine,
+    papers: j.paper !== false ? apJudgePapers_(apps) : {} });
+}
+
+/* 점수 검사: 항목을 모두 1~만점 정수로 채웠을 때만 {항목:점수}, 아니면 null. place 단계는 어울리는 부서(fit)도 있어야 한다 */
+function apCleanScores_(st, raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const sc = {};
+  for (let i = 0; i < st.items.length; i++) {
+    const it = st.items[i], n = Number(raw[it.id]);
+    if (!Number.isInteger(n) || n < 1 || n > it.max) return null;
+    sc[it.id] = n;
+  }
+  if (st.place) {
+    if (AP_DEPTS.indexOf(raw.fit) < 0) return null;
+    sc.fit = raw.fit;
+  }
+  return sc;
+}
+// 점수 시트 한 줄. sc가 {}면 비운 줄(합계 빈칸)
+function apScoreRow_(j, st, a, sc, memo) {
+  const total = Object.keys(sc).length ? st.items.reduce(function (s, it) { return s + sc[it.id]; }, 0) : '';
+  return [String(a[APC.ID]), j.id, sjText_(j.name, 20), st.id, JSON.stringify(sc), total, memo, new Date(), String(a[APC.SID]), String(a[APC.NAME])];
+}
+
+/* action=apAdminScores {key, judge, stage, list:[{app, scores:{항목:점수}|null, memo}]} → 종이로 채점한 점수를 효니가 대신 넣기(2026-12-22).
+ * 같은 심사위원·단계 줄이 있으면 덮어쓰고, scores가 null이면 비운다. 하나라도 이상하면 아무것도 안 쓴다. 취소·보관만 막고 불합격은 넣을 수 있다 */
+function apAdminScoresPost_(data) {
+  const st = apStage_(String(data.stage || '')), list = Array.isArray(data.list) ? data.list : [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const blocked = apAdminGate_(data);
+    if (blocked) return blocked;
+    if (!st || !list.length || list.length > 100) return sjErr_('bad_input');
+    const j = apJudges_().filter(function (x) { return x.id === String(data.judge); })[0];
+    if (!j) return sjErr_('not_found');
+    if (apJudgeStages_(j).indexOf(st.id) < 0) return sjErr_('bad_input');
+    const apps = {}, seen = {}, todo = [];
+    apRows_().rows.forEach(function (r) { apps[String(r[APC.ID])] = r; });
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i] || {}, id = String(x.app), a = Object.prototype.hasOwnProperty.call(apps, id) ? apps[id] : null;
+      if (!a || apHidden_(a) || !apJudgeInDept_(j, a)) return sjErr_('not_found');
+      const sc = x.scores === null ? {} : apCleanScores_(st, x.scores);
+      if (!sc || seen[id]) return sjErr_('bad_input');
+      seen[id] = true;
+      todo.push(apScoreRow_(j, st, a, sc, sjText_(x.memo == null ? '' : String(x.memo), 300)));
+    }
+    const t = apScoreRows_(), at = {}, fresh = [];
+    t.rows.forEach(function (r, i) { if (String(r[APS.JID]) === j.id && String(r[APS.STAGE]) === st.id && !(String(r[APS.APP]) in at)) at[String(r[APS.APP])] = i + 2; });
+    todo.forEach(function (row) { if (row[APS.APP] in at) t.sh.getRange(at[row[APS.APP]], 1, 1, row.length).setValues([row]); else fresh.push(row); });
+    if (fresh.length) t.sh.getRange(t.rows.length + 2, 1, fresh.length, AP_SCORE_HEADERS.length).setValues(fresh);
+    return json_({ ok: true, scores: apScoreRows_().rows.map(apScoreView_) });
+  } finally { lock.releaseLock(); }
 }
 
 /* action=apJudgeScore {jkey, app, stage, scores:{항목:점수}, memo} → 내 점수 저장(같은 신청서·단계면 덮어씀). 항목은 모두 채워야 한다 */
 function apJudgeScorePost_(data) {
   const st = apStage_(String(data.stage || ''));
-  const raw = data.scores && typeof data.scores === 'object' && !Array.isArray(data.scores) ? data.scores : null;
-  if (!st || !raw) return sjErr_('bad_input');
-  const sc = {};
-  for (let i = 0; i < st.items.length; i++) {
-    const it = st.items[i], n = Number(raw[it.id]);
-    if (!Number.isInteger(n) || n < 1 || n > it.max) return sjErr_('bad_input');
-    sc[it.id] = n;
-  }
+  const sc = st ? apCleanScores_(st, data.scores) : null;
+  if (!sc) return sjErr_('bad_input');
   const memo = sjText_(data.memo == null ? '' : String(data.memo), 300);
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -409,22 +479,23 @@ function apJudgeScorePost_(data) {
     const g = apJudgeGate_(data);
     if (g.err) return g.err;
     const a = apRows_().rows.filter(function (r) { return String(r[APC.ID]) === String(data.app); })[0];
-    if (!a || apOpinionHidden_(a)) return sjErr_('not_found');
+    // 맡은 단계·부서가 아니면 못 매긴다(화면을 열어 둔 사이 맡은 일이 바뀐 경우도)
+    if (!a || !apJudgeSees_(g.judge, a) || apJudgeScreenStages_(g.judge).indexOf(st.id) < 0) return sjErr_('not_found');
     const t = apScoreRows_();
     let i = -1;
     for (let j = 0; j < t.rows.length; j++) {
       const r = t.rows[j];
       if (String(r[APS.APP]) === String(data.app) && String(r[APS.JID]) === g.judge.id && String(r[APS.STAGE]) === st.id) { i = j; break; }
     }
-    const total = st.items.reduce(function (s, it) { return s + sc[it.id]; }, 0);
-    const row = [String(data.app), g.judge.id, sjText_(g.judge.name, 20), st.id, JSON.stringify(sc), total, memo, new Date(), String(a[APC.SID]), String(a[APC.NAME])];
+    const row = apScoreRow_(g.judge, st, a, sc, memo);
     if (i < 0) t.sh.appendRow(row);
     else t.sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
     return json_({ ok: true, score: apScoreView_(row) });
   } finally { lock.releaseLock(); }
 }
 
-/* action=apAdminJudge {key, op:add|reissue|toggle, name?, id?, on?} → 심사위원 더하기·번호 새로 만들기·끄고 켜기.
+/* action=apAdminJudge {key, op:add|reissue|toggle|duty, name?, id?, on?, stages?, dept?, paper?} → 심사위원 더하기·번호 새로 만들기·끄고 켜기·맡은 일 고치기.
+ * 맡은 일 없이 더하면(열어 둔 옛 화면) 모든 단계·지원서 안 보임.
  * add·reissue는 새 입장 번호를 이 응답에서만 돌려준다(시트·속성엔 HMAC만) */
 function apAdminJudgePost_(data) {
   const lock = LockService.getScriptLock();
@@ -439,14 +510,21 @@ function apAdminJudgePost_(data) {
       if (name.length < 1) return sjErr_('bad_input');
       if (list.length >= AP_JUDGE_MAX) return sjErr_('bad_input');
       if (list.some(function (x) { return x.name === name; })) return sjErr_('exists');
+      const duty = data.stages == null && data.paper == null ? { stages: AP_STAGES.map(function (s) { return s.id; }), dept: '', paper: false } : apDuty_(data);
+      if (!duty) return sjErr_('bad_input');
       code = apNewCode_();
-      j = { id: 'j' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), name: name, hash: apJudgeHash_(code), on: true };
+      j = { id: 'j' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), name: name, hash: apJudgeHash_(code), on: true, stages: duty.stages, dept: duty.dept, paper: duty.paper };
       list.push(j);
     } else {
       j = list.filter(function (x) { return x.id === String(data.id); })[0];
       if (!j) return sjErr_('not_found');
       if (data.op === 'reissue') { code = apNewCode_(); j.hash = apJudgeHash_(code); } // 켜고 끄기는 따로(꺼진 사람 번호를 새로 만들어도 꺼진 채, 검토에서 짚음)
       else if (data.op === 'toggle' && typeof data.on === 'boolean') j.on = data.on;
+      else if (data.op === 'duty') {
+        const duty = apDuty_(data);
+        if (!duty) return sjErr_('bad_input');
+        j.stages = duty.stages; j.dept = duty.dept; j.paper = duty.paper;
+      }
       else return sjErr_('bad_input');
     }
     apSaveJudges_(list);
@@ -509,6 +587,28 @@ function apPastMap_(apps) {
       return { year: yearOf(p[0]), sid: String(p[1]), gender: String(p[3] || ''), dept: String(p[4] || ''), result: String(p[5] || ''), rec: String(p[6] || ''), demerit: String(p[7] || ''), note: String(p[8] || '') };
     });
     if (hit.length) out[sid] = hit;
+  });
+  return out;
+}
+
+/* ── 이알리미 벌점(2026-12-22 효니 «전체 임원 심사 분류판에도(관리자 화면) 넣어주면 참고만 할게») ──
+ *  - «임원_벌점» 탭: 학번마다 한 줄. 내역 JSON = [["MM-DD", 항목, 점수(양수)], …], 빈 목록은 «조회했는데 0점». 탭에 없는 학번은 «조회 안 함».
+ *    합계·건수는 내역에서 다시 센다(시트의 벌점·건수 칸은 사람이 보는 용). 웹에서 쓰는 경로는 없다. */
+const AP_DEMERIT_SHEET = '임원_벌점';
+const AP_DEMERIT_HEADERS = ['학번', '벌점', '건수', '내역(JSON)', '조회일'];
+function apDemeritMap_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AP_DEMERIT_SHEET);
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, AP_DEMERIT_HEADERS.length).getValues().forEach(function (r) {
+    const sid = String(r[0]).trim();
+    let list = null;
+    try { list = JSON.parse(r[3]); } catch (e) { list = null; }
+    // 내역 한 건이라도 못 읽으면 그 학번을 통째로 뺀다(틀린 합계나 0점으로 보이지 않게, 심사판도 안 멈추게)
+    if (!sid || !Array.isArray(list) || !list.every(function (x) { return Array.isArray(x) && typeof x[2] === 'number' && isFinite(x[2]); })) return;
+    list = list.map(function (x) { return [String(x[0]), String(x[1]), x[2]]; });
+    const at = r[4] instanceof Date ? Utilities.formatDate(r[4], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[4] || '');
+    out[sid] = { sum: list.reduce(function (a, x) { return a + x[2]; }, 0), list: list, at: at };
   });
   return out;
 }
@@ -927,15 +1027,15 @@ function apPimgGet_(sid, n) {
 }
 
 /* ── 심사위원판에서 종이 지원서 스캔·옮긴 글 보기(2026-12-04, 출처: 효니 말 «박문희 선생님 심사위원판(채점판에는 스캔 바로 보이는 게 좋을 거 같은데)», «스캔본 보고 바로 채점하게») ──
- *  - 심사위원 번호(apJudgeGate_)로, 심사위원판에 보이는 신청(취소·보관·불합격 아님, apOpinionHidden_)의 학번만 연다.
+ *  - 심사위원 번호(apJudgeGate_)로, «지원서 보기»가 켜진 사람만(2026-12-22), 심사위원판에 보이는 신청(apJudgeSees_)의 학번만 연다.
  *  - 주는 것: 스캔 쪽, 옮긴 글(답)·지망·자리. 안 주는 것: Claude 초안 점수·근거, «특이»(옮긴 사람 메모), 학번 확인, 스캔 이름. */
 function apJudgePapers_(apps) {
   const all = apPdocMap_(), m = {};
   apps.forEach(function (a) { const p = all[a.sid]; if (p) m[a.sid] = { form: p.form, pages: p.pages }; });
   return m;
 }
-function apJudgeSidOk_(sid) {
-  return apRows_().rows.some(function (r) { return String(r[APC.SID]) === sid && !apOpinionHidden_(r); });
+function apJudgeSidOk_(j, sid) {
+  return j.paper !== false && apRows_().rows.some(function (r) { return String(r[APC.SID]) === sid && apJudgeSees_(j, r); });
 }
 /* action=apJudgePaperDoc {jkey, sid} → {sid, form, pages, doc:{답, 지망1, 지망2, 자리}} */
 function apJudgePaperDocPost_(data) {
@@ -943,7 +1043,7 @@ function apJudgePaperDocPost_(data) {
   if (!sid) return sjErr_('bad_input');
   const g = apJudgeGate_(data);
   if (g.err) return g.err;
-  if (!apJudgeSidOk_(sid)) return sjErr_('not_found');
+  if (!apJudgeSidOk_(g.judge, sid)) return sjErr_('not_found');
   const t = apPdocRows_(), i = apPdocFind_(t.rows, sid);
   if (i < 0) return sjErr_('not_found');
   const v = apPdocView_(t.rows[i], true), d = v.doc || {}, doc = {};
@@ -956,7 +1056,7 @@ function apJudgePaperImgPost_(data) {
   if (!sid || !Number.isInteger(n) || n < 1 || n > AP_PIMG_MAXPAGES) return sjErr_('bad_input');
   const g = apJudgeGate_(data);
   if (g.err) return g.err;
-  if (!apJudgeSidOk_(sid)) return sjErr_('not_found');
+  if (!apJudgeSidOk_(g.judge, sid)) return sjErr_('not_found');
   const img = apPimgGet_(sid, n);
   return img ? json_({ ok: true, sid: sid, n: n, img: img }) : sjErr_('not_found');
 }
@@ -990,7 +1090,7 @@ function apAdminPaperFixPost_(data) {
   } finally { lock.releaseLock(); }
 }
 
-const AP_ROUTES = { apAdminPaperPut: apAdminPaperPutPost_, apAdminPaperDoc: apAdminPaperDocPost_, apAdminPaperImg: apAdminPaperImgPost_, apAdminPaperFix: apAdminPaperFixPost_, apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apJudgePaperDoc: apJudgePaperDocPost_, apJudgePaperImg: apJudgePaperImgPost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
+const AP_ROUTES = { apAdminPaperPut: apAdminPaperPutPost_, apAdminPaperDoc: apAdminPaperDocPost_, apAdminPaperImg: apAdminPaperImgPost_, apAdminPaperFix: apAdminPaperFixPost_, apInfo: apInfoPost_, apSubmit: apSubmitPost_, apMine: apMinePost_, apAdmin: apAdminPost_, apAdminSet: apAdminSetPost_, apAdminMark: apAdminMarkPost_, apAdminNote: apAdminNotePost_, apAdminPaper: apAdminPaperPost_, apAdminJudge: apAdminJudgePost_, apAdminScores: apAdminScoresPost_, apJudge: apJudgePost_, apJudgeScore: apJudgeScorePost_, apJudgePaperDoc: apJudgePaperDocPost_, apJudgePaperImg: apJudgePaperImgPost_, apOpinion: apOpinionPost_, apOpinionNote: apOpinionNotePost_, apAdminTeacher: apAdminTeacherPost_ };
 
 /* ── 심사판 전용 비밀번호(2026-12-04) ── */
 /* 관문: 정하기 전이면 no_admin, 틀리면 no_auth(틀린 횟수는 상점 관리와 같은 칸에 셈, 잠그지 않음) */

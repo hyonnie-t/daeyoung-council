@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<title>소통 · 대영중 학생회</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<!-- 학생회 «소통» (2026-12-25). 부서 안·부서 사이 글·답글·확인·요청. 구조와 결정은 docs/features.md «talk.html».
+     ?mock=1 : 이 브라우저 안 가짜 데이터(서버에 안 씀). &as=2 다른 학생, &as=teacher 선생님, &reset=1 처음부터 -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+:root{
+  --space-1:4px;--space-2:8px;--space-3:16px;--space-4:24px;--space-5:32px;--space-6:48px;--space-7:64px;
+  --paper:#f6f6f9;--paper-2:#fff;--line:#e2e2ea;--line-2:#8b8c9d;--muted:#5c5f6b;--ink:#212529;
+  --accent:#5b52e8;--accent-wash:#efedff;
+  --ok:#1f7a33;--ok-wash:#e4f5e8;--bad:#c02626;--bad-wash:#fdeaea;--warn:#8a4b00;--warn-wash:#fff0d6;--info:#125a9c;--info-wash:#e3f2fd;
+  --r1:6px;--r2:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{color-scheme:light;height:100%}
+body{height:100%;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background:var(--paper);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent;transition:transform .15s ease-out,background-color .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#app{height:100dvh;max-width:1200px;margin:0 auto;background:var(--paper-2);display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:var(--space-2);min-height:56px;padding:0 var(--space-3);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700}
+.top .who{flex:1;font-size:13px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:44px;height:44px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink);text-decoration:none}
+.ic:hover{background:var(--paper)}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.back{margin-left:calc(var(--space-2) * -1)}
+.busy svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.panes{display:grid;min-height:0;flex:1}
+.pane{min-height:0;min-width:0;display:flex;flex-direction:column;position:relative}
+.pane>.pane{flex:1}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* 폰은 한 번에 한 칸: 방 목록 → 방 → 글. 방에 들어가면 위 제목 줄은 그 방 이름 줄로 바뀐다 */
+@media(max-width:767px){body:not([data-view=home]) .top{display:none}}
+body.in-app .top{display:none} /* 학생회 앱 «소통» 탭에 끼웠을 때: 머리는 바깥 앱 것을 쓴다 */
+body:not([data-view=home]) #rp,body:not([data-view=list]) #left,body:not([data-view=post]):not([data-view=write]) #right{display:none}
+
+.rm{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:72px;padding:var(--space-2) var(--space-3);text-align:left;border-bottom:1px solid var(--line)}
+.rm:hover{background:var(--paper)}
+.rm:active{transform:none}
+.rm:focus-visible{outline-offset:-3px}
+.av{width:40px;height:40px;border-radius:var(--r2);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.rm .t{flex:1;min-width:0}
+.rm .t b{display:block;font-size:15px}
+.rm .t small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{min-height:44px;padding:0 var(--space-3);border-radius:22px;display:inline-flex;align-items:center;gap:var(--space-2);white-space:nowrap;font-size:14px;font-weight:700;color:var(--muted);background:var(--paper);flex:none}
+.chip:hover{background:var(--line)}
+.chip[aria-pressed=true]{background:var(--accent);color:#fff}
+.num{background:var(--bad);color:#fff;font-size:12px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-1)}
+.reqs{margin:var(--space-3) var(--space-3) var(--space-2);background:var(--warn-wash);border-radius:var(--r2)}
+.reqs summary{min-height:48px;display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-3);font-size:14px;font-weight:700;color:var(--warn);cursor:pointer;list-style:none}
+.reqs summary::-webkit-details-marker{display:none}
+.reqs summary::after{content:'›';margin-left:auto;font-size:20px;transition:transform .2s ease-out}
+.reqs[open] summary::after{transform:rotate(90deg)}
+.reqs button{display:block;width:100%;text-align:left;padding:var(--space-2) var(--space-3);min-height:44px;border-top:1px solid rgba(138,75,0,.18);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 방 안의 글: 시안 1의 줄 목록. 누르면 글 하나로 들어간다 */
+.row{display:block;width:100%;text-align:left;padding:var(--space-3);border-bottom:1px solid var(--line)}
+.row:hover{background:var(--paper)}
+.row:active{transform:none}
+.row:focus-visible,.reqs :focus-visible{outline-offset:-3px}
+.row.on{background:var(--accent-wash)}
+.meta{display:flex;align-items:center;gap:var(--space-2);font-size:13px;color:var(--muted);margin-bottom:var(--space-1);min-width:0}
+.meta b{font-size:14px;color:var(--ink);white-space:nowrap}
+.meta .dp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta time{margin-left:auto;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;border-radius:var(--r1);padding:2px var(--space-2);white-space:nowrap;background:var(--accent-wash);color:var(--accent)} /* 8pt 예외: 글자 높이에 맞춘 2px(index.html .tag와 같음) */
+.tag.ask{background:var(--info-wash);color:var(--info)}
+.tag.req{background:var(--warn-wash);color:var(--warn)}
+.new{font-size:12px;font-weight:700;color:var(--bad);white-space:nowrap}
+.tx{white-space:pre-wrap}
+.row .tx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tx a{color:var(--info)}
+.off{color:var(--muted)}
+.foot{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);margin-top:var(--space-2);font-size:13px;font-weight:500;color:var(--muted)}
+.foot:empty{display:none}
+.foot .mine{color:var(--ok)}
+.s-wait{color:var(--warn)}.s-seen{color:var(--info)}.s-done{color:var(--ok)}
+.empty{padding:var(--space-6) var(--space-4);text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:var(--space-2)}
+.empty .btn{margin-top:var(--space-4)}
+.more{display:flex!important;margin:var(--space-3) auto}
+.padfab{height:80px} /* 8pt 예외: 떠 있는 «글 쓰기»(48px)+위아래 16px만큼 비움 */
+.btn.fab{position:absolute;right:var(--space-3);bottom:calc(var(--space-3) + env(safe-area-inset-bottom));border-radius:24px;box-shadow:0 4px 12px rgba(33,37,41,.22)}
+.btn{min-height:48px;padding:0 var(--space-4);border-radius:var(--r2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;flex:none}
+.btn.go{background:var(--accent);color:#fff}
+.btn.go:hover{background:#4a41d6}
+.btn.line{border:1px solid var(--line-2);color:var(--ink)}
+.btn.line:hover{background:var(--paper)}
+
+.bar{display:flex;align-items:center;gap:var(--space-1);min-height:56px;padding:0 var(--space-3);border-bottom:1px solid var(--line);flex:none}
+.bar .rf{margin-left:auto}
+.bar h2{font-size:16px;font-weight:700}
+.post,.reply{padding:var(--space-3);border-bottom:1px solid var(--line)}
+.ev{font-size:13px;color:var(--muted);margin-top:var(--space-2)}
+.lb{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:var(--space-2)}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden}
+.seg button{flex:1;min-height:44px;font-size:14px;font-weight:700;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:active{transform:none}
+.seg button:focus-visible{outline-offset:-3px}
+.seg [aria-pressed=true]{background:var(--accent-wash);color:var(--accent)}
+.seg [aria-pressed=true].s-wait{background:var(--warn-wash);color:var(--warn)}
+.seg [aria-pressed=true].s-seen{background:var(--info-wash);color:var(--info)}
+.seg [aria-pressed=true].s-done{background:var(--ok-wash);color:var(--ok)}
+.stbox{margin-top:var(--space-4)}
+.ackbox{margin-top:var(--space-4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3)}
+.ack{min-height:44px;padding:0 var(--space-3);border-radius:var(--r2);border:1px solid var(--ok);color:var(--ok);font-weight:700}
+.ack[aria-pressed=true]{background:var(--ok);color:#fff}
+.ackbox p{font-size:13px;color:var(--muted);flex:1;min-width:160px}
+.acts{display:flex;gap:var(--space-2);margin:var(--space-2) 0 0 calc(var(--space-2) * -1)}
+.acts button{min-height:44px;padding:0 var(--space-2);font-size:13px;color:var(--muted);border-radius:var(--r1)}
+.acts button:hover{background:var(--paper);color:var(--ink)}
+.acts button.sure,.acts button.sure:hover{color:#fff;background:var(--bad)}
+.compose{border-top:1px solid var(--line);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));background:var(--paper-2);flex:none}
+.compose .ln{display:flex;gap:var(--space-2);align-items:flex-end}
+textarea,select{width:100%;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--paper-2);padding:var(--space-2) var(--space-3);font-size:16px;line-height:1.5}
+textarea:focus,select:focus{outline:3px solid #cfcaff;border-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}
+#rText{min-height:48px;max-height:140px;resize:none;field-sizing:content}
+.edbar{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent)}
+.edbar button{min-height:44px;padding:0 var(--space-2);color:var(--muted)}
+.form{padding:var(--space-3)}
+.fd{margin-bottom:var(--space-4)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+#wText{min-height:160px;resize:vertical;display:block}
+.cnt{display:flex;justify-content:space-between;gap:var(--space-3);font-size:12px;color:var(--muted);margin-top:var(--space-1)}
+.cnt span+span{white-space:nowrap}
+select{min-height:48px}
+.compose .btn.wide{width:100%}
+#gate{position:fixed;inset:0;background:var(--paper-2);display:flex;align-items:center;justify-content:center;z-index:5}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,8px);background:var(--ink);color:#fff;font-size:14px;padding:var(--space-2) var(--space-3);border-radius:var(--r2);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s ease-out;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.other{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.other p{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.ronly{margin:0;padding:var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex:none}
+.ronly[hidden]{display:none}
+.offline{background:var(--bad-wash);color:var(--bad);font-size:13px;font-weight:700;padding:0 var(--space-3);flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.offline button{min-height:44px;padding:0 var(--space-2);text-decoration:underline;white-space:nowrap}
+.mockbar{color:var(--info);font-weight:700}
+
+@media(min-width:768px){
+  .panes{grid-template-columns:260px minmax(0,1fr)}
+  body #rp{display:flex!important;border-right:1px solid var(--line)}
+  body[data-view=home] #left{display:flex!important}
+  #left .bar .back,.bar .rf{display:none}
+  .rm.on{background:var(--accent-wash)}
+  .post,.reply,.form{padding:var(--space-4)}
+  .row{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .bar,.compose{padding-left:var(--space-4);padding-right:var(--space-4)}
+}
+@media(min-width:1024px){
+  #app{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  body[data-view=post] .panes,body[data-view=write] .panes{grid-template-columns:240px minmax(0,1fr) minmax(0,1fr)}
+  body #left{display:flex!important;border-right:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .enter>.row{animation:up .28s ease-out both}
+  .enter>.rm{animation:up .28s ease-out both}
+  .enter>.rm:nth-of-type(2){animation-delay:.05s}.enter>.rm:nth-of-type(3){animation-delay:.1s}.enter>.rm:nth-of-type(4){animation-delay:.15s}.enter>.rm:nth-of-type(n+5){animation-delay:.2s}
+  @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="home">
+<script>if(window.parent!==window&&/[?&]in=app(&|$)/.test(location.search))document.body.classList.add('in-app');</script>
+<div id="app">
+  <header class="top">
+    <a class="ic back" href="./" aria-label="학생회 앱으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>소통</h1>
+    <span class="who" id="who"></span>
+    <button type="button" class="ic" id="refresh" data-a="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button>
+  </header>
+  <div class="offline" id="offline" role="status" hidden><span>연결이 끊겨 예전 내용이 보여요.</span><button type="button" data-a="refresh">다시 불러오기</button></div>
+  <main class="panes">
+    <nav class="pane" id="rp" aria-label="방 고르기"><div class="scroll"><div id="reqs"></div><div id="rooms"></div></div></nav>
+    <section class="pane" id="left" aria-label="방의 글">
+      <div class="bar"><button type="button" class="ic back" data-a="back" aria-label="방 목록으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="rTitle"></h2><button type="button" class="ic rf" data-a="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></div>
+      <div class="scroll" id="list"></div>
+      <button type="button" class="btn go fab" id="fab" data-a="write" hidden>글 쓰기</button>
+      <div class="compose other" id="qOther" hidden><p>다른 부서 방은 읽기만 해요. 궁금한 점이나 부탁은 여기서 보내세요.</p>
+        <button type="button" class="btn line" data-a="write" data-k="ask">질문하기</button><button type="button" class="btn go" data-a="write" data-k="req">요청하기</button></div>
+    </section>
+    <section class="pane" id="right" aria-label="글 보기">
+      <div class="empty" id="vNone"><b>글을 고르면 여기에 보여요</b></div>
+      <div class="pane" id="vPost" hidden>
+        <div class="bar"><button type="button" class="ic back" data-a="back" aria-label="글 목록으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pRoom"></h2><button type="button" class="ic rf" data-a="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></div>
+        <div class="scroll" id="thread"></div>
+        <p class="ronly" id="rOnly" hidden>다른 부서의 글이라 읽기만 할 수 있어요. 궁금한 점은 그 부서 방에서 «질문하기»로 보내 주세요.</p>
+        <form class="compose" id="rForm">
+          <div class="edbar" id="rEd" hidden><span>답글 고치기</span><button type="button" data-a="redCancel">그만두기</button></div>
+          <div class="ln"><textarea id="rText" rows="1" placeholder="답글 쓰기" aria-label="답글"></textarea><button class="btn go" id="rGo">답글 달기</button></div>
+        </form>
+      </div>
+      <form class="pane" id="vWrite" hidden>
+        <div class="bar"><button type="button" class="ic back" data-a="back" aria-label="글 목록으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="wTitle"></h2></div>
+        <div class="scroll"><div class="form">
+          <div class="fd" id="wKindF"><span class="lb" id="lbK">어떤 글인가요?</span><div class="seg" id="wKind" role="group" aria-labelledby="lbK"></div></div>
+          <div class="fd" id="wToF" hidden><span class="lb" id="lbT"></span><div class="chips" id="wTo" role="group" aria-labelledby="lbT"></div></div>
+          <div class="fd"><label class="lb" for="wText">내용</label><textarea id="wText"></textarea>
+            <div class="cnt"><span>전화번호 같은 개인정보는 쓰지 말아 주세요.</span><span id="wCnt"></span></div></div>
+          <div class="fd" id="wEvF" hidden><label class="lb" for="wEv">관련 행사 (비워도 돼요)</label><select id="wEv"></select></div>
+        </div></div>
+        <div class="compose"><button class="btn go wide" id="wGo"></button></div>
+      </form>
+    </section>
+  </main>
+</div>
+<div id="gate" hidden><div class="empty" id="gateIn"></div></div>
+<div id="toast" role="status"></div>
+<script src="talk-core.js"></script>
+<script>
+// ── 상수 ── 부서 이름은 index.html DEPTS와 같게. 학생 이름은 이 파일에 두지 않는다(index.html이 이름을 고를 때 남긴 INFO_KEY를 읽는다)
+const DEPTS=['회장단','알림부','행사진행부','홍보기획부','자율질서부'];
+const FB='https://daeyoung-council-default-rtdb.firebaseio.com';
+const FB_API_KEY='AIzaSyCtDfzTbaa_Y-G4n-DuUgcSoNnyo6BcmQo'; // 공개돼도 되는 값(접근 제어는 DB 규칙). index.html과 같게
+const FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+const ME_KEY='daeyoung_me',INFO_KEY='daeyoung_me_info',T_FLAG_KEY='daeyoung_t_google';
+const KIND={note:'알림',ask:'질문',req:'요청'};
+const ST={wait:'기다림',seen:'확인함',done:'끝남'};
+const PAGE=60,POLL=30000,NOW={'.sv':'timestamp'};
+const Q=new URLSearchParams(location.search),MOCK=Q.get('mock')==='1';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// https 주소만 누를 수 있게. 나머지는 모두 글자로
+const rich=s=>String(s||'').split(/(https:\/\/[^\s<>"']+)/).map((x,i)=>i%2?'<a href="'+esc(x)+'" target="_blank" rel="noopener noreferrer">'+esc(x)+'</a>':esc(x)).join('');
+let _tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3000);}
+function when(ms){
+  if(!ms)return '';
+  const d=new Date(ms),n=new Date(),m=Math.floor((n-d)/60000);
+  if(m<1)return '방금';
+  if(m<60)return m+'분 전';
+  const days=Math.round((new Date(n).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/86400000);
+  const hm=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  return days<=0?'오늘 '+hm:days===1?'어제 '+hm:(d.getMonth()+1)+'월 '+d.getDate()+'일';
+}
+
+// ── 저장소: 진짜(Firebase REST)와 가짜(?mock=1) ── 둘 다 get·post·patch·put·del만 쓴다
+class DbErr extends Error{constructor(kind){super(kind);this.kind=kind;}} // 'auth'(규칙이 막음) | 'net'
+let ME=null; // {name,dept,uid,teacher}
+const real=(()=>{
+  const RK='fb_anon_refresh'; // index.html과 같은 익명 로그인을 이어 쓴다(같은 기기 = 같은 uid)
+  let tok='',exp=0,uid='',pending=null,tUser=null;
+  async function anon(){
+    if(tok&&Date.now()<exp-60000)return tok;
+    if(!pending)pending=(async()=>{
+      try{
+        let rt='',g=null;try{rt=localStorage.getItem(RK)||'';}catch(e){}
+        if(rt){
+          const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+          if(r.ok){const j=await r.json();g={t:j.id_token,r:j.refresh_token,s:+j.expires_in,u:j.user_id};}
+          else if(r.status>=500||r.status===429)return ''; // 잠깐 고장일 때 새 계정을 만들면 전에 쓴 글을 못 고치게 된다
+        }
+        if(!g){
+          const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+          if(!r.ok)return '';
+          const j=await r.json();g={t:j.idToken,r:j.refreshToken,s:+j.expiresIn,u:j.localId};
+        }
+        tok=g.t;exp=Date.now()+g.s*1000;uid=g.u;try{localStorage.setItem(RK,g.r);}catch(e){}
+        return tok;
+      }catch(e){return '';}finally{pending=null;}
+    })();
+    return pending;
+  }
+  async function call(method,path,body,q){
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+    try{
+      const t=tUser?await tUser.getIdToken():await anon();
+      if(!t)throw new DbErr('net');
+      if(ME&&!ME.teacher)ME.uid=uid;
+      const url=FB+'/'+path+'.json?'+(q?q.replace(/"[^"]*"/g,s=>encodeURIComponent(s))+'&':'')+'auth='+encodeURIComponent(t);
+      const r=await fetch(url,{method,signal:ctl.signal,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+      if(r.status===401||r.status===403)throw new DbErr('auth');
+      if(!r.ok)throw new DbErr('net');
+      return await r.json();
+    }catch(e){throw e instanceof DbErr?e:new DbErr('net');}
+    finally{clearTimeout(tm);}
+  }
+  // 선생님: index.html에서 해 둔 구글 로그인을 되살려 admins/{uid}를 확인한다(로그인 자체는 index.html에서)
+  async function teacher(){
+    const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000));
+    try{
+      const [A,M]=await Promise.race([Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]),late()]);
+      const auth=M.getAuth(A.initializeApp({apiKey:FB_API_KEY,authDomain:'daeyoung-council.firebaseapp.com',projectId:'daeyoung-council'}));
+      await Promise.race([auth.authStateReady(),late()]);
+      const u=auth.currentUser;if(!u)return '';
+      tUser=u;
+      if(await call('GET','admins/'+encodeURIComponent(u.uid))===true)return u.uid;
+    }catch(e){tUser=null;return e.kind==='auth'?'':null;} // null = 인터넷 문제로 확인 못 함
+    tUser=null;return '';
+  }
+  return {get:(p,q)=>call('GET',p,undefined,q),post:(p,b)=>call('POST',p,b),patch:(p,b)=>call('PATCH',p,b),put:(p,b)=>call('PUT',p,b),del:p=>call('DELETE',p),teacher};
+})();
+const mock=(()=>{
+  const K='daeyoung_talk_mock';let db=null,n=0,fresh=Q.get('reset')==='1';
+  const seg=p=>p.split('/').map(decodeURIComponent);
+  const at=p=>seg(p).reduce((o,s)=>o==null?null:o[s],db);
+  const sv=v=>v&&typeof v==='object'?(v['.sv']?Date.now():Object.fromEntries(Object.entries(v).map(([k,x])=>[k,sv(x)]))):v;
+  const setAt=(path,v)=>{const s=[...path],k=s.pop();let o=db;for(const x of s)o=o[x]||(o[x]={});if(v==null)delete o[k];else o[k]=sv(v);};
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(db));}catch(e){}};
+  const load=()=>{try{db=JSON.parse(localStorage.getItem(K))||db;}catch(e){}if(!db||fresh){fresh=false;db=seed();save();}};
+  const key=()=>Date.now().toString(36)+String(n++).padStart(3,'0');
+  // 시험용: window.MOCK_FAIL='net' 또는 'auth'면 모두 실패, 'lost'면 쓰기는 됐는데 답을 못 받은 것처럼
+  const step=async(w,fn)=>{
+    await new Promise(ok=>setTimeout(ok,120));const f=window.MOCK_FAIL;
+    if(f==='net'||f==='auth')throw new DbErr(f);
+    load();const r=fn();if(w)save();
+    if(w&&f==='lost')throw new DbErr('net');
+    return r;
+  };
+  function seed(){
+    const t=h=>Date.now()-h*3600000,P=(room,kind,by,dept,h,text,x)=>({room,kind,by,dept,at:t(h),uid:'u-'+by,text,...x}),A=h=>({at:t(h),uid:'x'});
+    return {talk:{
+      posts:{
+        a1:P('행사진행부','ask','행사 임원','행사진행부',50,'체육관 의자는 몇 시에 옮기기로 했나요?'),
+        a2:P('전체','note','학생회장','회장단',27,'금요일 정기회의는 3시 30분에 학생회실에서 해요.\n각 부서는 다음 달 할 일을 한 가지씩 생각해 오세요.'),
+        a3:P('알림부','req','질서 부장','자율질서부',26,'등교 시간 안내 방송을 다음 주 월요일에 한 번 해 주세요.',{to:'알림부'}),
+        a4:P('홍보기획부','note','홍보 차장','홍보기획부',5,'포스터 시안을 학생회실 책상에 올려 뒀어요.'),
+        a5:P('전체','req','행사 차장','행사진행부',.2,'신입생 맞이 포스터 문구를 목요일까지 정해 주세요.',{to:'홍보기획부',evId:'e1',evName:'신입생 맞이 행사'})},
+      replies:{a2:{r1:{by:'홍보 부장',dept:'홍보기획부',uid:'u-me1',at:t(25),text:'네, 확인했어요.'}},a5:{r2:{by:'홍보 차장',dept:'홍보기획부',uid:'u-홍보 차장',at:t(.1),text:'후보 3개를 내일 올릴게요.'}}},
+      acks:{a2:{'홍보 부장':{at:t(25),uid:'u-me1'},'행사 차장':A(24),'알림 부장':A(23)},a5:{'홍보 차장':A(.1)}},
+      status:{a3:{st:'done',by:'알림 부장',uid:'x',at:t(20)}},seen:{'홍보 부장':{'전체':t(20)}}},
+      events:{e1:{id:'e1',name:'신입생 맞이 행사',start:'2099-03-02'}}};
+  }
+  return {
+    get:(p,q)=>step(false,()=>{
+      let o=at(p);
+      if(q&&o){let ks=Object.keys(o).sort();if(q.includes('orderBy="at"'))ks.sort((a,b)=>o[a].at-o[b].at);const f=/startAt="([^"]*)"/.exec(q),l=/limitToLast=(\d+)/.exec(q);if(f)ks=ks.filter(k=>k>=f[1]);if(l)ks=ks.slice(-l[1]);o=Object.fromEntries(ks.map(k=>[k,o[k]]));}
+      return o==null?null:JSON.parse(JSON.stringify(o));}),
+    post:(p,b)=>step(true,()=>{const k=key();setAt([...seg(p),k],b);return {name:k};}),
+    patch:(p,b)=>step(true,()=>{for(const k in b)setAt([...seg(p),...k.split('/')],b[k]);}),
+    put:(p,b)=>step(true,()=>setAt(seg(p),b)),del:p=>step(true,()=>setAt(seg(p),null))};
+})();
+const db=MOCK?mock:real;
+
+// ── 상태 ──
+let D=null,TS=[],LIMIT=PAGE,ROOM='',SNAP={},SEL='',WR=null,RED='',SURE='',OPENREQ=false; // SNAP: 방에 들어온 순간의 «본 시각»(«새 글» 표시용)
+let EVS=null,seq=0,busy=false,lastSig='',firstPaint=true,firstRooms=true,toTop=true; // toTop: 다음에 그릴 때 맨 위(가장 새 글)로
+// 쓰던 글은 이 창에 남긴다(올리기 실패·뒤로 가기·새로고침에도). 사람마다 따로
+let DR={};
+const dKey=()=>'talk_draft_'+ME.name;
+function drLoad(){try{DR=JSON.parse(sessionStorage.getItem(dKey()))||{};}catch(e){DR={};}}
+function drSave(){try{sessionStorage.setItem(dKey(),JSON.stringify(DR));}catch(e){}}
+const find=id=>TS.find(t=>t.id===id);
+const mine=x=>!!x.uid&&x.uid===ME.uid&&(x.by||x.name)===ME.name; // 한 기기를 같이 쓰면 uid가 같아서 이름도 본다
+const wide=()=>matchMedia('(min-width:768px)').matches;
+
+const spin=on=>document.querySelectorAll('.ic[data-a=refresh]').forEach(e=>e.classList.toggle('busy',on));
+const view=()=>document.body.dataset.view;
+// 학생회 앱 «소통» 탭에 끼운 화면인가(index.html talkLay). 다른 탭을 보는 동안은 화면에 없으니 «봤음»을 남기거나 다시 읽지 않는다
+const APP=document.body.classList.contains('in-app');
+const off=()=>document.hidden||(APP&&!window.frameElement.getClientRects().length);
+function tell(){if(APP)parent.postMessage({talk:'state',view:view(),n:D&&ME&&!ME.teacher?TALK.badge(TS,ME.name,ME.dept,D.seen):null},location.origin);}
+if(APP)window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data&&e.data.talk==='refresh'&&ME&&!busy)load(!!D);});
+const roomShown=()=>view()==='list'||(view()==='home'&&wide())||matchMedia('(min-width:1024px)').matches; // 방의 글이 지금 화면에 보이나
+
+// ── 읽기 ──
+async function load(quiet){
+  const s=++seq;
+  if(!quiet)spin(true);
+  try{
+    const d=await TALK.read((p,q)=>db.get(p,q),LIMIT,ME.name);
+    if(s!==seq)return; // 그 사이 새로 읽거나 썼으면 버린다
+    if(D)for(const r in D.seen)d.seen[r]=Math.max(+d.seen[r]||0,+D.seen[r]||0);
+    D=d;TS=TALK.threads(D);$('offline').hidden=true;
+    if(!(ROOM in SNAP))SNAP[ROOM]=+D.seen[ROOM]||0;
+    fit();paint();markSeen();tell();
+  }catch(e){
+    if(s!==seq)return;
+    if(D){$('offline').hidden=false;const m=document.querySelector('.more');if(m)m.disabled=false;return;}
+    $('fab').hidden=$('qOther').hidden=true;$('reqs').innerHTML='';
+    $('list').innerHTML=$('rooms').innerHTML=e.kind==='auth'
+      ?'<div class="empty"><b>아직 열리지 않았어요</b>선생님이 열면 여기서 이야기할 수 있어요.<br><button type="button" class="btn line" data-a="refresh">다시 확인하기</button></div>'
+      :'<div class="empty"><b>글을 불러오지 못했어요</b>인터넷 연결을 확인해 주세요.<br><button type="button" class="btn line" data-a="refresh">다시 불러오기</button></div>';
+  }finally{if(s===seq)spin(false);}
+}
+// 목록이 실제로 보일 때만 «봤음»으로 남긴다
+async function markSeen(){
+  if(!D||off()||!roomShown())return;
+  const room=ROOM,m=TALK.seenMark(TS,room);
+  if(m<=(+D.seen[room]||0))return;
+  D.seen[room]=m;keepFocus(paintRooms);tell();
+  try{await db.put('talk/seen/'+encodeURIComponent(ME.name)+'/'+encodeURIComponent(room),m);}catch(e){} // 못 남기면 다음에 열 때 다시 남긴다
+}
+// ── 쓰기 ── fn이 끝나면 다시 읽는다. 성공하면 true
+async function write(fn,failMsg){
+  if(busy)return false;
+  busy=true;seq++;spin(false);
+  let ok=false;
+  try{await fn();ok=true;}
+  catch(e){toast(failMsg+(e.kind==='auth'?' 권한이 없거나 이미 지워진 글이에요.':' 인터넷 연결을 확인하고 다시 눌러 주세요.'));}
+  finally{busy=false;}
+  await load(true);return ok;
+}
+// 새 글·답글: 답을 못 받고 끝났어도 서버엔 들어갔을 수 있다. 다시 누르면 cid로 먼저 찾아보고 있으면 두 번 올리지 않는다
+async function create(path,body,dr){
+  if(dr.tried){const o=await db.get(path,'orderBy="'+(path==='talk/posts'?'at':'$key')+'"&limitToLast=30');if(o&&Object.values(o).some(x=>x&&x.cid===body.cid))return;}
+  dr.tried=true;drSave();
+  await db.post(path,body);
+}
+const newCid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+
+// 다른 부서 방에서 «질문하기»·«요청하기»를 누르면 글은 내 부서 방에 쓰고, 받는 부서를 그 방으로 채운다
+let ASK=''; // 누른 종류. 한 번만 쓰고 지운다 — 취소한 뒤 내 부서 방 «글 쓰기»가 요청으로 열리지 않게
+const RCOL={[TALK.ALL]:'#444','회장단':'#7048e8','알림부':'#0b7285','행사진행부':'#23713a','홍보기획부':'#a85400','자율질서부':'#c2255c'}; // 시안 2의 방 색(흰 글자 대비 4.5 이상으로 초록·주황만 조금 진하게)
+
+// ── 그리기 ──
+function rooms(){return ME.teacher?[TALK.ALL,...DEPTS]:[TALK.ALL,ME.dept,...DEPTS.filter(d=>d!==ME.dept)];}
+function paint(){
+  const sig=JSON.stringify([D,ROOM,SEL,view(),SURE,Math.floor(Date.now()/60000)]);
+  if(sig===lastSig)return;
+  lastSig=sig;
+  keepFocus(()=>{paintRooms();paintList();paintPost();});
+}
+// 다시 그려도 키보드 위치는 그대로
+function keepFocus(draw){
+  const f=document.activeElement,fk=f&&f.dataset&&f.dataset.a?JSON.stringify(f.dataset):'';
+  draw();
+  if(fk&&!document.contains(f)){const n=[...document.querySelectorAll('[data-a]')].find(x=>JSON.stringify(x.dataset)===fk);if(n)n.focus({preventScroll:true});}
+}
+function paintRooms(){
+  const rq=ME.teacher||!D?[]:TALK.openReqs(TS,ME.dept);
+  $('reqs').innerHTML=rq.length?'<details class="reqs"'+(OPENREQ?' open':'')+'><summary>우리 부서가 받은 요청 '+rq.length+'개</summary>'+rq.map(t=>'<button type="button" data-a="open" data-id="'+esc(t.id)+'">'+esc(t.dept)+': '+esc(t.text)+'</button>').join('')+'</details>':'';
+  const d=$('reqs').firstChild;if(d)d.addEventListener('toggle',()=>{OPENREQ=d.open;});
+  $('rooms').innerHTML=rooms().map(r=>{
+    const n=!D||(r===ROOM&&roomShown())?0:TALK.unreadIn(TS,r,ME.name,D.seen),l=D&&TALK.latest(TS,r);
+    return '<button type="button" class="rm'+(r===ROOM?' on':'')+'" data-a="room" data-r="'+esc(r)+'"><span class="av" style="background:'+(RCOL[r]||'#444')+'" aria-hidden="true">'+esc(r[0])+'</span><span class="t"><b>'+esc(r)+(r===ME.dept?' · 내 부서':'')+'</b><small>'+(l?esc(l.by)+': '+esc(l.text):D?'아직 글이 없어요':'')+'</small></span>'+(n?'<span class="num" aria-label="안 읽은 글 '+n+'개">'+n+'</span>':'')+'</button>';}).join('');
+  $('rooms').classList.toggle('enter',firstRooms&&!!D);if(D)firstRooms=false;
+  $('rTitle').textContent=ROOM;
+}
+function veil(x){return x.gone?'<span class="off">쓴 사람이 지운 글이에요.</span>':x.hidden&&!ME.teacher?'<span class="off">선생님이 가린 글이에요.</span>':'';}
+function head(t,extra){return '<div class="meta">'+(t.kind?'<span class="tag '+esc(t.kind)+'">'+esc(KIND[t.kind]||'글')+'</span>':'')+'<b>'+esc(t.by)+'</b>'+(t.dept!==t.by?'<span class="dp">'+esc(t.dept)+'</span>':'')+(extra||'')+'<time>'+when(t.at)+'</time></div>';}
+const HID='<div class="ev">학생에게는 가려져 있어요.</div>';
+const live=t=>t.replies.filter(r=>!r.hidden).length;
+function paintList(){
+  const ts=TS.filter(t=>TALK.inRoom(t,ROOM)),box=$('list'),top=box.scrollTop;
+  let h=ts.map(t=>{
+    const nw=TALK.isUnread(t,ME.name,{...D.seen,[ROOM]:SNAP[ROOM]}),ack=t.acks.some(a=>a.name===ME.name),n=live(t);
+    return '<button type="button" class="row'+(t.id===SEL?' on':'')+'" data-a="open" data-id="'+esc(t.id)+'">'+head(t,nw?'<span class="new">새 글</span>':'')+
+      '<div class="tx">'+(veil(t)||esc(t.text))+'</div>'+(t.hidden&&ME.teacher?HID:'')+
+      '<div class="foot">'+(t.kind==='req'?'<span class="s-'+esc(t.st)+'">'+esc(t.to)+' · '+esc(ST[t.st]||'')+'</span>':t.kind==='ask'&&t.to?'<span>'+esc(t.to)+'에 질문</span>':'')+
+      (t.acks.length?'<span'+(ack?' class="mine"':'')+'>'+(ack?'✓ ':'')+'확인 '+t.acks.length+'명</span>':'')+(n?'<span>답글 '+n+'</span>':'')+'</div></button>';}).join('');
+  const can=TALK.canWrite(ROOM,ME);
+  if(!ts.length)h+='<div class="empty"><b>아직 글이 없어요</b>'+(ROOM===TALK.ALL?'모두에게 알릴 일을 첫 글로 남겨 보세요.':can?esc(ROOM)+'에서 나눌 이야기를 남겨 보세요.':'궁금한 점이나 부탁할 일을 보내 보세요.')+'</div>';
+  if(D.more)h+='<button type="button" class="btn line more" data-a="more">지난 글 더 보기</button>';
+  box.innerHTML=h+(can?'<div class="padfab"></div>':'');
+  box.classList.toggle('enter',firstPaint);firstPaint=false;
+  box.scrollTop=toTop?0:top;toTop=false;
+  $('fab').hidden=!can;$('qOther').hidden=can;
+}
+// 내 글: 고치기·지우기 / 선생님: 가리기·지우기. 지우기는 그 자리에서 한 번 더 묻는다
+function acts(x,rid){
+  const k=rid||'post',own=mine(x)&&!x.gone&&!x.hidden,b=[],r=' data-r="'+esc(rid||'')+'"';
+  if(own)b.push('<button type="button" data-a="edit"'+r+'>고치기</button>');
+  if(ME.teacher&&!x.gone&&!own)b.push('<button type="button" data-a="hide"'+r+'>'+(x.hidden?'다시 보이기':'가리기')+'</button>');
+  if(own||ME.teacher)b.push('<button type="button" data-a="del" data-k="'+esc(k)+'"'+r+(SURE===k?' class="sure"':'')+'>'+(SURE===k?(ME.teacher&&!rid&&x.replies.length?'답글까지 정말 지우기':'정말 지우기'):'지우기')+'</button>');
+  return b.length?'<div class="acts">'+b.join('')+'</div>':'';
+}
+function paintPost(){
+  const t=SEL&&find(SEL);
+  $('vNone').hidden=!!(SEL||WR);$('vPost').hidden=!SEL||!!WR;$('vWrite').hidden=!WR;
+  if(!SEL||WR)return;
+  const box=$('thread'),top=box.scrollTop;
+  if(!t){$('pRoom').textContent='글';$('rForm').hidden=$('rOnly').hidden=true;box.innerHTML='<div class="empty">'+(D?'<b>글이 없어요</b>지워졌거나 오래된 글이에요.':'글을 불러오고 있어요.')+'</div>';return;}
+  $('pRoom').textContent=t.room;
+  const shut=!!veil(t),ack=t.acks.some(a=>a.name===ME.name),canSt=ME.teacher||t.to===ME.dept||mine(t);
+  let h='<article class="post">'+head(t)+'<div class="tx">'+(veil(t)||rich(t.text))+'</div>'+
+    (!shut&&t.evName?'<div class="ev">행사: '+esc(t.evName)+'</div>':'')+(!shut&&t.editAt?'<div class="ev">고친 글이에요.</div>':'')+(t.hidden&&ME.teacher?HID:'');
+  if(t.kind==='req'&&!shut)h+='<div class="stbox"><span class="lb">'+esc(t.to)+'에 부탁한 일'+(t.stBy?' · '+esc(t.stBy)+' 님이 바꿈':'')+'</span>'+
+    (canSt?'<div class="seg" role="group" aria-label="요청 상태">'+Object.keys(ST).map(s=>'<button type="button" class="s-'+s+'" data-a="st" data-s="'+s+'" aria-pressed="'+(t.st===s)+'">'+ST[s]+'</button>').join('')+'</div>':'<b class="s-'+esc(t.st)+'">'+esc(ST[t.st]||'')+'</b>')+'</div>';
+  if(!shut)h+='<div class="ackbox">'+(mine(t)?'':'<button type="button" class="ack" data-a="ack" aria-pressed="'+ack+'">'+(ack?'✓ ':'')+'확인했어요</button>')+'<p>'+(t.acks.length?t.acks.map(a=>esc(a.name)).join(', ')+' 확인':'아직 확인한 사람이 없어요.')+'</p></div>';
+  h+=acts(t)+'</article>'+t.replies.map(r=>'<div class="reply">'+head(r)+'<div class="tx">'+(veil(r)||rich(r.text))+'</div>'+(r.editAt&&!veil(r)?'<div class="ev">고친 글이에요.</div>':'')+(r.hidden&&ME.teacher?HID:'')+acts(r,r.id)+'</div>').join('');
+  box.innerHTML=h;box.scrollTop=top;
+  const rok=TALK.canReply(t,ME)||!!RED;$('rForm').hidden=shut||!rok;$('rOnly').hidden=shut||rok;
+}
+
+// ── 화면 이동: 주소의 # (폰 뒤로 가기가 그대로 된다) ── 없음=방 목록, #r=방, #p=글, #write=방, #edit=글
+// 앱 안에서 몇 걸음 들어왔는지(n)를 브라우저 기록에 함께 남긴다 — 폰 뒤로 가기·새로고침을 해도 맞게
+let LISTTOP=0;
+const depth=()=>(history.state&&history.state.n)||0;
+const setHash=h=>history.replaceState(history.state,'',location.pathname+location.search+(h?'#'+h:''));
+const clearHash=()=>setHash('');
+const over=()=>view()==='post'||view()==='write'; // 넓은 화면에서 글을 연 채 다른 글을 열면 갈아 끼운다(뒤로 = 목록)
+function go(h,rep){if(rep)setHash(h);else history.pushState({n:depth()+1},'','#'+h);route();}
+// 앱 안에서 온 게 아니면(주소로 바로 열었으면) 글 → 그 방 → 방 목록 순으로
+function back(){
+  if(depth()>0){history.back();return;}
+  setHash(WR&&WR.id?'p='+encodeURIComponent(WR.id):over()?'r='+encodeURIComponent(ROOM):'');route();
+}
+// 연 글이 지금 방에 없으면(주소로 바로 열었거나 «받은 요청»에서 열었으면) 그 글이 있는 방으로 맞춘다
+function fit(){const t=SEL&&D&&find(SEL);if(t&&!TALK.inRoom(t,ROOM))enter(TALK.inRoom(t,ME.dept)?ME.dept:t.room);}
+function enter(r){
+  const fresh=r!==ROOM||(view()==='home'&&!wide());ROOM=r;
+  if(fresh){if(D)SNAP[ROOM]=+D.seen[ROOM]||0;firstPaint=toTop=true;lastSig='';}
+}
+function route(){
+  let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch(e){}
+  const was=SEL,from=view();SURE='';RED='';WR=null;SEL='';
+  if($('left').offsetParent)LISTTOP=$('list').scrollTop;
+  let list=false;
+  if(h.startsWith('r=')){if(rooms().includes(h.slice(2))){enter(h.slice(2));list=true;}else clearHash();}
+  else if(h.startsWith('p=')){SEL=h.slice(2);if(SEL!==was)$('thread').scrollTop=0;fillReply();fit();}
+  else if(h==='write'||h.startsWith('write=')){if(rooms().includes(h.slice(6)))enter(h.slice(6));openWrite(null);}
+  else if(h.startsWith('edit=')&&D){const t=find(h.slice(5));if(t&&mine(t)&&!t.gone&&!t.hidden)openWrite(t);else clearHash();}
+  document.body.dataset.view=WR?'write':SEL?'post':list?'list':'home';
+  if(list&&from!=='list'&&from!=='home'&&!matchMedia('(min-width:1024px)').matches)$('list').scrollTop=LISTTOP; // 글에서 돌아오면 보던 자리로
+  if(D){paint();markSeen();}else paintPost();
+  tell();
+}
+window.addEventListener('popstate',route);
+
+// ── 답글 칸 ──
+const rKey=()=>'r:'+SEL;
+function fillReply(){
+  const t=find(SEL),r=RED&&t&&t.replies.find(x=>x.id===RED);
+  $('rEd').hidden=!r;$('rText').value=r?DR['er:'+RED]??r.text:(DR[rKey()]||{}).text||'';$('rGo').textContent=r?'고치기':'답글 달기';
+}
+$('rText').maxLength=TALK.REPLY_MAX;
+$('rText').addEventListener('input',()=>{if(RED){DR['er:'+RED]=$('rText').value;drSave();return;}const d=DR[rKey()]||(DR[rKey()]={});d.text=$('rText').value;drSave();});
+$('rText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('rForm').requestSubmit();}});
+$('rForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const text=$('rText').value.trim(),pid=SEL,rid=RED,k=rKey();
+  if(!text){toast('답글을 써 주세요.');$('rText').focus();return;}
+  if(busy)return;
+  $('rGo').disabled=true;$('rText').readOnly=true;let ok; // 보내는 동안 이어 쓴 글이 지워지지 않게 잠근다
+  if(rid)ok=await write(()=>db.patch('talk/replies/'+pid+'/'+rid,{text,editAt:NOW}),'답글을 고치지 못했어요.');
+  if(rid&&ok){delete DR['er:'+rid];drSave();}
+  if(!rid){
+    const d=DR[k]||(DR[k]={});d.text=$('rText').value;
+    if(d.sent!==text){d.cid=newCid();d.sent=text;d.tried=false;}
+    ok=await write(()=>create('talk/replies/'+pid,{text,by:ME.name,dept:ME.dept,uid:ME.uid,at:NOW,cid:d.cid},d),'답글을 올리지 못했어요.');
+    if(ok){delete DR[k];drSave();}
+  }
+  $('rGo').disabled=false;$('rText').readOnly=false;
+  if(ok&&SEL===pid&&!WR){RED='';fillReply();if(!rid)$('thread').scrollTop=$('thread').scrollHeight;}
+});
+
+// ── 글 쓰기 칸 ── WR: {id(고칠 때만), room, kind, to}
+function setWTitle(){$('wTitle').textContent=WR.id?'글 고치기':WR.room+' 방에 쓰기';}
+function openWrite(t){
+  const own=TALK.canWrite(ROOM,ME),k='n:'+ROOM,d=DR[k]||{},ask=ASK;ASK=''; // 초안은 들어온 방마다 따로 — 우리 부서에 쓰던 글이 다른 부서 질문에 딸려 가지 않게
+  WR=t?{id:t.id,room:t.room,kind:t.kind,to:t.to||''}:{k,room:own?ROOM:ME.dept,kind:ask||d.text&&d.kind||(own?'note':'ask'),to:own?d.text&&d.to||'':ROOM};
+  $('wText').value=t?DR['e:'+t.id]??t.text:d.text||'';$('wKindF').hidden=!!t;$('wEvF').hidden=true;
+  setWTitle();paintWrite();
+  if(!t)loadEvs(d.ev||'');
+}
+$('wText').maxLength=TALK.TEXT_MAX;
+function count(){$('wCnt').textContent=$('wText').value.length+' / '+TALK.TEXT_MAX;}
+function paintWrite(){
+  $('wKind').innerHTML=Object.entries(KIND).map(([k,v])=>'<button type="button" data-a="kind" data-k="'+k+'" aria-pressed="'+(WR.kind===k)+'">'+v+'</button>').join('');
+  $('wToF').hidden=!!WR.id||WR.kind==='note';$('lbT').textContent=WR.kind==='ask'?'어느 부서에 물어보나요? (안 골라도 돼요)':'어느 부서에 부탁하나요?';
+  $('wTo').innerHTML=DEPTS.map(d=>'<button type="button" class="chip" data-a="to" data-d="'+esc(d)+'" aria-pressed="'+(WR.to===d)+'">'+esc(d)+'</button>').join('');
+  $('wGo').textContent=WR.id?'고친 글 저장하기':WR.kind==='req'?(WR.to?WR.to+'에 요청하기':'요청하기'):WR.kind==='ask'?(WR.to?WR.to+'에 질문하기':'질문 올리기'):'알림 올리기';
+  count();
+}
+function keepWrite(){if(!WR)return;if(WR.id){DR['e:'+WR.id]=$('wText').value;drSave();return;}DR[WR.k]={...DR[WR.k],kind:WR.kind,to:WR.to,text:$('wText').value,ev:$('wEv').value};drSave();}
+$('wText').addEventListener('input',()=>{count();keepWrite();});
+$('wEv').addEventListener('change',keepWrite);
+async function loadEvs(cur){
+  if(!EVS)try{
+    const n=new Date(),td=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+    EVS=Object.values(await db.get('events')||{}).filter(e=>e&&e.id&&e.name&&(e.kind==='project'?!e.closed:(e.end||e.start||'')>=td)).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));
+  }catch(e){return;} // 행사를 못 읽어도 글은 쓸 수 있다
+  $('wEv').innerHTML='<option value="">행사 없음</option>'+EVS.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.name)+'</option>').join('');
+  $('wEv').value=EVS.some(e=>e.id===cur)?cur:'';
+  $('wEvF').hidden=!EVS.length||!WR||!!WR.id;
+}
+$('vWrite').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!WR)return;
+  const w=WR,text=$('wText').value.trim();
+  if(!w.id&&w.kind==='req'&&!w.to){toast('부탁할 부서를 골라 주세요.');return;}
+  if(!text){toast('내용을 써 주세요.');$('wText').focus();return;}
+  $('wGo').disabled=true;$('wText').readOnly=true;let ok;if(!w.id){toTop=true;LISTTOP=0;}
+  if(w.id)ok=await write(()=>db.patch('talk/posts/'+w.id,{text,editAt:NOW}),'글을 고치지 못했어요.');
+  if(w.id&&ok){delete DR['e:'+w.id];drSave();}
+  if(!w.id){
+    keepWrite();
+    const d=DR[w.k],ev=EVS&&EVS.find(x=>x.id===$('wEv').value),b={room:w.room,kind:w.kind,text,by:ME.name,dept:ME.dept};
+    if(w.kind!=='note'&&w.to)b.to=w.to;
+    if(ev){b.evId=ev.id;b.evName=ev.name.slice(0,200);}
+    const sig=JSON.stringify(b);if(d.sent!==sig){d.cid=newCid();d.sent=sig;d.tried=false;}
+    ok=await write(()=>create('talk/posts',{...b,uid:ME.uid,at:NOW,cid:d.cid},d),'글을 올리지 못했어요.');
+    if(ok){delete DR[w.k];drSave();}
+  }
+  $('wGo').disabled=false;$('wText').readOnly=false;
+  if(ok){toast(w.id?'글을 고쳤어요.':w.kind==='req'?w.to+'에 요청했어요.':w.kind==='ask'&&w.to?w.to+'에 질문했어요.':'글을 올렸어요.');if(WR===w||(!w.id&&WR&&WR.k===w.k&&$('wText').value.trim()===text))back();}
+});
+
+// ── 누르기 ──
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el)return;
+  const a=el.dataset.a,rid=el.dataset.r;
+  if(a!=='del'&&SURE){SURE='';if(D)paint();}
+  if(a==='refresh')return load();
+  if(a==='back')return back();
+  if(a==='write'){
+    ASK=el.dataset.k||'';
+    if(!WR||WR.id)go('write='+encodeURIComponent(ROOM),over());else if(ASK)openWrite(null);
+    return;
+  }
+  if(a==='open'){if(SEL!==el.dataset.id||WR)go('p='+encodeURIComponent(el.dataset.id),over());return;}
+  if(a==='more'){LIMIT+=PAGE;el.disabled=true;return load();}
+  if(a==='room'){
+    const h='r='+encodeURIComponent(rid);
+    if(wide()&&view()==='list')go(h,true);else go(h); // 넓은 화면에서 방만 옮길 땐 뒤로 가기를 쌓지 않는다
+    return;
+  }
+  if(a==='kind'){WR.kind=el.dataset.k;paintWrite();keepWrite();return;}
+  if(a==='to'){WR.to=WR.kind==='ask'&&WR.to===el.dataset.d?'':el.dataset.d;paintWrite();keepWrite();return;}
+  if(a==='redCancel'){delete DR['er:'+RED];drSave();RED='';fillReply();if(D)paintPost();return;}
+  const t=find(SEL);if(!t)return;
+  if(a==='edit'){if(rid){RED=rid;fillReply();paintPost();$('rText').focus();}else go('edit='+encodeURIComponent(t.id));return;}
+  if(busy)return;
+  const pid=t.id;
+  if(a==='ack'){
+    const my=t.acks.find(x=>x.name===ME.name),p='talk/acks/'+pid+'/'+encodeURIComponent(ME.name);
+    if(my&&!mine(my)){toast('다른 기기에서 누른 확인이에요. 그 기기에서 취소할 수 있어요.');return;}
+    el.disabled=true;
+    if(!await write(()=>my?db.del(p):db.put(p,{uid:ME.uid,at:NOW}),'확인을 저장하지 못했어요.'))el.disabled=false;
+    return;
+  }
+  if(a==='st'){if(t.st!==el.dataset.s)await write(()=>db.put('talk/status/'+pid,{st:el.dataset.s,by:ME.name,uid:ME.uid,at:NOW}),'상태를 바꾸지 못했어요.');return;}
+  if(a==='hide'){
+    const x=rid?t.replies.find(r=>r.id===rid):t;
+    if(x)await write(()=>db.patch(rid?'talk/replies/'+pid+'/'+rid:'talk/posts/'+pid,{hidden:x.hidden?null:true}),'바꾸지 못했어요.');
+    return;
+  }
+  if(a==='del'){
+    if(SURE!==el.dataset.k){SURE=el.dataset.k;paint();return;}
+    SURE='';
+    if(rid){
+      if(await write(()=>db.del('talk/replies/'+pid+'/'+rid),'답글을 지우지 못했어요.')&&RED===rid){RED='';fillReply();}
+      if(D)paint();return;
+    }
+    // 글: 선생님은 답글·확인·상태까지 한 번에. 학생은 답글이 있으면 내용만 비운다(남의 답글을 지우지 않게)
+    const all={['posts/'+pid]:null,['acks/'+pid]:null,['status/'+pid]:null};
+    const ok=await write(()=>ME.teacher?db.patch('talk',{...all,['replies/'+pid]:null})
+      :t.replies.length?db.patch('talk/posts/'+pid,{text:'(지운 글)',gone:true,evId:null,evName:null}):db.patch('talk',all),'글을 지우지 못했어요.');
+    if(!ok){if(D)paint();return;}
+    toast('글을 지웠어요.');
+    if(SEL===pid)back();
+  }
+});
+
+// ── 시작 ──
+function gate(){$('gateIn').innerHTML='<b>이름을 먼저 골라 주세요</b>학생회 앱 첫 화면에서 이름을 고르고 다시 들어오면 돼요.<br><a class="btn go" href="./" target="_top">학생회 앱으로 가기</a>';$('gate').hidden=false;}
+async function who(){
+  if(MOCK){
+    const as=Q.get('as');if(Q.get('write')==='all')TALK.othersWrite=true; // 시안 견주기용
+    return as==='teacher'?{name:TALK.TEACHER,dept:TALK.TEACHER,uid:'u-t',teacher:true}:as==='2'?{name:'행사 차장',dept:'행사진행부',uid:'u-행사 차장'}:{name:'홍보 부장',dept:'홍보기획부',uid:'u-me1'};
+  }
+  let flag=false,me='',info=null;
+  try{flag=localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';me=localStorage.getItem(ME_KEY)||'';info=JSON.parse(localStorage.getItem(INFO_KEY));}catch(e){}
+  if(flag){const uid=await real.teacher();if(uid===null)return 'net';if(uid)return {name:TALK.TEACHER,dept:TALK.TEACHER,uid,teacher:true};}
+  return me&&info&&info.name===me&&DEPTS.includes(info.dept)?{name:me,dept:info.dept,uid:''}:null;
+}
+(async()=>{
+  $('list').innerHTML='<div class="empty">글을 불러오고 있어요.</div>';
+  ME=await who();
+  if(ME==='net'){ME=null;$('gateIn').innerHTML='<b>선생님 로그인을 확인하지 못했어요</b>인터넷 연결을 확인하고 다시 열어 주세요.<br><button type="button" class="btn go" id="again">다시 확인하기</button>';$('gate').hidden=false;$('again').onclick=()=>location.reload();return;}
+  if(!ME){gate();return;}
+  $('who').innerHTML=(MOCK?'<span class="mockbar">시험판 · </span>':'')+esc(ME.name)+(ME.teacher?'':' · '+esc(ME.dept));
+  ROOM=ME.teacher?TALK.ALL:ME.dept;drLoad();paintRooms();route();
+  await load();
+  if(location.hash.startsWith('#edit='))route();
+  const again=()=>{if(!off()&&!busy)load(true);};
+  setInterval(again,POLL);document.addEventListener('visibilitychange',again);window.addEventListener('online',again);
+})();
+</script>
+</body>
+</html>

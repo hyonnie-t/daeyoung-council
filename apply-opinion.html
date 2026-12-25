@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>선생님 의견 · 2027 임원</title>
+<meta property="og:title" content="선생님 의견 · 2027 임원">
+<link rel="icon" href="icon-32.png">
+<!-- 메신저 미리보기는 파일에 적힌 제목만 읽어서, 제목만 다른 입구를 따로 둔다. 진짜 화면은 apply.html?opinion=1.
+     meta refresh는 쓰지 않는다(미리보기가 apply.html까지 따라가 제목이 다시 같아질 수 있음). -->
+<script>
+const q=new URLSearchParams(location.search);q.set('opinion','1');
+location.replace('apply.html?'+q+location.hash);
+</script>
+</head>
+<body>
+<p><a href="apply.html?opinion=1">선생님 의견 · 2027 임원 열기</a></p>
+</body>
+</html>
