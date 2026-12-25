@@ -1687,26 +1687,32 @@ function talkBadge(n){
   document.getElementById('talkTab').setAttribute('aria-label',n?'소통, 새 글 '+n+'개':'소통');
 }
 // 소통 탭 배치: 글(끼운 talk.html) / 부서 현황. 이름이나 선생님 로그인이 바뀌면 끼운 화면을 새로 만든다(앞사람 이름으로 쓰지 않게)
-let _tkMode='talk',_tkView='home',_tkWho=null;
+let _tkMode='talk',_tkView='home',_tkWho=null,_tkAt=0,_tkOk=false; // _tkOk: 끼운 화면이 한 번이라도 답했나
 const tkFr=()=>document.querySelector('#talkPane iframe');
-function tkRefresh(){const f=tkFr();if(f&&f.contentWindow)f.contentWindow.postMessage({talk:'refresh'},location.origin);}
+// 인터넷이 끊긴 채 처음 열면 끼운 칸에 오류 화면만 남는다 → 4초 넘게 답이 없었으면 새로 만든다
+function tkRefresh(){const f=tkFr();if(f&&!_tkOk&&Date.now()-_tkAt>4000){_tkWho=null;talkLay();return;}if(f&&f.contentWindow)f.contentWindow.postMessage({talk:'refresh'},location.origin);}
 function talkLay(){
   const on=document.getElementById('sP4').classList.contains('active')&&_tkMode==='talk',pane=document.getElementById('talkPane');
   document.querySelectorAll('.tk-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===_tkMode)));
   pane.hidden=document.getElementById('tkRe').hidden=_tkMode!=='talk';
   document.getElementById('sDept').hidden=_tkMode==='talk';
   if(on){
+    if(_detId)closeMov('detMov'); // PC의 오른쪽 자세히 칸이 소통을 덮지 않게
     let t='';try{t=localStorage.getItem(T_FLAG_KEY)||sessionStorage.getItem(T_FLAG_KEY)||'';}catch(e){}
     const who=loadMe()+'|'+t;
-    if(_tkWho!==who||!tkFr()){_tkWho=who;_tkView='home';pane.innerHTML='<iframe src="talk.html?in=app" title="소통 — 부서 글과 요청"></iframe>';}
-    const nh=document.getElementById('sTnav').offsetHeight,rs=document.documentElement.style; // 메뉴 높이는 글꼴·아이폰 아래 여백마다 달라 실제로 잰다(숨어 있으면 0이라 건너뜀)
-    rs.setProperty('--ah-h',document.querySelector('#sView .ah').offsetHeight+'px');if(nh)rs.setProperty('--nav-h',nh+'px');
+    if(_tkWho!==who||!tkFr()){_tkWho=who;_tkView='home';_tkAt=Date.now();_tkOk=false;pane.innerHTML='<iframe src="talk.html?in=app" title="소통 — 부서 글과 요청"></iframe>';}
   }
   document.body.classList.toggle('tk-on',on);
   document.body.classList.toggle('tk-full',on&&_tkView!=='home');
+  if(!on)return;
+  const nh=document.getElementById('sTnav').offsetHeight,ah=document.querySelector('#sView .ah').offsetHeight,rs=document.documentElement.style; // 머리·메뉴 높이는 폭·글꼴·아이폰 아래 여백마다 달라 실제로 잰다(숨어 있으면 0이라 건너뜀)
+  if(ah)rs.setProperty('--ah-h',ah+'px');if(nh)rs.setProperty('--nav-h',nh+'px');
 }
+window.addEventListener('resize',()=>{if(document.body.classList.contains('tk-on'))talkLay();}); // 폰을 돌리거나 창 크기를 바꿀 때
+window.addEventListener('online',()=>{if(document.body.classList.contains('tk-on')&&!_tkOk)tkRefresh();});
 window.addEventListener('message',e=>{ // 끼운 talk.html이 알려 주는 것: 지금 화면(home·list·post·write), 안 읽은 수
   const f=tkFr();if(e.origin!==location.origin||!f||e.source!==f.contentWindow||!e.data||e.data.talk!=='state')return;
+  _tkOk=true;
   if(typeof e.data.n==='number'){_talkNo++;talkBadge(e.data.n);}
   if(e.data.view!==_tkView){_tkView=e.data.view;talkLay();}
 });
