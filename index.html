@@ -1664,7 +1664,7 @@ async function ckAdminLoad(){
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ckAdm'&&e.target.open)ckAdminLoad();},true);
 
 function loadMe(){try{const n=localStorage.getItem(ME_KEY);return n&&gm(n).name?n:'';}catch(e){return '';}}
-function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.removeItem(ME_KEY);}catch(e){}talkCard();}
+function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.removeItem(ME_KEY);}catch(e){}sdSel="";talkCard();} // 부서 현황도 새 사람의 부서부터
 // ── 소통 탭의 안 읽은 수(아래 메뉴 배지, 2026-12-25) ── 계산은 talk-core.js. 규칙이 아직 없거나(401) 못 읽으면 숫자만 숨긴다
 const INFO_KEY='daeyoung_me_info'; // talk.html이 읽는 {name,dept} — 학생 명단을 이 파일 한 곳에만 두려고
 let _talkNo=0;
