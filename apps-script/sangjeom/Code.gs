@@ -361,6 +361,7 @@ function sjAdminGate_(data, cfg) {
 function onOpen() {
   const m = SpreadsheetApp.getUi().createMenu('상점 기록').addItem('관리 비밀번호 정하기', 'sjAdminMenu');
   if (typeof apAdminMenu === 'function') m.addItem('심사판 비밀번호 정하기', 'apAdminMenu'); // Apply.gs(2026-12-04)
+  if (typeof mmDownloadMenu === 'function') m.addItem('노선도 답 받기', 'mmDownloadMenu'); // Memory.gs(2026-12-29)
   m.addToUi();
 }
 function sjAdminMenu() {
@@ -624,7 +625,8 @@ function doPost(e) {
   const has = function (o) { return !!o && !!data && Object.prototype.hasOwnProperty.call(o, data.action); };
   // 임원 신청(Apply.gs, 2026-11-14)도 같은 주소로 받는다. Apply 파일이 없으면 AP_ROUTES가 없다
   const ap = typeof AP_ROUTES === 'undefined' ? null : AP_ROUTES;
-  const fn = has(SJ_ROUTES) ? SJ_ROUTES[data.action] : has(ap) ? ap[data.action] : null;
+  const mm = typeof MM_ROUTES === 'undefined' ? null : MM_ROUTES; // 추억 설문(Memory.gs, 2026-12-29)
+  const fn = has(SJ_ROUTES) ? SJ_ROUTES[data.action] : has(ap) ? ap[data.action] : has(mm) ? mm[data.action] : null;
   return fn ? sjTry_(fn, data) : sjErr_('bad_input');
 }
 function doGet() { return json_({ ok: true, service: 'sangjeom' }); }
