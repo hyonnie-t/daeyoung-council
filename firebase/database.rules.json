@@ -204,6 +204,62 @@
           }
         }
       }
+    },
+
+    "buy": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.exists()) || (data.child('uid').val() === auth.uid && !data.child('st').exists()))",
+        ".validate": "$id.length <= 40 && $id.matches(/^[-_0-9A-Za-z]+$/) && newData.hasChildren(['by', 'dept', 'uid', 'at', 'items'])",
+        "by": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20 && (data.exists() ? newData.val() === data.val() : !newData.val().contains('선생님'))"
+        },
+        "dept": {
+          ".validate": "newData.isString() && (data.exists() ? newData.val() === data.val() : newData.val().matches(/^(회장단|알림부|행사진행부|홍보기획부|자율질서부)$/))"
+        },
+        "uid": {
+          ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === auth.uid"
+        },
+        "at": {
+          ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now"
+        },
+        "editAt": {
+          ".validate": "newData.val() === data.val() || newData.val() === now"
+        },
+        "memo": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+        },
+        "items": {
+          ".validate": "newData.hasChildren()",
+          "$i": {
+            ".validate": "$i.matches(/^1?[0-9]$/) && newData.hasChildren(['url', 'n'])",
+            "url": {
+              ".validate": "newData.isString() && newData.val().length <= 1000 && newData.val().beginsWith('https://')"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "st": {
+          ".validate": "(newData.val() === 'done' || newData.val() === 'no') && root.child('admins').child(auth.uid).val() === true"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200 && (newData.val() === data.val() || root.child('admins').child(auth.uid).val() === true)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
