@@ -260,6 +260,61 @@
           ".validate": false
         }
       }
+    },
+
+    "callboard": {
+      ".read": "auth != null",
+      "calls": {
+        "$date": {
+          "$id": {
+            ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && (!data.exists() || !newData.exists())",
+            ".validate": "$date.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $id.length <= 40 && $id.matches(/^[-_0-9A-Za-z]+$/) && newData.hasChildren(['dept', 'place', 'at', 'from', 'until'])",
+            "dept": {
+              ".validate": "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^(전체|회장단|알림부|행사진행부|홍보기획부|자율질서부)(,(전체|회장단|알림부|행사진행부|홍보기획부|자율질서부))*$/)"
+            },
+            "place": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "from": {
+              ".validate": "newData.isNumber()"
+            },
+            "until": {
+              ".validate": "newData.isNumber() && newData.val() > now && newData.val() > newData.parent().child('from').val() && newData.val() - newData.parent().child('from').val() <= 7200000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "seen": {
+        "$date": {
+          "$id": {
+            "$room": {
+              ".write": "auth != null && newData.exists()",
+              ".validate": "$room.matches(/^[1-3]-[1-9][0-9]?$/) && root.child('callboard').child('calls').child($date).child($id).exists() && newData.val() === now"
+            }
+          }
+        }
+      },
+      "rooms": {
+        "$room": {
+          ".write": "auth != null",
+          ".validate": "$room.matches(/^[1-3]-[1-9][0-9]?$/) && newData.hasChildren(['at', 'v'])",
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "v": {
+            ".validate": "newData.isString() && newData.val().length <= 10"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
