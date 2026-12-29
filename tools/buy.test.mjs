@@ -18,6 +18,10 @@ const d = {
 const rs = B.list(d);
 ok('새 요청이 위, 깨진 줄은 뺌', rs.map(r => r.id), ['b', 'a']);
 ok('기다리는 것만', B.waiting(rs).map(r => r.id), ['a']);
+ok('덧붙인 새 링크', B.split('https://link.coupang.com/a/A 둘째 https://link.coupang.com/a/B', 'https://link.coupang.com/a/A'), { url: 'https://link.coupang.com/a/B', rest: '둘째' });
+ok('빈칸 없이 덧붙임', B.split('https://link.coupang.com/a/Ahttps://link.coupang.com/a/B', 'https://link.coupang.com/a/A').url, 'https://link.coupang.com/a/B');
+ok('그대로면 그대로', B.split('https://link.coupang.com/a/A', 'https://link.coupang.com/a/A').url, 'https://link.coupang.com/a/A');
+ok('같은 내용', [B.same(d.a, { ...d.a, memo: null, at: 9 }), B.same(d.a, { ...d.a, items: [{ ...d.a.items[0], n: 3 }] })], [true, false]);
 ok('빈 서버', B.list(null), []);
 ok('복사 글', B.text(B.waiting(rs)), '[알림부 가]\n1. 풍선 / 2개\nhttps://www.coupang.com/vp/products/1');
 console.log('통과 ' + n);

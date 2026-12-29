@@ -233,6 +233,7 @@
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
         },
         "items": {
+          ".validate": "newData.hasChildren()",
           "$i": {
             ".validate": "$i.matches(/^1?[0-9]$/) && newData.hasChildren(['url', 'n'])",
             "url": {
