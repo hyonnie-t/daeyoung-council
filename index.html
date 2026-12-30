@@ -1920,6 +1920,7 @@ function tTakeReturn(){
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   return {token:h.get('id_token')||'',error:h.get('error')||''};
 }
+// 로그인을 끝냈으면 true. 아니면 로그인 화면에 이유를 남긴다
 async function tFinishSignIn(back){
   let go=null;
   try{go=JSON.parse(localStorage.getItem(T_GO_KEY)||'null');localStorage.removeItem(T_GO_KEY);}catch(e){}
@@ -1927,23 +1928,27 @@ async function tFinishSignIn(back){
   showPw();
   const errEl=document.getElementById('pwErr'),btn=document.getElementById('pwOK');
   document.getElementById('pwRemember').checked=!!(go&&go.remember);
-  if(!back.token){errEl.textContent=back.error==='access_denied'?'로그인을 취소했어요':'로그인하지 못했어요. 다시 눌러 주세요 ('+back.error+')';return;}
+  if(!back.token){errEl.textContent=back.error==='access_denied'?'로그인을 취소했어요':'로그인하지 못했어요. 다시 눌러 주세요 ('+back.error+')';return false;}
   let p={};
   try{p=JSON.parse(atob(back.token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){}
-  if(!go||!go.nonce||p.nonce!==go.nonce||p.aud!==T_CLIENT){errEl.textContent='로그인이 이어지지 않았어요. 다시 눌러 주세요';return;}
+  if(!go||!go.nonce||p.nonce!==go.nonce||p.aud!==T_CLIENT){errEl.textContent='로그인이 이어지지 않았어요. 다시 눌러 주세요';return false;}
   errEl.textContent='로그인 확인 중이에요';
   btn.disabled=true;
   const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000));
+  let signing=false,gaveUp=false; // 실패했다고 알린 뒤 늦게 끝난 로그인이 기기에 남지 않게 한다
   try{
     const {auth,M}=await Promise.race([tAuthLoad(),late()]);
     await Promise.race([M.setPersistence(auth,go.remember?M.browserLocalPersistence:M.browserSessionPersistence),late()]);
-    const cred=await Promise.race([M.signInWithCredential(auth,M.GoogleAuthProvider.credential(back.token)),late()]);
+    signing=true;
+    const going=M.signInWithCredential(auth,M.GoogleAuthProvider.credential(back.token));
+    going.then(()=>{if(gaveUp)M.signOut(auth).catch(()=>{});},()=>{});
+    const cred=await Promise.race([going,late()]);
     const ok=await Promise.race([tAdminCheck(cred.user),late()]);
     if(ok==='no'||ok==='net'){
       await M.signOut(auth).catch(()=>{});tSetFlag(null);
-      if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return;}
+      if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return false;}
       errEl.innerHTML='이 구글 계정은 선생님으로 등록돼 있지 않아요.<div class="t-auth-note">등록 번호(uid): '+esc(cred.user.uid)+'</div>';
-      return;
+      return false;
     }
     T_USER=cred.user;tSetFlag(!!go.remember);
     if(ok==='rules')toast('⚠️ DB 규칙이 아직 바뀌기 전이라 선생님 확인을 건너뛰었어요');
@@ -1951,7 +1956,12 @@ async function tFinishSignIn(back){
     document.getElementById('pwScreen').style.display='none';
     const n=T_PENDING_TAB;T_PENDING_TAB=0;
     enterTeacher(n||undefined);
-  }catch(e){errEl.textContent=tAuthErrMsg(e);}
+    return true;
+  }catch(e){
+    errEl.textContent=tAuthErrMsg(e);
+    if(signing){gaveUp=true;tSetFlag(null);T_AUTH.M.signOut(T_AUTH.auth).catch(()=>{});}
+    return false;
+  }
   finally{btn.disabled=false;}
 }
 // 로그인 유지한 기기: 시작할 때 저장된 로그인을 되살리고 선생님인지 다시 확인한다
@@ -3985,12 +3995,15 @@ fillAllSels();
 buildCWList('');
 bindStatic();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)talkCard();}); // 소통에 다녀오거나 앱을 다시 열면 안 읽은 수를 다시
-window.addEventListener('pageshow',e=>{if(e.persisted)talkCard();});
+window.addEventListener('pageshow',e=>{if(!e.persisted)return;talkCard();document.querySelectorAll('[data-terr]').forEach(x=>{x.textContent='';});}); // 구글 화면에서 뒤로 오면 «가는 중» 문구도 지운다
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
 (async()=>{
   try{localStorage.removeItem('daeyoung_t_ok');}catch(e){} // 예전 비밀번호 «기억하기» 표시(2026-12-01 구글 로그인으로 바꿈)
   const back=tTakeReturn();
-  if(back){await tFinishSignIn(back);return;} // 구글 로그인 페이지에 다녀온 길
+  if(back){ // 구글 로그인 페이지에 다녀온 길
+    if(await tFinishSignIn(back)||!tFlag())return;
+    document.getElementById('pwScreen').style.display='none';T_PENDING_TAB=0; // 전에 해 둔 로그인이 있으면(뒤로 가기로 구글에 다녀옴 등) 아래에서 그걸로 이어 간다
+  }
   // 선생님 로그인을 유지한 기기는 저장된 구글 로그인을 되살린 뒤 들어간다(그동안 학생 화면이 번쩍이지 않게 가려 둔다)
   if(tFlag()){const sv=document.getElementById('sView');sv.style.display='none';await tRestore();sv.style.display='block';}
   if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인도, 기억된 학생 이름도 없으면 표지부터
