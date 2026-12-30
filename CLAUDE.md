@@ -443,7 +443,7 @@
 | 접속 출석·기분·출석 취소(`checkin`) | 그대로(학생) | `ckSubmit`, `ckUndo` |
 | 활동 로그(`activity`) | 그대로(누구나 추가만) | `logAct` |
 | 읽기 전부·주간 백업(`backup.mjs`·`backup-weekly.gs`) | 그대로(익명 토큰으로 읽음). `admins`는 본인 줄만 읽혀 백업에 안 담김 → 콘솔 JSON 내보내기에만 | `.read` |
-| 표지 «🔑 선생님 로그인»·학생 «선생님 모드»·주소 `?teacher=1` | 셋 다 같은 구글 로그인(`tSignIn`), 로그인 뒤 원래 가려던 탭(`T_PENDING_TAB`) | `coverTeacher`, `showPw`, `tBootEntry` |
+| 표지 «🔑 선생님 로그인»·학생 «선생님 모드»·주소 `?teacher=1` | 셋 다 같은 구글 로그인(`tSignIn`), 로그인 뒤 원래 가려던 탭(`T_PENDING_TAB`). 2026-12-30부터 팝업 대신 구글 페이지로 갔다 `#id_token`으로 돌아옴(탭·유지 여부는 `daeyoung_t_go`) | `coverTeacher`, `showPw`, `tBootEntry`, `tFinishSignIn` |
 | 로그인 유지 기기 다시 열기·홈 화면 앱 | `tRestore`가 로그인 되살리고 `admins` 다시 확인 뒤 마지막 탭(`T_LAST_KEY`). 확인 중엔 학생 화면을 가림 | `tRestore`, `tFlag` |
 | 🔒 잠금 / ← | 잠금은 구글 로그아웃, ←는 로그인 유지(학생 화면에서도 선생님 토큰으로 씀) | `lockBtn`, `goHome` |
 | 규칙 게시 전(코드만 배포된 사이) | `admins`를 못 읽으면(401) 확인을 건너뛰고 들어감 + 토스트. 규칙 게시 뒤엔 명단에 없는 계정은 못 들어감 | `tAdminCheck` 'rules' |
@@ -460,6 +460,7 @@
 | 말로 쪼개기(AI 업무 분해) | `docs/features.md` "말로 쪼개기", 백엔드는 `hyonnie-t/history26_backend`(`mode=cheer`, `action=breakdown`) |
 
 ## 막히는 곳
+- 학교망 보안장비(Somansa)가 `*.firebaseapp.com`을 가끔 가로채 팝업 로그인이 안 끝남 → `signInWithPopup`·`getAuth()`를 쓰지 않는다(`index.html` `tAuthLoad` 설명). 로컬에서는 선생님 로그인이 안 됨 (2026-12-30)
 - 앱스크립트 배포 전 «편집기 == main» 확인: `학생회상점_앱스크립트.mjs check`는 파일 이름이 `Apply.gs`여야 함(다른 이름이면 «파일이 하나가 아님») → `git show origin/main:apps-script/sangjeom/Apply.gs`를 임시 폴더에 `Apply.gs`로 두고 check. PowerShell `>`·`Out-File`로 만든 사본은 BOM·한글이 바뀌어 늘 false → `[IO.File]::WriteAllText(…, UTF8Encoding $false)`나 worktree 원본으로 (2026-12-01·12-04)
 - deploy·push 직후 check가 옛 버전·false로 나옴 → API 반영이 1~2분 늦음, 다시 deploy하지 말고 잠시 뒤 check만. 세 번째도 «편집기 == 이 파일: false»면 다른 세션이 같은 편집기에 push한 것(12-04 PR 113↔114) → `git for-each-ref --sort=-committerdate refs/remotes/origin`으로 최근 브랜치 판을 기준 파일로 check, 맞으면 덮지 말고 그 세션과 순서 맞추기(먼저 병합·배포 → main 합쳐 다음 버전) (2026-12-04)
 - 이 CLAUDE.md는 CRLF라 node로 문자열을 찾아 고칠 때 `\n`으로 찾으면 못 찾음 → 줄끝을 보고 맞춤 (2026-12-01)

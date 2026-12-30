@@ -209,7 +209,8 @@ const real=(()=>{
     const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000));
     try{
       const [A,M]=await Promise.race([Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]),late()]);
-      const auth=M.getAuth(A.initializeApp({apiKey:FB_API_KEY,authDomain:'daeyoung-council.firebaseapp.com',projectId:'daeyoung-council'}));
+      // getAuth()는 폰에서 학교망이 가로채는 firebaseapp.com을 부른다(index.html tAuthLoad 설명, 2026-12-30)
+      const auth=M.initializeAuth(A.initializeApp({apiKey:FB_API_KEY,projectId:'daeyoung-council'}),{persistence:[M.indexedDBLocalPersistence,M.browserLocalPersistence,M.browserSessionPersistence]});
       await Promise.race([auth.authStateReady(),late()]);
       const u=auth.currentUser;if(!u)return '';
       tUser=u;
