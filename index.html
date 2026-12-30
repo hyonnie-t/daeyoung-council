@@ -1869,8 +1869,10 @@ let T_AUTH=null,T_AUTH_P=null;
 function tAuthLoad(){
   if(T_AUTH)return Promise.resolve(T_AUTH);
   if(!T_AUTH_P)T_AUTH_P=Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]).then(([A,M])=>{
-    const app=A.initializeApp({apiKey:FB_API_KEY,authDomain:'daeyoung-council.firebaseapp.com',projectId:'daeyoung-council'});
-    T_AUTH={auth:M.getAuth(app),M};return T_AUTH;
+    // getAuth()를 쓰지 않는다: 폰·사파리에서 시작할 때 firebaseapp.com을 먼저 불러 기다리는데, 학교망 보안장비가 그 주소를 가로챈다(2026-12-30).
+    // 소통·물품 요청·호출판도 같은 줄을 쓴다. 저장 방식 순서는 getAuth()와 같게 둬야 전에 해 둔 로그인이 이어진다
+    const auth=M.initializeAuth(A.initializeApp({apiKey:FB_API_KEY,projectId:'daeyoung-council'}),{persistence:[M.indexedDBLocalPersistence,M.browserLocalPersistence,M.browserSessionPersistence]});
+    T_AUTH={auth,M};return T_AUTH;
   }).catch(e=>{T_AUTH_P=null;throw e;});
   return T_AUTH_P;
 }
@@ -1878,8 +1880,6 @@ function isTeacher(){return !!T_USER;}
 function tFlag(){try{return localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';}catch(e){return false;}}
 // remember: true=로그인 유지, false=이 창에서만, null=지우기
 function tSetFlag(remember){try{localStorage.removeItem(T_FLAG_KEY);sessionStorage.removeItem(T_FLAG_KEY);if(remember===true)localStorage.setItem(T_FLAG_KEY,'1');else if(remember===false)sessionStorage.setItem(T_FLAG_KEY,'1');}catch(e){}}
-// 로그인 유지 여부는 로그인 창을 띄우기 전에 미리 정해 둔다(버튼을 누른 뒤 기다리는 일이 있으면 아이폰 사파리가 팝업을 막는다)
-function tPrepPersistence(remember){if(!T_AUTH)return;const {auth,M}=T_AUTH;M.setPersistence(auth,remember?M.browserLocalPersistence:M.browserSessionPersistence).catch(()=>{});}
 // admins/{uid} 확인 → 'yes' | 'no' | 'rules'(DB 규칙이 아직 바뀌기 전이라 admins를 못 읽음) | 'net'
 async function tAdminCheck(user){
   try{
@@ -1892,36 +1892,62 @@ async function tAdminCheck(user){
 }
 function tAuthErrMsg(e){
   const c=(e&&e.code)||'';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '로그인 창이 닫혔어요. 다시 눌러 주세요';
-  if(c==='auth/popup-blocked')return '팝업이 막혔어요 — 이 사이트 팝업을 허용하고 다시 눌러 주세요';
-  if(c==='auth/unauthorized-domain')return '이 주소는 아직 로그인 허용 목록에 없어요(Firebase 콘솔 › Authentication › 승인된 도메인)';
   if(c==='auth/operation-not-allowed'||c==='auth/configuration-not-found')return 'Firebase 콘솔에서 구글 로그인이 아직 꺼져 있어요';
-  if(c==='auth/network-request-failed')return '인터넷 연결을 확인해 주세요';
-  return '로그인하지 못했어요'+(c?' ('+c+')':'');
+  if(c==='auth/network-request-failed'||(e&&e.message==='timeout'))return '로그인을 끝내지 못했어요 — 인터넷 연결을 확인하고 다시 눌러 주세요';
+  return '로그인하지 못했어요. 다시 눌러 주세요'+(c?' ('+c+')':'');
 }
-async function tSignIn(btn){
+// 로그인은 팝업 대신 구글 로그인 페이지로 갔다가 주소 뒤 #id_token으로 돌아온다(2026-12-30, 효니 «데이터로 들어가니까 된다» — 책장 앱 js/fb.js와 같은 방식).
+// 팝업은 firebaseapp.com을 거쳐서 학교망에서 끝나지 않을 수 있다. T_REDIRECT는 구글 콘솔 «승인된 리디렉션 URI»에 글자 그대로 등록돼 있어야 한다.
+const T_CLIENT='516600067772-rsa5r8d50tmqdlput5uerfsbd3ouoabu.apps.googleusercontent.com'; // 공개 값(파이어베이스 웹 클라이언트)
+const T_REDIRECT='https://hyonnie-t.github.io/daeyoung-council/';
+const T_GO_KEY='daeyoung_t_go'; // 구글에 다녀오는 동안만 두는 {nonce,remember,tab}
+function tSignIn(btn){
   const box=btn.closest('#cvGate,.pw-box');
   const errEl=box.querySelector('[data-terr]');
   const remember=box.querySelector('[data-tremember]').checked;
   errEl.textContent='';
-  if(!T_AUTH){
-    errEl.textContent='로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요';
-    tAuthLoad().then(()=>{errEl.textContent='';tPrepPersistence(remember);}).catch(()=>{errEl.textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
-    return;
-  }
-  const {auth,M}=T_AUTH;
+  if(!T_REDIRECT.startsWith(location.origin+'/')){errEl.textContent='선생님 로그인은 배포된 주소에서만 돼요';return;}
+  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  try{localStorage.setItem(T_GO_KEY,JSON.stringify({nonce,remember,tab:T_PENDING_TAB}));}
+  catch(e){errEl.textContent='이 브라우저가 저장을 막고 있어요 — 시크릿 창이 아닌 창에서 열어 주세요';return;}
+  errEl.textContent='구글 로그인 화면으로 가는 중이에요';
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:T_CLIENT,redirect_uri:T_REDIRECT,response_type:'id_token',scope:'openid email profile',nonce,prompt:'select_account'}));
+}
+// 구글에서 돌아온 주소면 {token,error}를 꺼내고 주소에서 바로 지운다(토큰은 어디에도 남기거나 출력하지 않는다). 아니면 null
+function tTakeReturn(){
+  if(!/^#(.*&)?(id_token|error)=/.test(location.hash))return null;
+  const h=new URLSearchParams(location.hash.slice(1));
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  return {token:h.get('id_token')||'',error:h.get('error')||''};
+}
+async function tFinishSignIn(back){
+  let go=null;
+  try{go=JSON.parse(localStorage.getItem(T_GO_KEY)||'null');localStorage.removeItem(T_GO_KEY);}catch(e){}
+  T_PENDING_TAB=(go&&go.tab)||0;
+  showPw();
+  const errEl=document.getElementById('pwErr'),btn=document.getElementById('pwOK');
+  document.getElementById('pwRemember').checked=!!(go&&go.remember);
+  if(!back.token){errEl.textContent=back.error==='access_denied'?'로그인을 취소했어요':'로그인하지 못했어요. 다시 눌러 주세요 ('+back.error+')';return;}
+  let p={};
+  try{p=JSON.parse(atob(back.token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){}
+  if(!go||!go.nonce||p.nonce!==go.nonce||p.aud!==T_CLIENT){errEl.textContent='로그인이 이어지지 않았어요. 다시 눌러 주세요';return;}
+  errEl.textContent='로그인 확인 중이에요';
   btn.disabled=true;
+  const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000));
   try{
-    const cred=await M.signInWithPopup(auth,new M.GoogleAuthProvider());
-    const ok=await tAdminCheck(cred.user);
+    const {auth,M}=await Promise.race([tAuthLoad(),late()]);
+    await Promise.race([M.setPersistence(auth,go.remember?M.browserLocalPersistence:M.browserSessionPersistence),late()]);
+    const cred=await Promise.race([M.signInWithCredential(auth,M.GoogleAuthProvider.credential(back.token)),late()]);
+    const ok=await Promise.race([tAdminCheck(cred.user),late()]);
     if(ok==='no'||ok==='net'){
-      await M.signOut(auth).catch(()=>{});
+      await M.signOut(auth).catch(()=>{});tSetFlag(null);
       if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return;}
       errEl.innerHTML='이 구글 계정은 선생님으로 등록돼 있지 않아요.<div class="t-auth-note">등록 번호(uid): '+esc(cred.user.uid)+'</div>';
       return;
     }
-    T_USER=cred.user;tSetFlag(remember);
+    T_USER=cred.user;tSetFlag(!!go.remember);
     if(ok==='rules')toast('⚠️ DB 규칙이 아직 바뀌기 전이라 선생님 확인을 건너뛰었어요');
+    errEl.textContent='';
     document.getElementById('pwScreen').style.display='none';
     const n=T_PENDING_TAB;T_PENDING_TAB=0;
     enterTeacher(n||undefined);
@@ -1999,15 +2025,9 @@ function coverGo(){
   swTab('sTnav',S_PANELS,0,sFns);
   window.scrollTo(0,0);
 }
-// 로그인 모듈을 미리 받아 두고 로그인 유지 여부를 맞춘다(버튼을 누르는 순간 바로 구글 창이 뜨게)
-function tPreload(errId,rememberId){
-  tAuthLoad().then(()=>tPrepPersistence(document.getElementById(rememberId).checked))
-    .catch(()=>{document.getElementById(errId).textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
-}
 function coverTeacher(){
   if(isTeacher()){hideCover();enterTeacher();return;}
-  const g=document.getElementById('cvGate');g.classList.toggle('open');
-  if(g.classList.contains('open'))tPreload('cvPwErr','cvRemember');
+  document.getElementById('cvGate').classList.toggle('open');
 }
 function showPw(){
   if(isTeacher()){enterTeacher();return;}
@@ -2015,7 +2035,6 @@ function showPw(){
   hideCover();
   document.getElementById('pwScreen').style.display='flex';
   document.getElementById('pwErr').textContent='';
-  tPreload('pwErr','pwRemember');
 }
 function enterStudent(){
   document.getElementById('sView').style.display='block';
@@ -3363,7 +3382,6 @@ function bindStatic(){
   document.getElementById('btnT').addEventListener('click',showPw);
   // 선생님 구글 로그인 버튼(표지·선생님 모드 화면 공통)과 «로그인 유지» 체크
   document.querySelectorAll('[data-tgoogle]').forEach(b=>b.addEventListener('click',()=>tSignIn(b)));
-  document.querySelectorAll('[data-tremember]').forEach(c=>c.addEventListener('change',()=>tPrepPersistence(c.checked)));
   // 표지
   document.getElementById('cvGo').addEventListener('click',coverGo);
   document.getElementById('cvName').addEventListener('keydown',e=>{if(e.key==='Enter')coverGo();});
@@ -3971,6 +3989,8 @@ window.addEventListener('pageshow',e=>{if(e.persisted)talkCard();});
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
 (async()=>{
   try{localStorage.removeItem('daeyoung_t_ok');}catch(e){} // 예전 비밀번호 «기억하기» 표시(2026-12-01 구글 로그인으로 바꿈)
+  const back=tTakeReturn();
+  if(back){await tFinishSignIn(back);return;} // 구글 로그인 페이지에 다녀온 길
   // 선생님 로그인을 유지한 기기는 저장된 구글 로그인을 되살린 뒤 들어간다(그동안 학생 화면이 번쩍이지 않게 가려 둔다)
   if(tFlag()){const sv=document.getElementById('sView');sv.style.display='none';await tRestore();sv.style.display='block';}
   if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인도, 기억된 학생 이름도 없으면 표지부터
