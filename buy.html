@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<title>물품 요청 · 대영중 학생회</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<!-- 학생회 «물품 요청» (2026-12-29). 임원이 쇼핑몰 링크·개수를 보내고 선생님이 주문 여부를 표시한다. 구조는 docs/features.md «buy.html».
+     ?mock=1 : 이 브라우저 안 가짜 데이터(서버에 안 씀). &as=2 다른 학생, &as=teacher 선생님, &reset=1 처음부터 -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+:root{
+  --space-1:4px;--space-2:8px;--space-3:16px;--space-4:24px;--space-5:32px;--space-6:48px;--space-7:64px;
+  --paper:#f6f6f9;--paper-2:#fff;--line:#e2e2ea;--line-2:#8b8c9d;--muted:#5c5f6b;--ink:#212529;
+  --accent:#5b52e8;--accent-wash:#efedff;
+  --ok:#1f7a33;--ok-wash:#e4f5e8;--bad:#c02626;--bad-wash:#fdeaea;--warn:#8a4b00;--warn-wash:#fff0d6;--info:#125a9c;
+  --r1:6px;--r2:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{color-scheme:light}
+body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background:var(--paper);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent;transition:transform .15s ease-out,background-color .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#app{min-height:100dvh;max-width:720px;margin:0 auto;background:var(--paper-2);display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:2;background:var(--paper-2);display:flex;align-items:center;gap:var(--space-2);min-height:56px;padding:0 var(--space-3);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;white-space:nowrap}
+.top .who{flex:1;font-size:13px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:44px;height:44px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink);text-decoration:none}
+.ic:hover{background:var(--paper)}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.back{margin-left:calc(var(--space-2) * -1)}
+.busy svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+main{padding:var(--space-3);flex:1}
+.how{padding-left:var(--space-4);margin-bottom:var(--space-3)}
+.how li{padding-left:var(--space-1);margin-bottom:var(--space-2)}
+.btn{min-height:48px;padding:0 var(--space-4);border-radius:var(--r2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.go{background:var(--accent);color:#fff}
+.btn.go:hover{background:#4a41d6}
+.btn.line{border:1px solid var(--line-2)}
+.btn.line:hover{background:var(--paper)}
+.btn.wide{width:100%}
+h2{font-size:16px;font-weight:700}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:40px;margin-top:var(--space-4)}
+.sm{min-height:40px;padding:0 var(--space-3);border:1px solid var(--line-2);border-radius:var(--r2);font-size:14px;font-weight:700}
+.sm:hover{background:var(--paper)}
+.sm.sure,.sm.sure:hover{background:var(--bad);border-color:var(--bad);color:#fff}
+.rq{padding:var(--space-3) 0;border-bottom:1px solid var(--line)}
+.meta{display:flex;align-items:center;gap:var(--space-2);font-size:13px;color:var(--muted);min-width:0}
+.meta b{font-size:15px;color:var(--ink);white-space:nowrap}
+.meta time{margin-left:auto;white-space:nowrap}
+.st{font-size:13px;font-weight:700;border-radius:var(--r1);padding:2px var(--space-2);white-space:nowrap} /* 8pt 예외: 글자 높이에 맞춘 2px(talk.html .tag와 같음) */
+.st.wait{background:var(--warn-wash);color:var(--warn)}
+.st.done{background:var(--ok-wash);color:var(--ok)}
+.st.no{background:var(--bad-wash);color:var(--bad)}
+.memo{margin-top:var(--space-2)}
+.its{list-style:none;margin-top:var(--space-2)}
+.its li{display:flex;align-items:center;gap:var(--space-3)}
+.its a{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;color:var(--info);font-weight:500}
+.its span{flex:1}
+.its b{white-space:nowrap}
+.say{margin-top:var(--space-2);color:var(--muted)}
+.say b{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;margin-top:var(--space-2)}
+.seg button{flex:1;min-height:44px;font-size:14px;font-weight:700;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:active{transform:none}
+.seg button:focus-visible{outline-offset:-3px}
+.seg [aria-pressed=true].wait{background:var(--warn-wash);color:var(--warn)}
+.seg [aria-pressed=true].done{background:var(--ok-wash);color:var(--ok)}
+.seg [aria-pressed=true].no{background:var(--bad-wash);color:var(--bad)}
+.ln{display:flex;gap:var(--space-2);margin-top:var(--space-2)}
+.ln .sm{min-height:48px;flex:none}
+input{width:100%;min-width:0;height:48px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--paper-2);padding:0 var(--space-3);font-size:16px}
+input:focus{outline:3px solid #cfcaff;border-color:var(--accent)}
+input::placeholder{color:var(--muted)}
+input[aria-invalid=true]{border-color:var(--bad)}
+fieldset{border:0;border-bottom:1px solid var(--line);padding:0 0 var(--space-4);margin-bottom:var(--space-4);min-width:0}
+.fh{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.fh button{min-height:44px;padding:0 var(--space-2);color:var(--muted);font-size:14px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:var(--space-2)}
+label small{font-weight:400;color:var(--muted);font-size:13px}
+.fd{margin-bottom:var(--space-3)}
+.gap{margin-top:var(--space-4)}
+.msg{font-size:14px;margin-top:var(--space-2);color:var(--bad)}
+.msg:empty{display:none}
+.msg.good{color:var(--ok)}.msg.ask{color:var(--warn)}
+.num{display:flex;gap:var(--space-2);align-items:center}
+.num input{width:88px;text-align:center}
+.num button{width:48px;height:48px;border:1px solid var(--line-2);border-radius:var(--r2);font-size:22px;flex:none}
+.num button:hover{background:var(--paper)}
+.send{margin-top:var(--space-4);padding-bottom:calc(var(--space-4) + env(safe-area-inset-bottom))}
+.tip{font-size:13px;color:var(--muted);margin-top:var(--space-2)}
+.empty{padding:var(--space-6) var(--space-3);text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:var(--space-2)}
+.empty .btn{margin-top:var(--space-4)}
+.offline{background:var(--bad-wash);color:var(--bad);font-size:14px;font-weight:700;padding:var(--space-2) var(--space-3)}
+#toast{position:fixed;left:50%;bottom:var(--space-5);transform:translate(-50%,8px);background:var(--ink);color:#fff;font-size:14px;padding:var(--space-2) var(--space-3);border-radius:var(--r2);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s ease-out;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.mockbar{color:var(--info);font-weight:700}
+@media(min-width:768px){main{padding:var(--space-4)}#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+@media(prefers-reduced-motion:no-preference){
+  .enter .rq,fieldset.new{animation:up .28s ease-out both}
+  @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="ic back" id="back" href="./" aria-label="학생회 앱으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 id="ttl">물품 요청</h1>
+    <span class="who" id="who"></span>
+    <button type="button" class="ic" id="refresh" data-a="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button>
+  </header>
+  <div class="offline" id="offline" role="status" hidden>연결이 끊겨 예전 내용이 보여요. 위 새로고침을 눌러 주세요.</div>
+  <main id="home">
+    <section id="guide" hidden>
+      <ol class="how">
+        <li>쿠팡, G마켓, 11번가에서 필요한 물품을 찾아요.</li>
+        <li>물품 화면에서 «공유하기»를 눌러 링크를 복사해요.</li>
+        <li>링크와 개수를 적어 보내요. 여러 개도 한 번에 돼요.</li>
+        <li>보낸 뒤 선생님께 카톡으로 알려 주세요.</li>
+      </ol>
+      <button type="button" class="btn go wide" data-a="new">물품 요청하기</button>
+      <p class="tip">학생회 예산 안에서 사요.</p>
+    </section>
+    <div id="list"><div class="empty">요청을 불러오고 있어요.</div></div>
+  </main>
+  <main id="formV" hidden>
+    <form id="form" novalidate autocomplete="off">
+      <div id="its"></div>
+      <button type="button" class="btn line wide" data-a="add" id="addBtn">물품 하나 더 넣기</button>
+      <div class="gap"><label for="memo">어디에 쓰나요? <small>안 써도 돼요</small></label><input id="memo" placeholder="예: 신입생 맞이 행사 꾸미기">
+        <p class="tip">전화번호 같은 개인정보는 쓰지 말아 주세요.</p></div>
+      <div class="send"><button class="btn go wide" id="send"></button></div>
+    </form>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+<script src="buy-core.js"></script>
+<script>
+// ── 상수 ── 학생 이름은 이 파일에 두지 않는다(index.html이 남긴 INFO_KEY를 읽는다). 로그인·이름 읽기는 talk.html과 같은 방식
+const DEPTS=['회장단','알림부','행사진행부','홍보기획부','자율질서부'];
+const FB='https://daeyoung-council-default-rtdb.firebaseio.com';
+const FB_API_KEY='AIzaSyCtDfzTbaa_Y-G4n-DuUgcSoNnyo6BcmQo'; // 공개돼도 되는 값(접근 제어는 DB 규칙). index.html과 같게
+const FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+const ME_KEY='daeyoung_me',INFO_KEY='daeyoung_me_info',T_FLAG_KEY='daeyoung_t_google';
+const ST={wait:'기다리는 중',done:'주문했어요',no:'못 사요'};
+const NOW={'.sv':'timestamp'};
+const Q=new URLSearchParams(location.search),MOCK=Q.get('mock')==='1';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let _tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3500);}
+const day=ms=>{const d=new Date(ms||0);return ms?(d.getMonth()+1)+'월 '+d.getDate()+'일':'';};
+
+// ── 저장소: 진짜(Firebase REST)와 가짜(?mock=1) ──
+class DbErr extends Error{constructor(kind){super(kind);this.kind=kind;}} // 'auth'(규칙이 막음) | 'net'
+let ME=null; // {name,dept,uid,teacher}
+const real=(()=>{
+  const RK='fb_anon_refresh'; // index.html·talk.html과 같은 익명 로그인을 이어 쓴다(같은 기기 = 같은 uid)
+  let tok='',exp=0,uid='',pending=null,tUser=null;
+  async function anon(){
+    if(tok&&Date.now()<exp-60000)return tok;
+    if(!pending)pending=(async()=>{
+      try{
+        let rt='',g=null;try{rt=localStorage.getItem(RK)||'';}catch(e){}
+        if(rt){
+          const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+          if(r.ok){const j=await r.json();g={t:j.id_token,r:j.refresh_token,s:+j.expires_in,u:j.user_id};}
+          else if(r.status>=500||r.status===429)return ''; // 잠깐 고장일 때 새 계정을 만들면 전에 보낸 요청을 못 고치게 된다
+        }
+        if(!g){
+          const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+          if(!r.ok)return '';
+          const j=await r.json();g={t:j.idToken,r:j.refreshToken,s:+j.expiresIn,u:j.localId};
+        }
+        tok=g.t;exp=Date.now()+g.s*1000;uid=g.u;try{localStorage.setItem(RK,g.r);}catch(e){}
+        return tok;
+      }catch(e){return '';}finally{pending=null;}
+    })();
+    return pending;
+  }
+  async function call(method,path,body,q){
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+    try{
+      const t=tUser?await tUser.getIdToken():await anon();
+      if(!t)throw new DbErr('net');
+      if(ME&&!ME.teacher)ME.uid=uid;
+      const url=FB+'/'+path+'.json?'+(q?q.replace(/"[^"]*"/g,s=>encodeURIComponent(s))+'&':'')+'auth='+encodeURIComponent(t);
+      const r=await fetch(url,{method,signal:ctl.signal,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+      if(r.status===401||r.status===403)throw new DbErr('auth');
+      if(!r.ok)throw new DbErr('net');
+      return await r.json();
+    }catch(e){throw e instanceof DbErr?e:new DbErr('net');}
+    finally{clearTimeout(tm);}
+  }
+  // 선생님: index.html에서 해 둔 구글 로그인을 되살려 admins/{uid}를 확인한다
+  async function teacher(){
+    const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000));
+    try{
+      const [A,M]=await Promise.race([Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]),late()]);
+      // getAuth()는 폰에서 학교망이 가로채는 firebaseapp.com을 부른다(index.html tAuthLoad 설명, 2026-12-30)
+      const auth=M.initializeAuth(A.initializeApp({apiKey:FB_API_KEY,projectId:'daeyoung-council'}),{persistence:[M.indexedDBLocalPersistence,M.browserLocalPersistence,M.browserSessionPersistence]});
+      await Promise.race([auth.authStateReady(),late()]);
+      const u=auth.currentUser;if(!u)return '';
+      tUser=u;
+      if(await call('GET','admins/'+encodeURIComponent(u.uid))===true)return u.uid;
+    }catch(e){tUser=null;return e.kind==='auth'?'':null;} // null = 인터넷 문제로 확인 못 함
+    tUser=null;return '';
+  }
+  return {get:(p,q)=>call('GET',p,undefined,q),put:(p,b)=>call('PUT',p,b),patch:(p,b)=>call('PATCH',p,b),del:p=>call('DELETE',p),teacher};
+})();
+const mock=(()=>{
+  const K='daeyoung_buy_mock';let fresh=Q.get('reset')==='1';
+  const h=n=>Date.now()-n*3600000;
+  const seed=()=>({
+    m1:{by:'홍보 부장',dept:'홍보기획부',uid:'u-me1',at:h(3),memo:'신입생 맞이 행사 꾸미기',items:[{url:'https://www.coupang.com/vp/products/1',n:2,name:'파스텔 풍선 100개입'},{url:'https://item.gmarket.co.kr/Item?goodscode=2',n:5,name:'투명 테이프'}]},
+    m2:{by:'행사 차장',dept:'행사진행부',uid:'u-me2',at:h(20),items:[{url:'https://www.11st.co.kr/products/3',n:30}]},
+    m3:{by:'홍보 부장',dept:'홍보기획부',uid:'u-me1',at:h(80),st:'done',note:'학생회실 책상에 둘게요.',items:[{url:'https://www.coupang.com/vp/products/4',n:1,name:'색도화지 A4 검정'}]}});
+  const load=()=>{let d=null;if(!fresh)try{d=JSON.parse(localStorage.getItem(K));}catch(e){}fresh=false;return d||seed();};
+  const sv=b=>Object.fromEntries(Object.entries(b).filter(([,v])=>v!=null).map(([k,v])=>[k,v['.sv']?Date.now():v]));
+  // 시험용: window.MOCK_FAIL='net'·'auth'면 실패, 'lost'면 쓰기는 됐는데 답을 못 받은 것처럼
+  const step=async(w,p,fn)=>{
+    await new Promise(r=>setTimeout(r,120));const f=window.MOCK_FAIL,d=load();
+    if(f==='net'||f==='auth')throw new DbErr(f);
+    const r=fn(d,p.split('/')[1]);try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}
+    if(w&&f==='lost')throw new DbErr('net');
+    return r;
+  };
+  const no=()=>{throw new DbErr('auth');};
+  return {get:p=>step(false,p,(d,id)=>id?d[id]||null:d),
+    put:(p,b)=>step(true,p,(d,id)=>{if(d[id])no();d[id]=sv(b);}),
+    patch:(p,b)=>step(true,p,(d,id)=>{if(!d[id]||(!ME.teacher&&d[id].st))no();d[id]=sv({...d[id],...b});}),
+    del:p=>step(true,p,(d,id)=>{if(!ME.teacher&&d[id]&&d[id].st)no();delete d[id];})};
+})();
+const db=MOCK?mock:real;
+
+// ── 상태 ──
+let RS=null,seq=0,busy=false,SURE='',NOTE={},first=true,sig=''; // NOTE: 선생님이 쓰다가 아직 저장 안 한 한마디
+const find=id=>(RS||[]).find(r=>r.id===id);
+const mine=r=>!ME.teacher&&!!r.uid&&r.uid===ME.uid&&r.by===ME.name; // 한 기기를 같이 쓰면 uid가 같아서 이름도 본다
+const why=e=>e.kind==='changed'?' 학생이 방금 고친 요청이에요. 바뀐 내용을 보고 다시 눌러 주세요.':e.kind==='auth'?' 이미 처리됐거나 지워진 요청일 수 있어요.':' 인터넷 연결을 확인하고 다시 눌러 주세요.';
+
+async function load(quiet){
+  const s=++seq;if(!quiet)$('refresh').classList.add('busy');
+  try{
+    const d=await db.get('buy',BUY.QUERY);if(s!==seq)return;
+    RS=BUY.list(d);$('offline').hidden=true;$('guide').hidden=!!ME.teacher;paint();
+  }catch(e){
+    if(s!==seq)return;
+    if(RS){$('offline').hidden=false;return;}
+    $('list').innerHTML=e.kind==='auth'
+      ?'<div class="empty"><b>아직 열리지 않았어요</b>선생님이 열면 여기서 물품을 요청할 수 있어요.<br><button type="button" class="btn line" data-a="refresh">다시 확인하기</button></div>'
+      :'<div class="empty"><b>요청을 불러오지 못했어요</b>인터넷 연결을 확인해 주세요.<br><button type="button" class="btn line" data-a="refresh">다시 불러오기</button></div>';
+  }finally{if(s===seq)$('refresh').classList.remove('busy');}
+}
+async function write(fn,fail){
+  if(busy)return false;busy=true;seq++;let ok=false;
+  try{await fn();ok=true;}catch(e){toast(fail+why(e));}finally{busy=false;}
+  await load(true);return ok;
+}
+
+// ── 목록 ──
+function row(r){
+  const t=ME.teacher,own=mine(r)&&r.st==='wait',id=' data-id="'+esc(r.id)+'"';
+  let h='<article class="rq"><div class="meta"><span class="st '+esc(r.st)+'">'+esc(ST[r.st]||'')+'</span><b>'+esc(r.by)+'</b><span>'+esc(r.dept)+'</span><time>'+day(r.at)+'</time></div>'+
+    (r.editAt?'<p class="tip">'+day(r.editAt)+'에 고친 요청이에요.</p>':'')+(r.memo?'<p class="memo">'+esc(r.memo)+'</p>':'')+
+    '<ul class="its">'+r.items.map(x=>{
+      const s=BUY.shop(x.url),nm=esc(x.name||(s?s+' 물품 보기':'물품 보기'))+(!s?' · 쇼핑몰 확인 필요':x.name?' · '+s:'');
+      return '<li>'+(/^https:\/\//.test(x.url)?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+nm+'</a>':'<span>'+nm+'</span>')+'<b>'+esc(x.n)+'개</b></li>';}).join('')+'</ul>';
+  if(t){
+    h+='<div class="seg" role="group" aria-label="처리 상태">'+Object.keys(ST).map(s=>'<button type="button" class="'+s+'" data-a="st" data-s="'+s+'"'+id+' aria-pressed="'+(r.st===s)+'">'+ST[s]+'</button>').join('')+'</div>'+
+      '<div class="ln"><input data-note="'+esc(r.id)+'" maxlength="200" aria-label="학생에게 한마디" placeholder="학생에게 한마디 (안 써도 돼요)" value="'+esc(NOTE[r.id]??r.note??'')+'"><button type="button" class="sm" data-a="note"'+id+'>한마디 저장</button></div>';
+  }else if(r.note)h+='<p class="say"><b>선생님:</b> '+esc(r.note)+'</p>';
+  const b=[];
+  if(t)b.push('<button type="button" class="sm" data-a="copy"'+id+'>링크·개수 복사</button>');
+  if(own)b.push('<button type="button" class="sm" data-a="edit"'+id+'>고치기</button>');
+  if(own||t)b.push('<button type="button" class="sm'+(SURE===r.id?' sure':'')+'" data-a="del"'+id+'>'+(SURE===r.id?'정말 지우기':'지우기')+'</button>');
+  return h+(b.length?'<div class="acts">'+b.join('')+'</div>':'')+'</article>';
+}
+function paint(){
+  const f=document.activeElement;
+  if(f&&f.dataset&&f.dataset.note)return; // 한마디를 쓰는 중에는 다시 그리지 않는다
+  const s=JSON.stringify([RS,SURE,NOTE]);if(s===sig)return;sig=s;
+  const w=BUY.waiting(RS),d=RS.filter(r=>r.st!=='wait'),fk=f&&f.dataset&&f.dataset.a?JSON.stringify(f.dataset):'';
+  $('list').innerHTML=!RS.length?'<div class="empty"><b>아직 요청이 없어요</b>'+(ME.teacher?'학생이 보내면 여기에 보여요.':'첫 요청을 보내 보세요.')+'</div>':
+    '<div class="sec"><h2>기다리는 요청 '+w.length+'개</h2>'+(ME.teacher&&w.length>1?'<button type="button" class="sm" data-a="copyAll">모두 복사</button>':'')+'</div>'+
+    (w.map(row).join('')||'<p class="tip">기다리는 요청이 없어요.</p>')+
+    (d.length?'<div class="sec"><h2>처리한 요청 '+d.length+'개</h2></div>'+d.map(row).join(''):'');
+  $('list').classList.toggle('enter',first);first=false;
+  if(fk&&!document.contains(f)){const n=[...document.querySelectorAll('[data-a]')].find(x=>JSON.stringify(x.dataset)===fk);if(n)n.focus({preventScroll:true});}
+}
+function copy(rs){
+  const t=BUY.text(rs),ok=()=>toast('링크와 개수를 복사했어요.');
+  const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy');}catch(e){}a.remove();r?ok():toast('복사하지 못했어요. 다시 눌러 주세요.');};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,old);else old();
+}
+
+// ── 양식 ── F: {id(보낼 번호), edit(고치는 중), memo, items:[{url,n,name}]}
+// 쇼핑몰 앱에 다녀오는 사이 화면이 닫혀도 쓰던 것이 남게 기기에 저장한다. 새 요청 초안과 고치던 초안은 따로
+let F=null;
+const blank=()=>({url:'',n:'1',name:''});
+const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+const fKey=id=>'daeyoung_buy_'+(MOCK?'mock_':'')+ME.name+(id?'_'+id:'');
+const keep=()=>{try{localStorage.setItem(fKey(F.edit?F.id:''),JSON.stringify(F));}catch(e){}};
+const drop=f=>{try{localStorage.removeItem(fKey(f.edit?f.id:''));}catch(e){}};
+function saved(id){try{const f=JSON.parse(localStorage.getItem(fKey(id)));return f&&Array.isArray(f.items)&&f.items.length?f:null;}catch(e){return null;}}
+const WARN={empty:'물품 링크를 넣어 주세요.',bad:'링크를 찾지 못했어요. 물품 화면에서 링크를 다시 복사해 주세요.',long:'링크가 너무 길어요. «공유하기»로 복사한 링크를 넣어 주세요.',
+  other:'쿠팡, G마켓, 11번가 물품만 살 수 있어요. 세 곳에서 찾아 주세요.',home:'쇼핑몰 첫 화면 링크예요. 물품 화면에서 링크를 복사해 주세요.',
+  unsure:'쿠팡, G마켓, 11번가 링크인지 확인해 주세요. 맞으면 그대로 보내도 돼요.'};
+function msg(i,force){
+  const x=F.items[i],m=$('m'+i),inp=$('u'+i),typed=inp.value.trim(),c0=BUY.check(x.url),c=c0==='empty'&&typed?'bad':c0,good=c==='ok'||c==='unsure';
+  const show=force||typed;
+  m.className='msg'+(c==='ok'?' good':c==='unsure'?' ask':'');
+  m.textContent=!show?'':c==='ok'?BUY.shop(x.url)+' 링크예요.':WARN[c];
+  inp.setAttribute('aria-invalid',String(!!show&&!good));
+  return good;
+}
+const sendTxt=()=>{$('send').textContent=F.edit?'고친 요청 보내기':'선생님께 요청 보내기';};
+function drawForm(isNew){
+  $('its').innerHTML=F.items.map((x,i)=>'<fieldset'+(isNew===i?' class="new"':'')+'><div class="fh"><h2>물품'+(F.items.length>1?' '+(i+1):'')+'</h2>'+(F.items.length>1?'<button type="button" data-a="rm" data-i="'+i+'" aria-label="물품 '+(i+1)+' 빼기">빼기</button>':'')+'</div>'+
+    '<div class="fd"><label for="u'+i+'">링크</label><input id="u'+i+'" data-f="url" data-i="'+i+'" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="복사한 링크 붙여넣기" aria-describedby="m'+i+'" value="'+esc(x.url)+'"><p class="msg" id="m'+i+'" role="status"></p></div>'+
+    '<div class="fd"><label for="n'+i+'">개수</label><div class="num"><button type="button" data-a="step" data-d="-1" data-i="'+i+'" aria-label="하나 줄이기">−</button><input id="n'+i+'" data-f="n" data-i="'+i+'" inputmode="numeric" maxlength="3" aria-describedby="c'+i+'" value="'+esc(x.n)+'"><button type="button" data-a="step" data-d="1" data-i="'+i+'" aria-label="하나 늘리기">＋</button></div><p class="msg" id="c'+i+'" role="status"></p></div>'+
+    '<div><label for="o'+i+'">이름·색·크기 <small>고를 게 있으면 써 주세요</small></label><input id="o'+i+'" data-f="name" data-i="'+i+'" maxlength="'+BUY.NAME_MAX+'" placeholder="예: 풍선, 파란색" value="'+esc(x.name)+'"></div></fieldset>').join('');
+  F.items.forEach((x,i)=>msg(i));
+  $('addBtn').hidden=F.items.length>=BUY.MAX_ITEMS;
+  $('memo').value=F.memo||'';$('memo').maxLength=BUY.MEMO_MAX;sendTxt();
+}
+function takeUrl(i){ // 붙여넣은 글에서 링크만 남기고, 같이 온 물품 이름은 이름 칸이 비었을 때만 옮긴다
+  const inp=$('u'+i),x=F.items[i],r=BUY.split(inp.value,x.url),auto=!x.name.trim()||x.name===x.auto; // auto: 전 링크에서 저절로 옮겨 온 이름은 링크가 바뀌면 같이 바꾼다
+  if(r.url){
+    inp.value=r.url;
+    if(auto&&(r.rest||r.url!==x.url)){x.name=x.auto=r.rest.slice(0,BUY.NAME_MAX);$('o'+i).value=x.name;}
+  }
+  x.url=r.url;
+  keep();msg(i);
+}
+$('form').addEventListener('input',e=>{
+  if(!F)return;const el=e.target,i=+el.dataset.i;
+  if(el.id==='memo')F.memo=el.value;
+  else if(el.dataset.f==='url'){if(/^insertFrom/.test(e.inputType||''))takeUrl(i);return;}
+  else if(el.dataset.f){F.items[i][el.dataset.f]=el.value;if(el.dataset.f==='n')$('c'+i).textContent='';}
+  keep();
+});
+$('form').addEventListener('change',e=>{if(F&&e.target.dataset.f==='url')takeUrl(+e.target.dataset.i);});
+$('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault();}); // 쓰다가 엔터로 덜 쓴 요청이 가지 않게
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!F)return;
+  const f=F;let bad=null;
+  f.items.forEach((x,i)=>{
+    takeUrl(i);if(!msg(i,true))bad=bad||$('u'+i);
+    const n=BUY.count(x.n);$('c'+i).textContent=n?'':'1부터 '+BUY.MAX_N+'까지 숫자로 써 주세요.';if(!n)bad=bad||$('n'+i);
+  });
+  if(bad){bad.focus();return;}
+  const items=f.items.map(x=>({url:x.url,n:BUY.count(x.n),...(x.name.trim()?{name:x.name.trim()}:{})})),memo=(f.memo||'').trim()||null;
+  const all=[...$('form').elements];all.forEach(x=>x.disabled=true);$('send').textContent='보내는 중이에요';
+  const ok=await write(async()=>{
+    if(f.edit)return db.patch('buy/'+f.id,{items,memo,editAt:NOW});
+    // 답을 못 받고 다시 누르면 같은 번호라 규칙이 막는다 → 같은 내용이면 이미 간 것, 내용이 다르면 앞 요청을 덮지 않고 새 번호로 보낸다
+    const body={by:ME.name,dept:ME.dept,uid:ME.uid,at:NOW,items,memo};
+    try{await db.put('buy/'+f.id,body);}
+    catch(err){
+      const was=err.kind==='auth'?await db.get('buy/'+f.id):null;
+      if(!was)throw err;
+      if(BUY.same(was,body))return;
+      const old=f.id;f.id=newId();try{localStorage.setItem(fKey(''),JSON.stringify(f));}catch(e){f.id=old;throw err;}
+      await db.put('buy/'+f.id,body);
+    }
+  },'요청을 보내지 못했어요. 쓴 내용은 그대로 있어요.');
+  all.forEach(x=>x.disabled=false);
+  if(!ok){if(F===f)sendTxt();return;}
+  drop(f);toast(f.edit?'요청을 고쳤어요.':'요청을 보냈어요. 선생님께 카톡으로 알려 주세요.');
+  if(F===f)goHome();
+});
+
+// ── 화면 이동 ── #new, #edit=번호. 폰 뒤로 가기가 그대로 된다
+const clearHash=()=>history.replaceState(null,'',location.pathname+location.search);
+function goHome(){if(history.state&&history.state.in)history.back();else{clearHash();route();}}
+function open_(h){history.pushState({in:1},'','#'+h);route();}
+function route(){
+  const h=location.hash.slice(1);if(F&&F.edit)drop(F);F=null;SURE=''; // 고치다 뒤로 가면 그만둔 것
+  if(!ME.teacher&&RS){
+    if(h==='new'){
+      F=saved('');const sent=F&&find(F.id); // 답을 못 받았지만 실제로는 간 요청의 초안이면 새로 시작한다
+      if(sent){if(BUY.same(sent,F)){drop(F);F=null;}else F.id=newId();}
+      F=F||{id:newId(),memo:'',items:[blank()]};
+    }
+    else if(h.startsWith('edit=')){
+      const r=find(h.slice(5));
+      if(r&&mine(r)&&r.st==='wait')F=saved(r.id)||{id:r.id,edit:true,memo:r.memo||'',items:r.items.map(x=>({url:x.url,n:String(x.n),name:x.name||''}))};
+    }
+  }
+  if(h&&!F&&RS)clearHash();
+  $('home').hidden=!!F;$('formV').hidden=!F;$('refresh').hidden=!!F;
+  $('ttl').textContent=F?(F.edit?'요청 고치기':'물품 요청하기'):'물품 요청';
+  $('back').setAttribute('aria-label',F?'요청 목록으로':'학생회 앱으로');
+  if(F)drawForm();else if(RS)paint();
+  scrollTo(0,0);
+}
+window.addEventListener('popstate',()=>{if(ME)route();});
+$('back').addEventListener('click',e=>{if(F){e.preventDefault();if(!busy)goHome();}});
+
+// ── 누르기 ──
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.note;if(k)NOTE[k]=e.target.value;});
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el||!ME)return;
+  const a=el.dataset.a,i=+el.dataset.i,f=document.activeElement;
+  if(f&&f.dataset&&f.dataset.note)f.blur(); // 아이폰은 단추를 눌러도 입력칸에 커서가 남아 화면이 안 바뀐다
+  if(a!=='del'&&SURE){SURE='';if(RS&&!F)paint();}
+  if(a==='refresh')return load();
+  if(a==='new')return open_('new');
+  if(a==='edit')return open_('edit='+el.dataset.id);
+  if(a==='copyAll')return copy(BUY.waiting(RS));
+  if(F){
+    if(a==='add'){F.items.push(blank());keep();drawForm(F.items.length-1);$('u'+(F.items.length-1)).focus();}
+    if(a==='rm'){F.items.splice(i,1);keep();drawForm();$('u'+Math.min(i,F.items.length-1)).focus();}
+    if(a==='step'){const x=F.items[i];x.n=String(Math.min(BUY.MAX_N,Math.max(1,BUY.count(x.n)+Number(el.dataset.d))));$('n'+i).value=x.n;$('c'+i).textContent='';keep();}
+    return;
+  }
+  const r=find(el.dataset.id);if(!r||busy)return;
+  if(a==='copy')return copy([r]);
+  if(a==='st'||a==='note'){
+    if(!ME.teacher)return;
+    const st=a==='st'?el.dataset.s:r.st,note=(NOTE[r.id]??r.note??'').trim();
+    const ok=await write(async()=>{
+      const now=await db.get('buy/'+r.id); // 화면을 연 사이 학생이 고쳤으면 멈추고 새 내용을 보인다
+      if(!now)throw new DbErr('auth');
+      if(!BUY.same(now,r))throw new DbErr('changed');
+      await db.patch('buy/'+r.id,{st:st==='wait'?null:st,note:note||null});
+    },'저장하지 못했어요.');
+    if(ok){delete NOTE[r.id];paint();toast(a==='note'?'한마디를 저장했어요.':'«'+ST[st]+'»로 바꿨어요.');}
+    return;
+  }
+  if(a==='del'){
+    if(SURE!==r.id){SURE=r.id;paint();return;}
+    SURE='';
+    if(await write(()=>db.del('buy/'+r.id),'요청을 지우지 못했어요.'))toast('요청을 지웠어요.');
+    paint();
+  }
+});
+
+// ── 시작 ──
+async function who(){
+  if(MOCK){const as=Q.get('as');return as==='teacher'?{name:'선생님',dept:'선생님',uid:'u-t',teacher:true}:as==='2'?{name:'행사 차장',dept:'행사진행부',uid:'u-me2'}:{name:'홍보 부장',dept:'홍보기획부',uid:'u-me1'};}
+  let flag=false,me='',info=null;
+  try{flag=localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';me=localStorage.getItem(ME_KEY)||'';info=JSON.parse(localStorage.getItem(INFO_KEY));}catch(e){}
+  if(flag){const uid=await real.teacher();if(uid===null)return 'net';if(uid)return {name:'선생님',dept:'선생님',uid,teacher:true};}
+  return me&&info&&info.name===me&&DEPTS.includes(info.dept)?{name:me,dept:info.dept,uid:''}:null;
+}
+(async()=>{
+  const m=await who();
+  if(!m||m==='net'){
+    $('refresh').hidden=true;
+    $('list').innerHTML=m?'<div class="empty"><b>선생님 로그인을 확인하지 못했어요</b>인터넷 연결을 확인하고 다시 열어 주세요.<br><button type="button" class="btn go" onclick="location.reload()">다시 확인하기</button></div>'
+      :'<div class="empty"><b>이름을 먼저 골라 주세요</b>학생회 앱 첫 화면에서 이름을 고르고 다시 들어오면 돼요.<br><a class="btn go" href="./">학생회 앱으로 가기</a></div>';
+    return;
+  }
+  ME=m;
+  $('who').innerHTML=(MOCK?'<span class="mockbar">시험판 · </span>':'')+esc(ME.name)+(ME.teacher?'':' · '+esc(ME.dept));
+  await load();route();
+  const again=()=>{if(!document.hidden&&!busy&&!F)load(true);};
+  setInterval(again,60000);document.addEventListener('visibilitychange',again);window.addEventListener('online',again);
+})();
+</script>
+</body>
+</html>

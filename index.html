@@ -458,7 +458,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .rc-tx small{font-size:12px;color:var(--text3)}
 .rc-go{font-size:22px;color:var(--accent);font-weight:700}
 .rc-n{background:var(--danger);color:#fff;font-size:13px;font-weight:700;min-width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-2)}
-.rc-n[hidden]{display:none}
+#talkCard[hidden],#buyCard[hidden],#buyTCard[hidden],.rc-n[hidden]{display:none}
 .my-strip{display:flex;gap:var(--space-2);margin-bottom:var(--space-3)}
 /* 2026-12-22: 숫자 3칸(.my-strip .ms)은 새 학생 화면에서 안 쓴다. 모달 시트(.ms)와 이름이 겹쳐 모달 안 <b>·<span>까지 바꾸던 것을 .my-strip 안으로 좁힘 */
 .my-strip .ms{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--space-2) var(--space-1);text-align:center;box-shadow:var(--sh)}
@@ -962,8 +962,8 @@ body.tk-on #talkPane{flex:1;min-height:0}
   <!-- 더보기 탭(2026-12-22): 예전 머리·맨 아래에 흩어져 있던 단추를 한 곳에. id(btnT·sChName·installWrap·btnInstall)는 그대로 -->
   <div class="tp" id="sP5">
     <div class="more-list">
-      <!-- 2027 학생회장 선거 선관위 회의 결정(election.html, 선관위용). 선거 끝나면(2027. 1.) 지우기. 카드 내용은 그대로, 자리만 «더보기»로(2026-12-22) -->
-      <a class="report-card" href="election.html" style="text-decoration:none"><span class="rc-ic">🗳️</span><span class="rc-tx"><b>2027 학생회장 선거 · 선관위</b><small>선관위 회의 결정 모음</small></span><span class="rc-go">›</span></a>
+      <!-- 물품 요청(buy.html, 2026-12-29). DB 규칙에 buy가 게시되기 전이면 안 보인다(buyCard) -->
+      <a class="report-card" id="buyCard" href="buy.html" style="text-decoration:none" hidden><span class="rc-ic" aria-hidden="true">🛒</span><span class="rc-tx"><b>물품 요청</b><small id="buySub"></small></span><span class="rc-go" aria-hidden="true">›</span></a>
       <button type="button" class="more-row" data-action="acct"><span class="mr-ic">🔑</span><span class="mr-tx"><b>학생회 공용 계정</b><small>구글 시트로 열려요</small></span><span class="mr-go">›</span></button>
       <button type="button" class="more-row" data-action="bulkSelf"><span class="mr-ic">☑</span><span class="mr-tx"><b>내 업무 여러 개 넘기기</b><small>골라서 다른 사람에게 한 번에</small></span><span class="mr-go">›</span></button>
       <a class="more-row" href="https://docs.google.com/document/d/184Tscu9FSgxyeuxSgPnjnkRiOwjqS60pak2y8cuw9cQ/edit" target="_blank" rel="noopener"><span class="mr-ic">📝</span><span class="mr-tx"><b>회의록</b><small>구글 문서 새 창</small></span><span class="mr-go">↗</span></a>
@@ -992,6 +992,8 @@ body.tk-on #talkPane{flex:1;min-height:0}
     <button type="button" class="ti" data-tab="3">✅ 출석</button>
   </div>
   <div class="tp active" id="tP0">
+    <!-- 기다리는 물품 요청이 있을 때만 보인다(buyCard). 새 창으로 열지 않는 까닭은 주소 모음의 소통 줄과 같다 -->
+    <a class="report-card" id="buyTCard" href="buy.html" style="text-decoration:none" hidden><span class="rc-ic" aria-hidden="true">🛒</span><span class="rc-tx"><b>물품 요청</b><small>학생이 기다리는 요청</small></span><span class="rc-n" id="buyTN"></span><span class="rc-go" aria-hidden="true">›</span></a>
     <div id="todoWrap">
       <div class="stl todo-hd">🎯 처리할 것 <span id="todoN" class="todo-n"></span></div>
       <div id="todoArea"></div>
@@ -1066,13 +1068,18 @@ body.tk-on #talkPane{flex:1;min-height:0}
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📱</span><a class="lk-tx" href="./" target="_blank" rel="noopener"><b>학생회 앱</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/" aria-label="학생회 앱 주소 복사">복사</button></div>
       <!-- 새 창으로 열지 않는다: «이 창에서만» 로그인한 선생님이면 새 창에서 로그인이 풀려 가리기·지우기를 못 한다 -->
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">💬</span><a class="lk-tx" href="talk.html"><b>소통(부서 글·요청)</b><small>임원 모두 · 선생님은 글 가리기</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/talk.html" aria-label="소통 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🛒</span><a class="lk-tx" href="buy.html"><b>물품 요청</b><small>임원 모두 · 선생님은 주문 표시</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/buy.html" aria-label="물품 요청 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🗳️</span><a class="lk-tx" href="election.html" target="_blank" rel="noopener"><b>선관위 회의 결정(선거)</b><small>선관위원</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/election.html" aria-label="선관위 회의 결정 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🙋</span><a class="lk-tx" href="candidate.html" target="_blank" rel="noopener"><b>학생회장 후보 안내</b><small>후보(주소·QR로)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/candidate.html" aria-label="학생회장 후보 안내 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📝</span><a class="lk-tx" href="apply.html" target="_blank" rel="noopener"><b>2027 임원 신청서</b><small>지원 학생 · 공고 때 «신청 열기»</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/apply.html" aria-label="2027 임원 신청서 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">📜</span><a class="lk-tx" href="rules.html" target="_blank" rel="noopener"><b>학생회 규정집</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/rules.html" aria-label="학생회 규정집 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🚂</span><a class="lk-tx" href="memory.html" target="_blank" rel="noopener"><b>나의 2026 노선도(추억 설문)</b><small>임원 모두</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/memory.html" aria-label="나의 2026 노선도 주소 복사">복사</button></div>
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">💸</span><a class="lk-tx" href="pay.html" target="_blank" rel="noopener"><b>부스 송금(토스·계좌 복사)</b><small>부스 손님(QR로)</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/pay.html" aria-label="부스 송금(토스·계좌 복사) 주소 복사">복사</button></div>
       <div class="lk-g">담당 학생 주소(비밀번호)</div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🍬</span><a class="lk-tx" href="sangjeom.html" target="_blank" rel="noopener"><b>상점 교환소</b><small>상점 담당 학생</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html" aria-label="상점 교환소 주소 복사">복사</button></div>
       <div class="lk-g">선생님 전용 주소</div>
+      <!-- 새 창으로 열지 않는다(소통과 같은 까닭) -->
+      <div class="lk-row"><span class="lk-ic" aria-hidden="true">🔔</span><a class="lk-tx" href="call.html"><b>학생회 호출판</b><small>쉬는 시간에 교실 화면으로 임원 부르기</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/call.html" aria-label="학생회 호출판 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧑‍🏫</span><a class="lk-tx" href="teacher.html" target="_blank" rel="noopener"><b>학생회장 선거 담임 안내</b><small>담임 선생님(메신저로) · teacher.html</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/teacher.html" aria-label="학생회장 선거 담임 안내 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">🧾</span><a class="lk-tx" href="sangjeom.html?pos" target="_blank" rel="noopener"><b>상점 선생님 계산대</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?pos" aria-label="상점 선생님 계산대 주소 복사">복사</button></div>
       <div class="lk-row"><span class="lk-ic" aria-hidden="true">⚙️</span><a class="lk-tx" href="sangjeom.html?teacher=1" target="_blank" rel="noopener"><b>상점 관리(열기·잠금·기록)</b><small>관리 비밀번호</small></a><button type="button" class="lk-copy" data-action="copyLink" data-url="https://hyonnie-t.github.io/daeyoung-council/sangjeom.html?teacher=1" aria-label="상점 관리(열기·잠금·기록) 주소 복사">복사</button></div>
@@ -1303,6 +1310,7 @@ body.tk-on #talkPane{flex:1;min-height:0}
 
 <div id="toast"></div>
 <script src="talk-core.js"></script>
+<script src="buy-core.js"></script>
 <script>
 // ── 상수 ──
 const MEMBERS=[
@@ -1669,6 +1677,7 @@ function saveMe(n){try{if(n)localStorage.setItem(ME_KEY,n);else localStorage.rem
 const INFO_KEY='daeyoung_me_info'; // talk.html이 읽는 {name,dept} — 학생 명단을 이 파일 한 곳에만 두려고
 let _talkNo=0;
 async function talkCard(){
+  buyCard();
   const name=loadMe(),no=++_talkNo;
   try{if(name)localStorage.setItem(INFO_KEY,JSON.stringify({name,dept:gd(name)}));else localStorage.removeItem(INFO_KEY);}catch(e){}
   if(!name){talkBadge(0);return;}
@@ -1716,6 +1725,22 @@ window.addEventListener('message',e=>{ // 끼운 talk.html이 알려 주는 것:
   if(typeof e.data.n==='number'){_talkNo++;talkBadge(e.data.n);}
   if(e.data.view!==_tkView){_tkView=e.data.view;talkLay();}
 });
+
+// ── 물품 요청 카드(buy.html, 2026-12-29) ── 학생은 늘, 선생님은 기다리는 요청이 있을 때만. 못 읽으면 숨긴다. talkCard와 같은 때에 다시 센다
+let _buyNo=0;
+async function buyCard(){
+  const s=document.getElementById('buyCard'),t=document.getElementById('buyTCard'),name=loadMe(),no=++_buyNo;
+  try{
+    const r=await fetch(FB+'/buy.json?'+BUY.QUERY.replace(/"[^"]*"/g,x=>encodeURIComponent(x)));
+    if(!r.ok)throw new Error(r.status);
+    const w=BUY.waiting(BUY.list(await r.json()));
+    if(no!==_buyNo)return;
+    const my=w.filter(x=>x.by===name).length;
+    document.getElementById('buySub').textContent=my?'내 요청 '+my+'개 기다리는 중':'필요한 물품 링크와 개수 보내기';
+    document.getElementById('buyTN').textContent=w.length;
+    s.hidden=!name;t.hidden=!w.length;
+  }catch(e){if(no===_buyNo)s.hidden=t.hidden=true;}
+}
 
 // ── 로컬 저장 ──
 function saveLocal(){localStorage.setItem(SK,JSON.stringify(tasks));}
@@ -1936,8 +1961,10 @@ let T_AUTH=null,T_AUTH_P=null;
 function tAuthLoad(){
   if(T_AUTH)return Promise.resolve(T_AUTH);
   if(!T_AUTH_P)T_AUTH_P=Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js')]).then(([A,M])=>{
-    const app=A.initializeApp({apiKey:FB_API_KEY,authDomain:'daeyoung-council.firebaseapp.com',projectId:'daeyoung-council'});
-    T_AUTH={auth:M.getAuth(app),M};return T_AUTH;
+    // getAuth()를 쓰지 않는다: 폰·사파리에서 시작할 때 firebaseapp.com을 먼저 불러 기다리는데, 학교망 보안장비가 그 주소를 가로챈다(2026-12-30).
+    // 소통·물품 요청·호출판도 같은 줄을 쓴다. 저장 방식 순서는 getAuth()와 같게 둬야 전에 해 둔 로그인이 이어진다
+    const auth=M.initializeAuth(A.initializeApp({apiKey:FB_API_KEY,projectId:'daeyoung-council'}),{persistence:[M.indexedDBLocalPersistence,M.browserLocalPersistence,M.browserSessionPersistence]});
+    T_AUTH={auth,M};return T_AUTH;
   }).catch(e=>{T_AUTH_P=null;throw e;});
   return T_AUTH_P;
 }
@@ -1945,8 +1972,6 @@ function isTeacher(){return !!T_USER;}
 function tFlag(){try{return localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';}catch(e){return false;}}
 // remember: true=로그인 유지, false=이 창에서만, null=지우기
 function tSetFlag(remember){try{localStorage.removeItem(T_FLAG_KEY);sessionStorage.removeItem(T_FLAG_KEY);if(remember===true)localStorage.setItem(T_FLAG_KEY,'1');else if(remember===false)sessionStorage.setItem(T_FLAG_KEY,'1');}catch(e){}}
-// 로그인 유지 여부는 로그인 창을 띄우기 전에 미리 정해 둔다(버튼을 누른 뒤 기다리는 일이 있으면 아이폰 사파리가 팝업을 막는다)
-function tPrepPersistence(remember){if(!T_AUTH)return;const {auth,M}=T_AUTH;M.setPersistence(auth,remember?M.browserLocalPersistence:M.browserSessionPersistence).catch(()=>{});}
 // admins/{uid} 확인 → 'yes' | 'no' | 'rules'(DB 규칙이 아직 바뀌기 전이라 admins를 못 읽음) | 'net'
 async function tAdminCheck(user){
   try{
@@ -1959,40 +1984,76 @@ async function tAdminCheck(user){
 }
 function tAuthErrMsg(e){
   const c=(e&&e.code)||'';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '로그인 창이 닫혔어요. 다시 눌러 주세요';
-  if(c==='auth/popup-blocked')return '팝업이 막혔어요 — 이 사이트 팝업을 허용하고 다시 눌러 주세요';
-  if(c==='auth/unauthorized-domain')return '이 주소는 아직 로그인 허용 목록에 없어요(Firebase 콘솔 › Authentication › 승인된 도메인)';
   if(c==='auth/operation-not-allowed'||c==='auth/configuration-not-found')return 'Firebase 콘솔에서 구글 로그인이 아직 꺼져 있어요';
-  if(c==='auth/network-request-failed')return '인터넷 연결을 확인해 주세요';
-  return '로그인하지 못했어요'+(c?' ('+c+')':'');
+  if(c==='auth/network-request-failed'||(e&&e.message==='timeout'))return '로그인을 끝내지 못했어요 — 인터넷 연결을 확인하고 다시 눌러 주세요';
+  return '로그인하지 못했어요. 다시 눌러 주세요'+(c?' ('+c+')':'');
 }
-async function tSignIn(btn){
+// 로그인은 팝업 대신 구글 로그인 페이지로 갔다가 주소 뒤 #id_token으로 돌아온다(2026-12-30, 효니 «데이터로 들어가니까 된다» — 책장 앱 js/fb.js와 같은 방식).
+// 팝업은 firebaseapp.com을 거쳐서 학교망에서 끝나지 않을 수 있다. T_REDIRECT는 구글 콘솔 «승인된 리디렉션 URI»에 글자 그대로 등록돼 있어야 한다.
+const T_CLIENT='516600067772-rsa5r8d50tmqdlput5uerfsbd3ouoabu.apps.googleusercontent.com'; // 공개 값(파이어베이스 웹 클라이언트)
+const T_REDIRECT='https://hyonnie-t.github.io/daeyoung-council/';
+const T_GO_KEY='daeyoung_t_go'; // 구글에 다녀오는 동안만 두는 {nonce,remember,tab}
+function tSignIn(btn){
   const box=btn.closest('#cvGate,.pw-box');
   const errEl=box.querySelector('[data-terr]');
   const remember=box.querySelector('[data-tremember]').checked;
   errEl.textContent='';
-  if(!T_AUTH){
-    errEl.textContent='로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요';
-    tAuthLoad().then(()=>{errEl.textContent='';tPrepPersistence(remember);}).catch(()=>{errEl.textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
-    return;
-  }
-  const {auth,M}=T_AUTH;
+  if(!T_REDIRECT.startsWith(location.origin+'/')){errEl.textContent='선생님 로그인은 배포된 주소에서만 돼요';return;}
+  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  try{localStorage.setItem(T_GO_KEY,JSON.stringify({nonce,remember,tab:T_PENDING_TAB}));}
+  catch(e){errEl.textContent='이 브라우저가 저장을 막고 있어요 — 시크릿 창이 아닌 창에서 열어 주세요';return;}
+  errEl.textContent='구글 로그인 화면으로 가는 중이에요';
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:T_CLIENT,redirect_uri:T_REDIRECT,response_type:'id_token',scope:'openid email profile',nonce,prompt:'select_account'}));
+}
+// 구글에서 돌아온 주소면 {token,error}를 꺼내고 주소에서 바로 지운다(토큰은 어디에도 남기거나 출력하지 않는다). 아니면 null
+function tTakeReturn(){
+  if(!/^#(.*&)?(id_token|error)=/.test(location.hash))return null;
+  const h=new URLSearchParams(location.hash.slice(1));
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  return {token:h.get('id_token')||'',error:h.get('error')||''};
+}
+// 로그인을 끝냈으면 true. 아니면 로그인 화면에 이유를 남긴다
+async function tFinishSignIn(back){
+  let go=null;
+  try{go=JSON.parse(localStorage.getItem(T_GO_KEY)||'null');localStorage.removeItem(T_GO_KEY);}catch(e){}
+  T_PENDING_TAB=(go&&go.tab)||0;
+  showPw();
+  const errEl=document.getElementById('pwErr'),btn=document.getElementById('pwOK');
+  document.getElementById('pwRemember').checked=!!(go&&go.remember);
+  if(!back.token){errEl.textContent=back.error==='access_denied'?'로그인을 취소했어요':'로그인하지 못했어요. 다시 눌러 주세요 ('+back.error+')';return false;}
+  let p={};
+  try{p=JSON.parse(atob(back.token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){}
+  if(!go||!go.nonce||p.nonce!==go.nonce||p.aud!==T_CLIENT){errEl.textContent='로그인이 이어지지 않았어요. 다시 눌러 주세요';return false;}
+  errEl.textContent='로그인 확인 중이에요';
   btn.disabled=true;
+  const late=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000));
+  let signing=false,gaveUp=false; // 실패했다고 알린 뒤 늦게 끝난 로그인이 기기에 남지 않게 한다
   try{
-    const cred=await M.signInWithPopup(auth,new M.GoogleAuthProvider());
-    const ok=await tAdminCheck(cred.user);
+    const {auth,M}=await Promise.race([tAuthLoad(),late()]);
+    await Promise.race([M.setPersistence(auth,go.remember?M.browserLocalPersistence:M.browserSessionPersistence),late()]);
+    signing=true;
+    const going=M.signInWithCredential(auth,M.GoogleAuthProvider.credential(back.token));
+    going.then(()=>{if(gaveUp)M.signOut(auth).catch(()=>{});},()=>{});
+    const cred=await Promise.race([going,late()]);
+    const ok=await Promise.race([tAdminCheck(cred.user),late()]);
     if(ok==='no'||ok==='net'){
-      await M.signOut(auth).catch(()=>{});
-      if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return;}
+      await M.signOut(auth).catch(()=>{});tSetFlag(null);
+      if(ok==='net'){errEl.textContent='선생님 확인에 실패했어요 — 인터넷 연결을 확인해 주세요';return false;}
       errEl.innerHTML='이 구글 계정은 선생님으로 등록돼 있지 않아요.<div class="t-auth-note">등록 번호(uid): '+esc(cred.user.uid)+'</div>';
-      return;
+      return false;
     }
-    T_USER=cred.user;tSetFlag(remember);
+    T_USER=cred.user;tSetFlag(!!go.remember);
     if(ok==='rules')toast('⚠️ DB 규칙이 아직 바뀌기 전이라 선생님 확인을 건너뛰었어요');
+    errEl.textContent='';
     document.getElementById('pwScreen').style.display='none';
     const n=T_PENDING_TAB;T_PENDING_TAB=0;
     enterTeacher(n||undefined);
-  }catch(e){errEl.textContent=tAuthErrMsg(e);}
+    return true;
+  }catch(e){
+    errEl.textContent=tAuthErrMsg(e);
+    if(signing){gaveUp=true;tSetFlag(null);T_AUTH.M.signOut(T_AUTH.auth).catch(()=>{});}
+    return false;
+  }
   finally{btn.disabled=false;}
 }
 // 로그인 유지한 기기: 시작할 때 저장된 로그인을 되살리고 선생님인지 다시 확인한다
@@ -2066,15 +2127,9 @@ function coverGo(){
   swTab('sTnav',S_PANELS,0,sFns);
   window.scrollTo(0,0);
 }
-// 로그인 모듈을 미리 받아 두고 로그인 유지 여부를 맞춘다(버튼을 누르는 순간 바로 구글 창이 뜨게)
-function tPreload(errId,rememberId){
-  tAuthLoad().then(()=>tPrepPersistence(document.getElementById(rememberId).checked))
-    .catch(()=>{document.getElementById(errId).textContent='로그인 도구를 못 불러왔어요 — 인터넷 연결을 확인해 주세요';});
-}
 function coverTeacher(){
   if(isTeacher()){hideCover();enterTeacher();return;}
-  const g=document.getElementById('cvGate');g.classList.toggle('open');
-  if(g.classList.contains('open'))tPreload('cvPwErr','cvRemember');
+  document.getElementById('cvGate').classList.toggle('open');
 }
 function showPw(){
   if(isTeacher()){enterTeacher();return;}
@@ -2082,7 +2137,6 @@ function showPw(){
   hideCover();
   document.getElementById('pwScreen').style.display='flex';
   document.getElementById('pwErr').textContent='';
-  tPreload('pwErr','pwRemember');
 }
 function enterStudent(){
   document.getElementById('sView').style.display='block';
@@ -3410,7 +3464,6 @@ function bindStatic(){
   document.getElementById('btnT').addEventListener('click',showPw);
   // 선생님 구글 로그인 버튼(표지·선생님 모드 화면 공통)과 «로그인 유지» 체크
   document.querySelectorAll('[data-tgoogle]').forEach(b=>b.addEventListener('click',()=>tSignIn(b)));
-  document.querySelectorAll('[data-tremember]').forEach(c=>c.addEventListener('change',()=>tPrepPersistence(c.checked)));
   // 표지
   document.getElementById('cvGo').addEventListener('click',coverGo);
   document.getElementById('cvName').addEventListener('keydown',e=>{if(e.key==='Enter')coverGo();});
@@ -4020,10 +4073,15 @@ fillAllSels();
 buildCWList('');
 bindStatic();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)talkCard();}); // 소통에 다녀오거나 앱을 다시 열면 안 읽은 수를 다시
-window.addEventListener('pageshow',e=>{if(e.persisted)talkCard();});
+window.addEventListener('pageshow',e=>{if(!e.persisted)return;talkCard();document.querySelectorAll('[data-terr]').forEach(x=>{x.textContent='';});}); // 구글 화면에서 뒤로 오면 «가는 중» 문구도 지운다
 enterStudent(); // 학생 화면 준비(이름 기억 등)는 늘 해 둔다 — 선생님 화면에서 ←로 나갈 때 쓰인다
 (async()=>{
   try{localStorage.removeItem('daeyoung_t_ok');}catch(e){} // 예전 비밀번호 «기억하기» 표시(2026-12-01 구글 로그인으로 바꿈)
+  const back=tTakeReturn();
+  if(back){ // 구글 로그인 페이지에 다녀온 길
+    if(await tFinishSignIn(back)||!tFlag())return;
+    document.getElementById('pwScreen').style.display='none';T_PENDING_TAB=0; // 전에 해 둔 로그인이 있으면(뒤로 가기로 구글에 다녀옴 등) 아래에서 그걸로 이어 간다
+  }
   // 선생님 로그인을 유지한 기기는 저장된 구글 로그인을 되살린 뒤 들어간다(그동안 학생 화면이 번쩍이지 않게 가려 둔다)
   if(tFlag()){const sv=document.getElementById('sView');sv.style.display='none';await tRestore();sv.style.display='block';}
   if(!tBootEntry()&&!loadMe())showCover(); // 선생님 로그인도, 기억된 학생 이름도 없으면 표지부터
