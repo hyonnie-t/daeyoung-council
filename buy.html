@@ -454,7 +454,8 @@ async function who(){
   if(MOCK){const as=Q.get('as');return as==='teacher'?{name:'선생님',dept:'선생님',uid:'u-t',teacher:true}:as==='2'?{name:'행사 차장',dept:'행사진행부',uid:'u-me2'}:{name:'홍보 부장',dept:'홍보기획부',uid:'u-me1'};}
   let flag=false,me='',info=null;
   try{flag=localStorage.getItem(T_FLAG_KEY)==='1'||sessionStorage.getItem(T_FLAG_KEY)==='1';me=localStorage.getItem(ME_KEY)||'';info=JSON.parse(localStorage.getItem(INFO_KEY));}catch(e){}
-  if(flag){const uid=await real.teacher();if(uid===null)return 'net';if(uid)return {name:'선생님',dept:'선생님',uid,teacher:true};}
+  if(flag&&!Q.has('stu')){const uid=await real.teacher(); // ?stu=1: 학생 화면에서 들어옴 → 선생님 로그인이 남아 있어도 학생용(2027-01-02)
+   if(uid===null)return 'net';if(uid)return {name:'선생님',dept:'선생님',uid,teacher:true};}
   return me&&info&&info.name===me&&DEPTS.includes(info.dept)?{name:me,dept:info.dept,uid:''}:null;
 }
 (async()=>{
