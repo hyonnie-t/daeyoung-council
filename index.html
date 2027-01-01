@@ -487,7 +487,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
   /* 폰·태블릿: 내 업무를 위로, 일정표·미배정은 아래로 */
   #sP0.active{display:flex;flex-direction:column}
   .s0-side,.s0-main{display:contents}
-  #noticeBox{order:0}#s0NameWrap{order:1}#myArea{order:2}#unNotice{order:3}#schedFold{order:4}
+  #noticeBox{order:0}#ckCard{order:1}#s0NameWrap{order:2}#myArea{order:3}#unNotice{order:4}#schedFold{order:5}
   #reportCard{order:0} /* 결과보고서는 폰에서도 공지 바로 아래(위쪽)에 */
 }
 .seg{display:flex;gap:var(--space-1);background:var(--surface2);border-radius:12px;padding:var(--space-1);margin:0 auto var(--space-3);max-width:560px}
@@ -684,7 +684,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .hd-dot[hidden]{display:none}
 .ah h2 small.hbadge{margin-left:var(--space-1);font-weight:500}
 /* 학생 아래 메뉴: 할 일·달력·(＋)·부서·더보기 — 엄지 닿는 아래, 홈 화면 앱의 아래 여백(safe-area)까지 */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:flex-end;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.05);padding:0 var(--space-1) env(safe-area-inset-bottom)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:flex-end;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.05);padding:var(--space-1) var(--space-1) calc(env(safe-area-inset-bottom) + var(--space-3))}
 .bnav .ti{flex:1;min-width:0;min-height:56px;border-bottom:none;font-size:12px;padding:var(--space-1) 0}
 .bnav .ti.active{border-bottom:none;color:var(--accent)}
 .bnav .ti .tn{font-size:18px}
@@ -692,8 +692,7 @@ details.un-notice[open]>summary{margin-bottom:var(--space-2)}
 .bplus span{width:52px;height:52px;margin-top:-16px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:52px;text-align:center;box-shadow:0 4px 12px rgba(91,82,232,.4);transition:transform .12s ease-out}
 .bplus b{font-size:12px;color:var(--accent)}
 .bplus:active span{transform:scale(.92)}
-#sView{padding-bottom:calc(80px + env(safe-area-inset-bottom))} /* 아래 메뉴(56px)+＋가 위로 나온 만큼 가리지 않게 */
-#sView .s0-side{display:none}
+#sView{padding-bottom:calc(104px + env(safe-area-inset-bottom))} /* 아래 메뉴(56px)+＋가 위로 나온 만큼 가리지 않게 */
 /* 소통 탭(2026-12-25, 효니 고른 «안 1»): 위 «글 / 부서 현황» 전환 + talk.html을 끼운 칸. 글을 볼 때(tk-on)는 머리와 아래 메뉴 사이를 꽉 채우고,
    폰에서 방·글·쓰기로 들어가면(tk-full) 머리·아래 메뉴를 숨겨 ＋와 «글 쓰기»가 겹치지 않게 한다. 배치는 talkLay */
 .bnav .tn{position:relative}
@@ -919,8 +918,6 @@ body.tk-on #talkPane{flex:1;min-height:0}
   <div class="ah">
     <h2 id="sHdr">학생 모드</h2>
     <span class="hbadge" id="sBadge"></span>
-    <button type="button" class="hd-chip" id="ckChip" data-action="ckOpen" style="display:none" aria-label="오늘의 출석">📌 <span id="ckChipN">출석</span><i class="hd-dot" id="ckChipDot" hidden></i></button>
-    <button type="button" class="hd-ic" id="ntcBtn" data-action="ntcOpen" style="display:none" aria-label="공지 보기">📢<i class="hd-dot" id="ntcDot" hidden></i></button>
   </div>
   <nav class="bnav" id="sTnav" aria-label="학생 메뉴">
     <button type="button" class="ti active" data-tab="0"><span class="tn">✅</span>할 일</button>
@@ -935,6 +932,8 @@ body.tk-on #talkPane{flex:1;min-height:0}
       <div style="font-size:12px;font-weight:700;color:var(--warn);margin-bottom:var(--space-2)">📢 공지사항</div>
       <div id="noticeText" style="font-size:15px;color:var(--text);line-height:1.7;white-space:pre-wrap"></div>
     </div>
+    <!-- 오늘의 출석(2027-01-02 창에서 다시 첫 화면으로). 내용은 renderCk가 그린다 -->
+    <div id="ckCard" class="ck-card" style="display:none"></div>
     <!-- 2026-11-30 효니 요청으로 학생 화면에서 뺀 것: 학생의 날 설문 결과·상점 계산대 카드(주소는 상점만 선생님 주소 모음에 남김), 이번 달 일정표.
          일정표를 다시 넣으려면 여기에 아래 틀을 두고 schedule-YYYY-MM.webp를 올린다(.sched-fold CSS·데스크톱 자동 펼침은 남겨 둠).
          <details class="fold sched-fold" id="schedFold"><summary>📅 이번 달 일정표 <small>눌러서 펼치기</small></summary>
@@ -963,7 +962,7 @@ body.tk-on #talkPane{flex:1;min-height:0}
   <div class="tp" id="sP5">
     <div class="more-list">
       <!-- 물품 요청(buy.html, 2026-12-29). DB 규칙에 buy가 게시되기 전이면 안 보인다(buyCard) -->
-      <a class="report-card" id="buyCard" href="buy.html" style="text-decoration:none" hidden><span class="rc-ic" aria-hidden="true">🛒</span><span class="rc-tx"><b>물품 요청</b><small id="buySub"></small></span><span class="rc-go" aria-hidden="true">›</span></a>
+      <a class="report-card" id="buyCard" href="buy.html?stu=1" style="text-decoration:none" hidden><span class="rc-ic" aria-hidden="true">🛒</span><span class="rc-tx"><b>물품 요청</b><small id="buySub"></small></span><span class="rc-go" aria-hidden="true">›</span></a>
       <button type="button" class="more-row" data-action="acct"><span class="mr-ic">🔑</span><span class="mr-tx"><b>학생회 공용 계정</b><small>구글 시트로 열려요</small></span><span class="mr-go">›</span></button>
       <button type="button" class="more-row" data-action="bulkSelf"><span class="mr-ic">☑</span><span class="mr-tx"><b>내 업무 여러 개 넘기기</b><small>골라서 다른 사람에게 한 번에</small></span><span class="mr-go">›</span></button>
       <a class="more-row" href="https://docs.google.com/document/d/184Tscu9FSgxyeuxSgPnjnkRiOwjqS60pak2y8cuw9cQ/edit" target="_blank" rel="noopener"><span class="mr-ic">📝</span><span class="mr-tx"><b>회의록</b><small>구글 문서 새 창</small></span><span class="mr-go">↗</span></a>
@@ -1237,6 +1236,7 @@ body.tk-on #talkPane{flex:1;min-height:0}
       <div class="add-ev" id="addEvLbl"></div>
       <div class="evpick" id="fEv"></div>
     </div>
+    <a class="brk-link" id="addBuy" href="buy.html?stu=1#new" style="display:block;text-decoration:none">🛒 물품이 필요하면 — 물품 요청하기 ›</a>
     <button type="button" class="brk-link" data-action="brkFromAdd">🗣 뭘 해야 할지 모르겠으면 — 말로 쓰면 나눠 줘요 ›</button>
     <div class="fg"><label for="fDeadline">마감일 <span style="font-size:12px;color:var(--text3)">(회의라면 회의 날짜)</span></label><input type="date" id="fDeadline"></div>
     <details class="fg subfold">
@@ -1259,24 +1259,6 @@ body.tk-on #talkPane{flex:1;min-height:0}
     <div class="mh"></div>
     <div id="detBody"></div>
     <div class="ma"><button type="button" class="bc" data-action="detClose">닫기</button></div>
-  </div>
-</div>
-
-<!-- 출석 도장 창(2026-12-22): 머리 «📌 N일»을 누르면. 카드 내용은 renderCk가 그대로 그린다 -->
-<div class="mov" id="ckMov">
-  <div class="ms">
-    <div class="mh"></div>
-    <div id="ckCard" class="ck-card" style="display:none"></div>
-    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="ckMov">닫기</button></div>
-  </div>
-</div>
-
-<!-- 공지 창(학생 머리 📢) -->
-<div class="mov" id="ntcMov">
-  <div class="ms">
-    <div class="mh"></div><div class="mt">📢 공지사항</div>
-    <div id="ntcText" class="ntc-text"></div>
-    <div class="ma"><button type="button" class="bc" data-action="movClose" data-mov="ntcMov">닫기</button></div>
   </div>
 </div>
 
@@ -1599,7 +1581,6 @@ async function ckLoad(name){
   }catch(e){console.warn('출석 불러오기 실패:',e);if(!CK[name])CK[name]={dates:null};return false;}
 }
 function renderCk(){
-  ckChip(); // 머리 «📌 N일» 칸도 같이(2026-12-22)
   const box=document.getElementById('ckCard');if(!box)return;
   const name=myName();
   if(!name){box.style.display='none';return;}
@@ -2516,32 +2497,6 @@ function renderDet(){
   document.getElementById('detBody').innerHTML=h;
 }
 
-// ── 머리 «📌 N일»(출석 한 칸)·📢 공지 (2026-12-22) ──
-// 출석 카드(#ckCard)는 창(#ckMov) 안으로 옮겼고 renderCk가 그대로 그린다. 머리 칸은 누적일수와 «오늘 안 찍음» 점만.
-function ckChip(){
-  const chip=document.getElementById('ckChip');if(!chip)return;
-  const name=myName(),st=name?CK[name]:null;
-  chip.style.display=name?'':'none';
-  if(!name)return;
-  const n=st&&st.dates?Object.keys(st.dates).length:null;
-  document.getElementById('ckChipN').textContent=n===null?'출석':n+'일'; // 못 불러왔으면(오프라인 등) 숫자 대신 «출석»
-  document.getElementById('ckChipDot').hidden=!(st&&st.dates&&!st.dates[todayStr()]);
-  chip.setAttribute('aria-label','오늘의 출석 · 누적 '+(n===null?'불러오는 중':n+'일')+(st&&st.dates&&!st.dates[todayStr()]?' · 오늘 아직 안 찍음':''));
-}
-const NTC_SEEN_KEY='daeyoung_notice_seen'; // 이 기기에서 마지막으로 연 공지 글(새 공지면 📢에 빨간 점)
-let NOTICE_TXT='';
-function ntcUpd(){
-  const b=document.getElementById('ntcBtn');if(!b)return;
-  b.style.display=NOTICE_TXT?'':'none';
-  let seen='';try{seen=localStorage.getItem(NTC_SEEN_KEY)||'';}catch(e){}
-  document.getElementById('ntcDot').hidden=!NOTICE_TXT||seen===NOTICE_TXT;
-}
-function ntcOpen(){
-  document.getElementById('ntcText').textContent=NOTICE_TXT||'지금은 공지가 없어요';
-  try{localStorage.setItem(NTC_SEEN_KEY,NOTICE_TXT);}catch(e){}
-  ntcUpd();
-  document.getElementById('ntcMov').classList.add('open');
-}
 // 아래 ＋ (학생) / 오른쪽 아래 ＋ (선생님)
 function plusOpen(){
   if(document.getElementById('tView').style.display!=='none'){document.getElementById('plusMov').classList.add('open');return;}
@@ -3715,8 +3670,6 @@ document.addEventListener('click',function(e){
   if(action==='plusOpen'){plusOpen();return;}
   if(action==='tPlusTask'){closeMov('plusMov');document.getElementById('tAddTaskBtn').click();return;}
   if(action==='brkFromAdd'){brkFromAdd();return;}
-  if(action==='ckOpen'){renderCk();document.getElementById('ckMov').classList.add('open');return;}
-  if(action==='ntcOpen'){ntcOpen();return;}
   if(action==='sNextMore'){sNextAll=!sNextAll;renderMyTasks();return;}
   if(action==='sDoneTog'){sDoneOpen=!sDoneOpen;renderMyTasks();return;}
   if(action==='tTodoMore'){tTodoAll=!tTodoAll;renderDash();return;}
@@ -3868,7 +3821,6 @@ async function loadNotice(){
     const input=document.getElementById('noticeInput');
     if(text){el.textContent=text;box.style.display='block';if(input)input.value=text;}
     else{box.style.display='none';if(input)input.value='';}
-    NOTICE_TXT=text||'';ntcUpd(); // 학생 머리 📢(2026-12-22)
   }catch(e){}
 }
 
